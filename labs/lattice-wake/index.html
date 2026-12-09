@@ -64,6 +64,22 @@
 .ctrl-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .fixed-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
 .note b { color: var(--ink); }
+/* Pull or no pull? */
+.verdict { padding: 18px 20px; }
+.verdict__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.verdict__badge { display: inline-block; padding: 3px 11px; border-radius: 999px; font-weight: 800; font-size: 14px; color: #fff; background: #8a96a0; white-space: nowrap; }
+.verdict__badge--wake { background: var(--brand); }
+.verdict__badge--static { background: #7a68c9; }
+.verdict__head, .verdict__why { transition: opacity .2s; }
+.verdict--pending .verdict__head, .verdict--pending .verdict__why { opacity: .45; }
+.verdict__why { margin: 10px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.verdict__why li + li { margin-top: 4px; }
+.verdict__why .ok { color: var(--brand); font-weight: 700; }
+.verdict__why .no { color: #b4532a; font-weight: 700; }
+.verdict__scan { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.verdict__scanhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.verdict__plot { position: relative; width: 100%; height: 210px; margin-top: 6px; }
+.verdict__plot canvas { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -255,6 +271,16 @@
         <div class="stat"><div class="stat__label">Force on electron 2</div><div class="stat__value" id="st-force"></div><div class="stat__sub" id="st-force-sub"></div></div>
         <div class="stat"><div class="stat__label">At a real electron's speed</div><div class="stat__value" id="st-real"></div><div class="stat__sub" id="st-real-sub"></div></div>
       </div>
+      <section class="panel verdict" id="verdict-panel" aria-labelledby="verdict-title">
+        <div class="label-caps" id="verdict-title">Pull or no pull?</div>
+        <div class="verdict__head" id="verdict-head" role="status" aria-live="polite"></div>
+        <ul class="verdict__why" id="verdict-why"></ul>
+        <div class="verdict__scan">
+          <div class="verdict__scanhead"><span>How deep electron 2's energy well is, against electron 1's speed, for these ions, springs and screening</span><button class="chip-btn" type="button" id="scan-btn">Scan again</button></div>
+          <div class="verdict__plot"><canvas id="cv-scan" role="img" aria-label="The depth of electron 2's energy well behind electron 1 at fifteen speeds of electron 1, with the lattice's sound speeds marked"></canvas></div>
+          <div class="ctrl__hint" id="scan-note"></div>
+        </div>
+      </section>
       <div class="note" id="takeaway" role="status"></div>
       <div class="note note--warn" id="ratio"></div>
       <section class="panel" aria-labelledby="fixed-title" style="padding:18px 20px">
@@ -304,6 +330,13 @@
           <p data-answer="q4">Hydrogen's ions answer in 10.8 fs, five times faster than aluminium's. At the lab's slowed speed their wake is only 1.5 spacings long, and the window is squeezed in right behind electron 1, from 0.7 to 2.2 spacings. At 2,030 km/s it is 22 nm, about 77 spacings. Aluminium's electrons screen electron 1's push within about 0.05 nm, so even the fastest ions leave their wake some 450 times further back than the push reaches. (For aluminium's ions the wake is 114 nm, about 400 spacings; with lead's mass on the same springs, 315 nm, about 1,100.)</p>
         </details>
       </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · Stiffer springs</span><button class="predict__load" type="button" data-load='{"vKms":7}'>Load 35 N/m, 7 km/s</button><button class="predict__load" type="button" data-load='{"kNm":140,"vKms":7}'>Load 140 N/m, 7 km/s</button><button class="predict__load" type="button" data-load='{"kNm":140,"vKms":14}'>Load 140 N/m, 14 km/s</button></div>
+        <p>At 7 km/s electron 1 outruns the default lattice's sideways sound (5.7 km/s), and the ions' wake pulls electron 2 in. Make the springs four times stiffer, 140 N/m. Is there still a pull at 7 km/s? How fast must electron 1 go now? Check with the speed scan under "Pull or no pull?".</p>
+        <details><summary>Show answer</summary>
+          <p data-answer="q5">Twice as fast. The speed of sound grows as \(\sqrt{k/M}\), so springs four times stiffer carry it twice as fast: sideways waves at 11.3 km/s instead of 5.65, and waves along the rows at 19.6 instead of 9.8. At 7 km/s electron 1 is now slower than sound, the ions keep pace, and the pull is gone: electron 2's energy dips by less than 0.5% of electron 1's push at contact. The pull returns at about 12 km/s, twice the 6 km/s it needs with the softer springs, and is deepest near 20 km/s instead of 10: the whole scan slides to twice the speed. It is also weaker, because stiffer springs move each ion less: at 14 km/s the well is 0.05 eV deep, against 0.31 eV at 7 km/s with the softer springs.</p>
+        </details>
+      </div>
     </div>
   </section>
 
@@ -311,9 +344,9 @@
     <div class="notebook__text">
       <div class="label-caps">Python notebook</div>
       <h2 id="nb-title">Run the same calculation in Python</h2>
-      <p>The companion Jupyter notebook runs the same lattice in NumPy, line for line with this page. It checks that the ions beside the path follow \(J_1(\omega_{\max}t)\), draws the wake and the force on electron 2, follows the wake length as the ion mass changes, and works out the numbers in this page's answers. It needs NumPy and Matplotlib and runs in a few seconds.</p>
+      <p>The companion Jupyter notebook runs the same lattice in NumPy, line for line with this page. It checks that the ions beside the path follow \(J_1(\omega_{\max}t)\), draws the wake and the force on electron 2, follows the wake length as the ion mass changes, works out the numbers in this page's answers, and runs the speed scan behind <i>Pull or no pull?</i> It needs NumPy and Matplotlib and runs in under a minute.</p>
     </div>
-    <a class="btn btn--brand" href="lattice_wake.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download notebook <span class="btn__meta" id="nb-size">.ipynb · 37 KB</span></a>
+    <a class="btn btn--brand" href="lattice_wake.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download notebook <span class="btn__meta" id="nb-size">.ipynb · 44 KB</span></a>
   </section>
 
   <!-- What is computed -->
@@ -327,7 +360,8 @@
           <li><strong>Integrator:</strong> velocity Verlet, with steps no longer than 1 fs, 0.2/ω<sub>max</sub> or a quarter of the time electron 1 takes to cross its own cloud. The animation shows 50 fs of simulated time per second (25 or 100 with the slow-motion buttons). On load, the lattice is run ahead until the wake has formed.</li>
           <li><strong>The potentials</strong> \(y_\sigma\) and \(y_{\sqrt2\sigma}\) are tabulated against \(r^2\) (4,096 points) out to \(5\sigma+10\lambda\), where they are shifted to zero; the forces come from their slopes. erfc is computed with Numerical Recipes' rational approximation (error below \(1.2\times10^{-7}\)).</li>
           <li><strong>The plot:</strong> the force (or energy) of electron 2 at about four points per spacing along the line, from the displaced ions and from electron 1, averaged over the time electron 1 takes to move about one and a half spacings. The averaging washes out the lattice's graininess. Electron 2 is a probe: it feels the ions but doesn't move them (its own wake would trail behind it).</li>
-          <li><strong>Free electron 2</strong> moves along the line in the direction of the net force, at a speed proportional to it and scaled so its motion is easy to follow; its inertia is ignored. It settles where the net force is zero and pushes it back if it strays: there it is carried along at electron 1's speed. The plot marks that point ("rides here").</li>
+          <li><strong>Free electron 2</strong> moves along the line in the direction of the net force, at a speed proportional to it and scaled so its motion is easy to follow; its inertia is ignored. Its motion is drawn in electron 1's frame, so it settles where the net force is zero, at the bottom of its energy well, and slides back if it strays; the plot marks that point ("settles here"). A real electron 2 is not towed along like this: it has its own speed, about 2,000 km/s in aluminium, and the pull lowers the pair's energy.</li>
+          <li><strong>Pull or no pull?</strong> For the verdict, a second copy of the lattice is run at the current settings until its wake has formed, and electron 2's energy is averaged over 8 positions of electron 1 within one spacing. The verdict compares the deepest point of that energy, more than half a spacing behind electron 1, with electron 1's push at contact (its largest value, 2.0 eV at the defaults). Shallower than 0.5% of it counts as no pull. Slower than sideways sound, a well deeper than 10% is put down to the ions crowding round electron 1 (a static pull), and shallower dips to ripples. Ion shifts over 10% of a spacing are flagged, since the springs are linearised. The scan does the same at 15 speeds from 4 to 120 km/s.</li>
           <li><strong>Colours:</strong> \(-\nabla\cdot\mathbf u\) on each square of four ions, the fractional change in the ions' density, which is the excess positive charge as a fraction of the ions' own. The colour scale follows the largest value in view; the readouts give the actual numbers.</li>
           <li><strong>Response time:</strong> \(\tau=j_{1,1}/\omega_{\max}\), where \(j_{1,1}=3.832\) is the first zero of \(J_1\). In the simulation electron 1 also kicks the rows further out, and they drag the near ones back late: at the default 0.2 nm screening the second row gets 41% of the first row's kick, and the ions beside the path return 14% after τ (3% after it at aluminium's 0.05 nm). The time still grows exactly as \(\sqrt{M/k}\).</li>
           <li><strong>Check:</strong> this page's model and the notebook's were run from the same start for 400 fs; the forces on electron 2 agree to <span id="check-digits">within 2 × 10<sup>−14</sup> eV/nm, the rounding of the arithmetic</span>.</li>
@@ -355,6 +389,7 @@
 </footer>
 
 <script src="model.js"></script>
+<script src="scan.js"></script>
 <script>
 /* The page: controls, the stage (the lattice, drawn like the video's chapter 5) and the force plot under it. */
 (function () {
@@ -575,20 +610,29 @@
     yScale.energy = yScale.energy && al < 1 ? yScale.energy + 0.04 * (tU - yScale.energy) : tU;
   }
 
-  /* where electron 2 would ride: the first place, beyond the push, where the net force turns from backward to forward */
+  /* where electron 2 would settle: the first place, beyond the push, where the net force turns from backward to forward
+     (the bottom of its first energy well) */
   /* (a crossing counts only if the forward pull after it reaches a tenth of the plot's range: lattice ripples don't) */
-  function ridePoint() {
-    if (!curve || sim.v < sim.soundSpeeds().T) return null;     // slower than sound: no wake window to ride (as the takeaway says)
+  function stablePoints() {     // every place where the net force turns from backward to forward (a dip in the energy), with its energy
+    var out = [];
+    if (!curve || (verdictNow && verdictNow.kind === 'none')) return out;     // no pull: nothing to settle in (as the verdict says)
     var n = curve.n, thr = 0.1 * yScale.force / 1.35;
     for (var k = 1; k <= n; k++) {
       var a0 = curve.fIon[k - 1] + curve.fPush[k - 1], a1 = curve.fIon[k] + curve.fPush[k];
       if (a0 < 0 && a1 >= 0) {
         var peak = 0;
         for (var q = k; q <= n && curve.fIon[q] + curve.fPush[q] >= 0; q++) peak = Math.max(peak, curve.fIon[q] + curve.fPush[q]);
-        if (peak >= thr) return curve.ds[k - 1] + (curve.ds[k] - curve.ds[k - 1]) * (-a0) / (a1 - a0);
+        if (peak < thr) continue;
+        var f = (-a0) / (a1 - a0), u0 = curve.uIon[k - 1] + curve.uPush[k - 1], u1 = curve.uIon[k] + curve.uPush[k];
+        out.push({ d: curve.ds[k - 1] + (curve.ds[k] - curve.ds[k - 1]) * f, U: u0 + (u1 - u0) * f });
       }
     }
-    return null;
+    return out;
+  }
+  function ridePoint() {        // where electron 2 would settle: the bottom of its deepest energy well
+    var pts = stablePoints(), best = null;
+    for (var i = 0; i < pts.length; i++) if (!best || pts[i].U < best.U) best = pts[i];
+    return best && best.U < 0 ? best.d : null;
   }
 
   function niceStep(span, target) {
@@ -657,7 +701,7 @@
       // force: in the empty top corner by the axis (the curves leave through the bottom); energy: beside where the push leaves the top
       if (energy) ctx.fillText('push ↑ off scale', Math.min(xo - 4, xE - 4), y0 + 2); else ctx.fillText('push ↓ off scale', xE - 6, y0 + 4);
       break; } }
-    // where electron 2 is, and (on top) where it would ride
+    // where electron 2 is, and (on top) where it would settle
     var x2 = X(S.d2);
     if (x2 > 0) {
       ctx.strokeStyle = 'rgba(77,163,255,0.7)'; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x2, y0); ctx.lineTo(x2, y1); ctx.stroke(); ctx.setLineDash([]);
@@ -670,7 +714,7 @@
     if (dr !== null && dr !== undefined && X(dr) > 10) {
       var xr = X(dr), yr = energy ? Y(mv) : Y(0);
       ctx.fillStyle = C.white; ctx.beginPath(); ctx.moveTo(xr, yr + 4); ctx.lineTo(xr - 5, yr + 13); ctx.lineTo(xr + 5, yr + 13); ctx.closePath(); ctx.fill();
-      ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#17191d'; ctx.strokeText('rides here', xr, yr + 15); ctx.fillText('rides here', xr, yr + 15);
+      ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#17191d'; ctx.strokeText('settles here', xr, yr + 15); ctx.fillText('settles here', xr, yr + 15);
     }
   }
 
@@ -708,19 +752,171 @@
     // the takeaway
     var cs = sim.soundSpeeds(), msg;
     var dr = ridePoint();
-    if (sim.v < cs.T) msg = '<b>Slower than sound:</b> the ions keep pace with electron 1 and bunch around it, not behind it. Their pull sits where electron 1\'s push is strongest, so no lingering wake opens a window behind it: only short ripples of the lattice trail behind.';
+    var vk = verdictNow ? verdictNow.kind : 'wake';
+    if (sim.v < cs.T && vk === 'static') msg = '<b>Slower than sound, but the ions crowd round electron 1:</b> they keep up with it and pile up around it so strongly that their extra charge outweighs its own, so electron 2 is pulled in close. That is a static pull, not the lingering wake.';
+    else if (sim.v < cs.T) msg = '<b>Slower than sound:</b> the ions keep pace with electron 1 and bunch around it, not behind it. Their pull sits where electron 1\'s push is strongest, so no lingering wake opens a window behind it: only short ripples of the lattice trail behind.';
     else if (net > 0 && Math.abs(pv.fPush) < 0.1 * Math.abs(pv.fIon)) msg = '<b>Electron 2 is pulled toward electron 1,</b> by the ions that bunched up after electron 1 passed. ' +
       (Math.abs(pv.fPush) > 1e-3 * Math.abs(pv.fIon) ? 'Electron 1\'s push has faded here: it is ' + sig(Math.abs(pv.fIon / pv.fPush), 2) + ' times weaker than the pull.' : 'Electron 1\'s push has faded to almost nothing here.');
     else if (net > 0) msg = '<b>Electron 2 is pulled toward electron 1:</b> the ions\' pull beats electron 1\'s push here.';
     else if (Math.abs(pv.fPush) > Math.abs(pv.fIon)) msg = '<b>Electron 2 is pushed back:</b> it is close enough to feel electron 1\'s screened push, which beats the ions\' pull.';
     else if (S.d2 < 0.5 * sim.v * sim.tau / A + 0.5) msg = '<b>Electron 2 is pulled back,</b> into the middle of the wake, where the ions have bunched up most.';
     else msg = '<b>Electron 2 is behind the bunched-up ions.</b> Here the ions have swung back out past their resting places, so this part of the wake pushes it away.';
-    if (dr && sim.v >= cs.T && S.mode === 'free' && Math.abs(S.d2 - dr) < 0.3)
-      msg = '<b>Electron 2 has settled,</b> ' + fmt(dr, 1) + ' spacings behind, where the net force on it is zero' +
-        (Math.abs(pv.fPush) > 0.1 * Math.abs(pv.fIon) ? ' (the ions\' pull balances electron 1\'s push)' : '') + '. Nudge it either way and it is drawn back: the wake carries it along at electron 1\'s speed.';
-    else if (dr && sim.v >= cs.T) msg += ' A free electron 2 would ride ' + fmt(dr, 1) + ' spacings behind.';
+    var here = null;
+    if (S.mode === 'free') stablePoints().forEach(function (q) { if (Math.abs(S.d2 - q.d) < 0.3) here = q; });
+    if (dr && here && Math.abs(here.d - dr) > 0.3)
+      msg = '<b>Electron 2 has settled in a shallower dip,</b> ' + fmt(here.d, 1) + ' spacings behind. The deepest point of its energy is ' + fmt(dr, 1) + ' spacings behind: move it there with the distance slider.';
+    else if (dr && S.mode === 'free' && Math.abs(S.d2 - dr) < 0.3)
+      msg = '<b>Electron 2 has settled,</b> ' + fmt(dr, 1) + ' spacings behind, at the bottom of its energy well, where the net force on it is zero' +
+        (Math.abs(pv.fPush) > 0.1 * Math.abs(pv.fIon) ? ' (the ions\' pull balances electron 1\'s push)' : '') + '. Nudge it either way and it slides back. ' +
+        'It keeps pace only because the lab moves it in electron 1\'s frame: a real electron 2 has its own speed, about 2,000 km/s, and the pull lowers the pair\'s energy rather than towing it.';
+    else if (dr && (sim.v >= cs.T || vk === 'static')) msg += S.mode === 'free' ? ' The bottom of its energy well is ' + fmt(dr, 1) + ' spacings behind.' : ' Set free, electron 2 would settle ' + fmt(dr, 1) + ' spacings behind, at the bottom of its energy well.';
     $('takeaway').innerHTML = msg;
   }
+
+  /* ---------------- pull or no pull? ---------------- */
+  var LS = window.LatticeScan, verdictNow = null, scanCv = $('cv-scan');
+  // The verdict runs the lattice once at the current settings, exactly as the scan does at each of its speeds, so it
+  // doesn't depend on how long the animation has run since a slider moved (or on its being paused off screen).
+  var now = { key: '', want: '', worker: null, timer: 0 };
+  function nowKey() { return S.massU + '|' + S.kNm + '|' + S.lamNm + '|' + S.vKms; }
+  function stopNow() { clearTimeout(now.timer); if (now.worker) { now.worker.terminate(); now.worker = null; } }
+  function runNow() {
+    stopNow();
+    var p = { massU: S.massU, kNm: S.kNm, lamNm: S.lamNm }, v = S.vKms, key = nowKey();
+    now.want = key;
+    var got = function (r) {
+      if (now.want !== key) return;
+      var c = LS.classify(r); c.r = r; verdictNow = c; now.key = key;
+      renderVerdict(); updateStats(); if (!playing) redraw();
+    };
+    var fallback = function () { now.timer = setTimeout(function () { got(LS.measure(p, v)); }, 0); };
+    try {
+      var w = new Worker('scan-worker.js'); now.worker = w;
+      w.onmessage = function (e) { if (e.data.done) { w.terminate(); if (now.worker === w) now.worker = null; } else got(e.data.r); };
+      w.onerror = function (ev) { if (ev.preventDefault) ev.preventDefault(); w.terminate(); if (now.worker === w) now.worker = null; fallback(); };
+      w.postMessage({ p: p, speeds: [v] });
+    } catch (err) { fallback(); }
+    renderVerdict();
+  }
+  function scheduleNow() {
+    if (nowKey() === now.want) return;
+    stopNow(); now.want = nowKey(); now.timer = setTimeout(runNow, 250); renderVerdict();
+  }
+  function pct(f) { return (f < 0.1 ? sig(100 * f, f < 0.01 ? 1 : 2) : String(Math.round(100 * f))) + '%'; }
+  function spAt(x) { return x < 2 ? fmt(x, 1) + ' spacings' : 'about ' + (Math.round(2 * x) / 2) + ' spacings'; }
+  function renderVerdict() {
+    $('verdict-panel').classList.toggle('verdict--pending', now.key !== nowKey());
+    var c = verdictNow; if (!c) return;
+    var r = c.r, why = [], head, m = r.v / r.cT;
+    var badge = function (k, t) { return '<span class="verdict__badge verdict__badge--' + k + '">' + t + '</span>'; };
+    if (c.kind === 'wake') head = badge('wake', c.weak ? 'A weak pull' : 'Pull') + '<span>The ions answer late, and their wake pulls electron 2 toward electron 1 after its push has faded.</span>';
+    else if (c.kind === 'static') head = badge('static', 'Pull, but not from a wake') + '<span>The ions keep up with electron 1 and crowd round it so strongly that their extra charge outweighs its own.</span>';
+    else head = badge('none', 'No pull') + '<span>' + (c.sup ? 'The wake is too faint to hold electron 2 anywhere behind electron 1.' : 'The ions keep up with electron 1, so nothing lingers behind it.') + '</span>';
+    why.push(c.sup
+      ? '<span class="ok">Faster than sound.</span> Electron 1 (' + sig(r.v, 3) + ' km/s) is ' + sig(m, 2) + '× faster than sideways sound in this lattice (' + sig(r.cT, 2) + ' km/s). The ions are pulled sideways, toward its path, and can\'t keep up.'
+      : '<span class="no">Slower than sound.</span> Electron 1 (' + sig(r.v, 3) + ' km/s) is slower than sideways sound in this lattice (' + sig(r.cT, 2) + ' km/s), so the ions, pulled sideways toward its path, keep up with it.');
+    why.push('Sideways sound travels at <i>a</i>√(<i>k</i>′/<i>M</i>): stiffer springs make it faster, heavier ions slower.');
+    if (c.kind === 'none') why.push(c.faint
+      ? 'Behind electron 1, electron 2\'s energy only dips faintly (−' + sig(r.W, 2) + ' eV, ' + pct(c.f) + ' of electron 1\'s push at contact), from short ripples of the lattice.'
+      : 'Behind electron 1, electron 2\'s energy ' + (r.W > 1e-4 ? 'barely dips (' + pct(c.f) + ' of electron 1\'s push at contact).' : 'never dips below zero.'));
+    else why.push('Behind electron 1, electron 2\'s energy dips to −' + sig(r.W, 2) + ' eV, ' + spAt(r.at) + ' back (' + pct(c.f) + ' of electron 1\'s push at contact).' +
+      (c.kind === 'wake' && r.at < 1.5 ? (r.v < 2 * r.cL ? ' That is right beside electron 1: near the speed of sound the ions\' answer piles up, like a sonic boom.' : ' That is right beside electron 1.') : ''));
+    if (r.shift > 0.1) why.push('<span class="no">Large shifts.</span> The ions move up to ' + Math.round(100 * r.shift) + '% of a spacing, so the lab\'s small-shift approximation is stretched: read the sizes as rough.');
+    $('verdict-head').innerHTML = head;
+    $('verdict-why').innerHTML = why.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  // the scan: one run of the lattice per speed, in a Web Worker
+  var scan = { pts: [], key: '', want: '', worker: null, timer: 0, fb: 0, running: false };
+  function scanKey() { return S.massU + '|' + S.kNm + '|' + S.lamNm; }
+  function stopScan() { if (scan.worker) { scan.worker.terminate(); scan.worker = null; } clearTimeout(scan.timer); clearTimeout(scan.fb); scan.running = false; }
+  function startScan() {
+    stopScan();
+    var p = { massU: S.massU, kNm: S.kNm, lamNm: S.lamNm }, key = scanKey();
+    scan.pts = []; scan.key = scan.want = key; scan.running = true;
+    var got = function (d) { if (scan.key !== key) return; if (d.done) scan.running = false; else scan.pts[d.i] = d.r; drawScan(); };
+    try {
+      var w = new Worker('scan-worker.js'); scan.worker = w;
+      w.onmessage = function (e) { got(e.data); if (e.data.done) { w.terminate(); if (scan.worker === w) scan.worker = null; } };
+      w.onerror = function (ev) { if (ev.preventDefault) ev.preventDefault(); w.terminate(); if (scan.worker === w) scan.worker = null; mainThreadScan(p, key, got); };
+      w.postMessage({ p: p, speeds: LS.SPEEDS });
+    } catch (err) { mainThreadScan(p, key, got); }
+    drawScan();
+  }
+  function mainThreadScan(p, key, got) {   // where workers aren't allowed (a page opened from a file): one speed at a time
+    var i = 0;
+    (function next() {
+      if (scan.key !== key) return;
+      if (i >= LS.SPEEDS.length) { got({ done: true }); return; }
+      got({ i: i, r: LS.measure(p, LS.SPEEDS[i]) }); i++; scan.fb = setTimeout(next, 80);
+    })();
+  }
+  function scheduleScan() { stopScan(); scan.want = scanKey(); scan.timer = setTimeout(startScan, 700); drawScan(); }
+  function drawScan() {
+    var f = fit(scanCv), ctx = f.ctx, W = f.W, H = f.H, k;
+    ctx.clearRect(0, 0, W, H);
+    var brand = getComputedStyle(scanCv).getPropertyValue('--brand').trim() || '#127a5e', ink = '#33495a', muted = '#5f7382', line = '#dde6ec';
+    var x0 = 44, x1 = W - 10, y0 = 34, y1 = H - 34, v0 = LS.SPEEDS[0], v1 = LS.SPEEDS[LS.SPEEDS.length - 1];
+    var X = function (v) { return x0 + 8 + (x1 - x0 - 16) * Math.log(v / v0) / Math.log(v1 / v0); };
+    var fresh = scan.key === scan.want && scan.key === scanKey(), pts = fresh ? scan.pts : [];
+    var cs = sim.soundSpeeds(), cT = cs.T * 1e3, cL = cs.L * 1e3, ymax = 0;
+    for (k = 0; k < pts.length; k++) if (pts[k]) ymax = Math.max(ymax, pts[k].W);
+    // a round top for the axis
+    var step = 1, top = ymax > 0 ? ymax * 1.12 : 0.1, mag = Math.pow(10, Math.floor(Math.log10(top / 4)));
+    [1, 2, 5, 10].some(function (q) { step = q * mag; return top / step <= 4.5; });
+    top = Math.ceil(top / step) * step;
+    var Y = function (w) { return y1 - (y1 - y0) * w / top; };
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    // slower than sideways sound
+    if (cT > v0) {
+      var xs = Math.min(X(cT), x1);
+      ctx.fillStyle = 'rgba(95,115,130,0.10)'; ctx.fillRect(x0, y0, xs - x0, y1 - y0);
+      if (xs - x0 > 92) { ctx.fillStyle = muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('slower than sound:', x0 + 6, y0 + 5); ctx.fillText('the ions keep up', x0 + 6, y0 + 19); }
+    }
+    // grid and axes
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (var w = 0; w <= top + 1e-9; w += step) { var yy = Math.round(Y(w)) + 0.5; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke(); ctx.fillText(w === 0 ? '0' : w.toFixed(Math.max(0, -Math.floor(Math.log10(step) + 1e-9))), x0 - 6, yy); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    [5, 10, 20, 50, 100].forEach(function (v) { var xx = Math.round(X(v)) + 0.5; ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(xx, y0); ctx.lineTo(xx, y1); ctx.stroke(); ctx.fillText(String(v), xx, y1 + 5); });
+    ctx.fillStyle = ink; ctx.fillText('electron 1\'s speed (km/s)', (x0 + x1) / 2, y1 + 19);
+    ctx.save(); ctx.translate(11, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('well depth (eV)', 0, -6); ctx.restore();
+    // the sound speeds
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2; ctx.strokeStyle = muted; ctx.fillStyle = muted; ctx.textBaseline = 'bottom';
+    ctx.textAlign = 'left';
+    [cT, cL].forEach(function (c, i) {
+      if (c < v0 || c > v1) return;
+      var xx = X(c); ctx.beginPath(); ctx.moveTo(xx, (i ? y0 - 4 : y0 - 18) - 10); ctx.lineTo(xx, y1); ctx.stroke();
+    });
+    // labels last, on a white ground; sideways sound's on the top row, so the other line (it stops lower) can't cross it
+    [[cT, 'sound, sideways'], [cL, 'sound along the rows']].forEach(function (q, i) {
+      if (q[0] < v0 || q[0] > v1) return;
+      var xx = X(q[0]), yt = i ? y0 - 4 : y0 - 18, tw = ctx.measureText(q[1]).width, xt = xx + tw + 4 > x1 ? xx - tw - 4 : xx + 4;
+      ctx.fillStyle = '#fff'; ctx.fillRect(xt - 2, yt - 12, tw + 4, 13); ctx.fillStyle = muted; ctx.fillText(q[1], xt, yt);
+    });
+    ctx.setLineDash([]);
+    // electron 1 now
+    if (S.vKms >= v0 && S.vKms <= v1) { var xv = X(S.vKms); ctx.strokeStyle = 'rgba(47,127,216,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xv, y0); ctx.lineTo(xv, y1); ctx.stroke(); }
+    $('scan-note').innerHTML = 'Each dot is a fresh run of the lattice at that speed. <b style="color:' + brand + '">Filled</b>: a pull from the wake; ' +
+      '<b style="color:#7a68c9">purple</b>: ions crowding round electron 1; open: no pull. The blue line is electron 1\'s speed now; the dashed lines are the speeds of sound.';
+    // the scan
+    var have = pts.filter(Boolean);
+    if (have.length) {
+      ctx.strokeStyle = brand; ctx.lineWidth = 2; ctx.beginPath(); var started = false;
+      for (k = 0; k < pts.length; k++) if (pts[k]) { var px = X(pts[k].v), py = Y(pts[k].W); if (started) ctx.lineTo(px, py); else { ctx.moveTo(px, py); started = true; } }
+      ctx.stroke();
+      for (k = 0; k < pts.length; k++) if (pts[k]) {
+        var c = LS.classify(pts[k]), px2 = X(pts[k].v), py2 = Y(pts[k].W);
+        ctx.beginPath(); ctx.arc(px2, py2, 4.2, 0, 2 * Math.PI);
+        if (c.kind === 'none') { ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#8a96a0'; ctx.lineWidth = 1.6; ctx.stroke(); }
+        else { ctx.fillStyle = c.kind === 'static' ? '#7a68c9' : brand; ctx.fill(); }
+      }
+    }
+    // status
+    ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.font = '600 11px Inter, system-ui, sans-serif';
+    var msg = !fresh ? 'settings changed: scanning again…' : scan.running ? 'running the lattice at each speed: ' + have.length + ' of ' + LS.SPEEDS.length : '';
+    if (msg) { var mw = ctx.measureText(msg).width; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x1 - mw - 10, y0 + 2, mw + 8, 16); ctx.fillStyle = muted; ctx.fillText(msg, x1 - 4, y0 + 5); }
+  }
+  $('scan-btn').addEventListener('click', startScan);
 
   /* ---------------- controls ---------------- */
   function setSlidersFromState() {
@@ -737,6 +933,8 @@
     if (opts.warm) warm();
     if (!opts.keepSliders) setSlidersFromState();
     updateOutputs(); updateStats();
+    scheduleNow();
+    if (scanKey() !== scan.want) scheduleScan(); else drawScan();
     if (!playing) redraw();
   }
   function warm() {
@@ -824,9 +1022,13 @@
   setSlidersFromState(); updateOutputs();
   warm(); updateStats(); redraw();
   requestAnimationFrame(frame);
+  runNow();
+  scan.want = scanKey(); drawScan(); scan.timer = setTimeout(startScan, 800);
+  window.addEventListener('resize', function () { drawScan(); });
 
   /* hooks for checking the page against the notebook, and for a still of the stage */
   window.LatticeWakePage = {
+    verdict: function () { return verdictNow; },
     selfTest: function () {
       var s = new LW.Sim({ massU: 26.98, kNm: 35, vKms: 40.6, lamNm: 0.2 }); s.advance(400);
       return [0.5, 2, 4, 8, 12].map(function (d) { return s.probe(d * A); });
