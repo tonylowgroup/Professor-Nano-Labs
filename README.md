@@ -41,6 +41,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Crystals & energy bands | Graphene Band Structure: From Tight Binding to Dirac Cones | `labs/graphene-bands/` |
 | Crystals & energy bands | Graphene Electrostatics and Quantum Capacitance | `labs/graphene-electrostatics/` |
 | Crystals & energy bands | Twisted Bilayer Graphene | `labs/twisted-bilayer/` |
+| Crystals & energy bands | The Lattice Wake | `labs/lattice-wake/` |
 | Quantum geometry | Berry Phase, Connection and Curvature | `labs/berry-phase/` |
 | Quantum geometry | The Quantum Metric | `labs/quantum-metric/` |
 | Nanoscale transport | Graphene Ballistic Transport | `labs/graphene-ballistic-transport/` |
