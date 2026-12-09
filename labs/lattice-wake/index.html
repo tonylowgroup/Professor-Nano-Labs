@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en" data-track="crystals">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lattice Wake · Professor Nano Labs</title>
+<meta name="description" content="An electron racing through a metal tugs the positive ions toward its path. They answer slowly, so their bunched-up charge trails behind it, and a second electron is pulled into that wake. Simulate ions on springs live in your browser and measure the pull. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<style>
+/* This lab; the shared rules are in assets/css/site.css and lab.css */
+.watch__first { display: grid; gap: 12px; align-content: start; }
+.watch__first p, .watch__first h2 { margin-bottom: 0; }
+.video__thumb--soon { display: grid; place-items: center; background: #17191d; color: #d9dbe0; }
+.video__thumb--soon svg { width: 100%; height: 100%; }
+.video__thumb--soon::after { display: none; }
+.prose-refs { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; max-width: 860px; }
+
+/* The stage: a dark panel, drawn like the video's chapter 5 */
+.stage {
+  --st-bg: #17191d; --st-edge: #2e3238; --st-ink: #f4f4f5; --st-sub: #d9dbe0; --st-muted: #8b909a;
+  background: var(--st-bg); border-color: var(--st-edge); color: var(--st-sub); padding: 14px 16px 12px;
+  scroll-margin-top: 72px;
+}
+.stage__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+.stage .btn-play { min-width: 104px; padding: 8px 14px; font-size: 14px; }
+.stage .btn-quiet { background: transparent; color: var(--st-sub); border-color: #444951; padding: 7px 12px; font-size: 13.5px; }
+.stage .btn-quiet:hover { border-color: #7fe0e8; color: #fff; }
+.stage .seg { width: auto; margin-top: 0; border-color: #444951; }
+.stage .seg button { background: transparent; color: var(--st-sub); padding: 7px 10px; font-size: 12.5px; }
+.stage .seg button + button { border-left-color: #444951; }
+.stage .seg button[aria-pressed="true"] { background: #33383f; color: #fff; }
+.stage__grp { display: flex; align-items: center; gap: 8px; }
+.stage__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-muted); margin-left: 4px; }
+.stage__time { margin-left: auto; font-weight: 700; font-size: 14px; color: var(--st-sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stage__canvas { position: relative; width: 100%; height: clamp(250px, 34vw, 352px); }
+.stage__plot { position: relative; width: 100%; height: 196px; margin-top: 6px; }
+.stage__canvas canvas, .stage__plot canvas { display: block; width: 100%; height: 100%; }
+.stage__legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 2px 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--st-sub); }
+.stage__legend li { display: flex; align-items: center; gap: 6px; }
+.stage__legend .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.stage__legend .glow { width: 22px; height: 10px; border-radius: 5px; display: inline-block; }
+.stage__legend .line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+.stage :focus-visible { outline-color: #7fe0e8; }
+@media (max-width: 640px) {
+  .stage { padding: 12px 10px 10px; }
+  .stage__time { margin-left: 0; width: 100%; }
+  .stage__plot { height: 176px; }
+}
+
+.stats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats--2 .stat__value { white-space: normal; }
+.stat__value small { font-size: 14px; font-weight: 700; color: var(--muted); }
+.lab-col { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.ctrl output small { font-weight: 600; color: var(--muted); }
+.ctrl-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fixed-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.note b { color: var(--ink); }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../index.html#how">How it works</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#crystals-energy-bands">Crystals &amp; energy bands</a></div>
+    <div class="eyebrow eyebrow--light">Crystals &amp; energy bands · Live lab</div>
+    <h1>The Lattice Wake</h1>
+    <p>An electron racing through a metal tugs the positive ions toward its path. They are tens of thousands of times heavier, so they answer slowly: by the time they have bunched together, the electron is long gone. A second electron following behind finds that lingering positive wake and is pulled into it. This lab simulates ions on springs live in your browser, so you can watch the wake form and measure its pull.</p>
+    <div class="lab-hero__actions">
+      <a class="btn btn--ghost" href="lattice_wake.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <!-- Watch first, watch later.
+       When The Holy Grails episode 3 (superconductivity) is public, replace the "coming soon" block with its link
+       (a video--feature link with its thumbnail, as in the other labs). -->
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>The Holy Grails, episode 3: why electricity can flow forever in a superconductor. This lab is its chapter 5, "How a lattice pulls".</p>
+      <div class="video video--feature">
+        <span class="video__thumb video__thumb--soon" aria-hidden="true"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#17191d"/><g fill="#8a93a3"><circle cx="40" cy="62" r="7"/><circle cx="80" cy="64" r="7"/><circle cx="120" cy="68" r="7"/><circle cx="160" cy="70" r="7"/><circle cx="200" cy="66" r="7"/><circle cx="240" cy="62" r="7"/><circle cx="280" cy="62" r="7"/><circle cx="40" cy="118" r="7"/><circle cx="80" cy="116" r="7"/><circle cx="120" cy="112" r="7"/><circle cx="160" cy="110" r="7"/><circle cx="200" cy="114" r="7"/><circle cx="240" cy="118" r="7"/><circle cx="280" cy="118" r="7"/></g><ellipse cx="150" cy="90" rx="78" ry="14" fill="#ffb547" opacity=".35"/><circle cx="262" cy="90" r="9" fill="#4da3ff"/><circle cx="140" cy="90" r="9" fill="#4da3ff"/></svg></span>
+        <span class="video__title">The Holy Grails, episode 3: superconductivity <span style="color:var(--muted);font-weight:500">(coming soon)</span></span>
+      </div>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>The earlier episodes of The Holy Grails.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=Mfbnj0jbKCE" target="_blank" rel="noopener" title="The Holy Grail of Magnets, and Why No One Has Made It Yet">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/Mfbnj0jbKCE/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">The Holy Grail of Magnets, and Why No One Has Made It Yet<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=nhj-wRG_aOs" target="_blank" rel="noopener" title="Why the Perfect Memory Doesn't Exist Yet: The Physics of Ferroelectrics">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/nhj-wRG_aOs/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Why the Perfect Memory Doesn't Exist Yet: The Physics of Ferroelectrics<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- The model -->
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">Ions on springs, one fast electron</h2>
+    <p>A metal is a lattice of positive ions in a sea of electrons. Here the ions sit on a square lattice with spacing \(a=0.286\) nm, aluminium's nearest-neighbour distance. Each has mass \(M\) and is held by springs of stiffness \(k\) to its four nearest neighbours and \(k'=k/2\) to its four diagonal ones (without these a square lattice would not resist shear). Electron 1 moves at constant speed \(v\) along a line midway between two rows and pulls every ion toward itself:</p>
+    <div class="equation">$$M\ddot{\mathbf u}_n=\sum_m k_{nm}\,\hat{\mathbf e}_{nm}\big[\hat{\mathbf e}_{nm}\cdot(\mathbf u_m-\mathbf u_n)\big]-M\gamma\,\dot{\mathbf u}_n-\nabla V_{ei}\big(\mathbf R_n-\mathbf r_1(t)\big),\qquad \mathbf r_1(t)=(vt,\,0)$$</div>
+    <p>Here \(\mathbf u_n\) is ion \(n\)'s displacement from its resting place \(\mathbf R_n\), \(\hat{\mathbf e}_{nm}\) points along the spring to neighbour \(m\), and \(\gamma=\omega_{\max}/25\) is a light damping. Each electron is a cloud of charge \(-e\) with a Gaussian profile of width \(\sigma=0.14\) nm (a real electron is a wave, spread over at least its wavelength, 0.36 nm in aluminium). The other electrons of the metal crowd round its charge and cancel it beyond a screening length \(\lambda\). Its attraction to an ion of charge \(+e\) is \(V_{ei}=-\frac{e^2}{4\pi\varepsilon_0}\,y_\sigma(r)\), and its repulsion from the other electron \(V_{ee}=+\frac{e^2}{4\pi\varepsilon_0}\,y_{\sqrt2\sigma}(r)\), with the screened potential of a Gaussian cloud</p>
+    <div class="equation">$$y_\sigma(r)=\frac{e^{\sigma^2/2\lambda^2}}{2r}\left[e^{-r/\lambda}\,\mathrm{erfc}\!\left(\frac{\sigma/\lambda-r/\sigma}{\sqrt2}\right)-e^{r/\lambda}\,\mathrm{erfc}\!\left(\frac{\sigma/\lambda+r/\sigma}{\sqrt2}\right)\right]\ \xrightarrow{\;r\,\gg\,\sigma\;}\ e^{\sigma^2/2\lambda^2}\,\frac{e^{-r/\lambda}}{r}.$$</div>
+    <p>Electron 2 rides the same line, a distance \(d\) behind electron 1. Its energy has two parts, the pull of the displaced ions (the resting lattice's own pull is subtracted, since it is the same everywhere along the line) and electron 1's screened push. The force on it is \(F=-\partial U/\partial x_2\), counted positive toward electron 1:</p>
+    <div class="equation">$$U(d)=\underbrace{\sum_n\Big[V_{ei}(\mathbf R_n+\mathbf u_n-\mathbf r_2)-V_{ei}(\mathbf R_n-\mathbf r_2)\Big]}_{\text{the ions' pull}}+\underbrace{V_{ee}(d)}_{\text{the push}},\qquad \mathbf r_2=(vt-d,\,0).$$</div>
+    <p>The ions answer on their own time. Take a very fast electron that kicks just the two rows beside its path, toward it, as it passes. The rows then move like a chain of masses and springs, and the ions next to the path follow a Bessel function, \(u(t)\propto J_1(\omega_{\max}t)\), where \(\omega_{\max}=2\sqrt{(k+k')/M}=\sqrt{6k/M}\) is the highest vibration frequency of the lattice. They swing in toward the path and are back in place when \(J_1\) first returns to zero:</p>
+    <div class="equation">$$\tau=\frac{3.832}{\omega_{\max}}=1.56\sqrt{\frac{M}{k}},\qquad \text{wake length}\approx v\,\tau.$$</div>
+    <p>For aluminium's mass (27.0 u) and \(k=35\) N/m, \(\tau=56\) fs, the half vibration used in the video for aluminium (\(\pi/\omega_D\) at its Debye temperature, 428 K). Wherever the ions have crowded together there is extra positive charge, measured by the change in ion density \(-\nabla\cdot\mathbf u\). It trails electron 1 for about \(v\tau\).</p>
+    <p>The idea that electrons can attract each other through the lattice's vibrations, the phonons, is Herbert Fröhlich's (1950). John Bardeen and David Pines (1955) worked out the net interaction of two electrons, the screened push plus the pull through the ions, and found that it is attractive when the energy the electrons exchange is smaller than a phonon's: when the ions are too slow to follow. This lab shows that slowness in space and time: the pull lingers behind electron 1, after its push has faded.</p>
+  </section>
+
+  <!-- The lab -->
+  <section class="panel mode-intro" aria-labelledby="lab-title">
+    <h2 id="lab-title">Watch the wake.</h2>
+    <p>The camera follows electron 1, so the lattice streams past from right to left. The ions it has passed swing in toward its path: amber marks where they have bunched up (extra positive charge), violet where they have spread apart. The plot underneath shares the lattice's scale, so each point on its curves sits under the place in the lattice it describes. It shows the force on electron 2 at every distance behind electron 1.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> slide the ion mass from hydrogen to lead and watch the wake stretch. Then slow electron 1 below the speed of sound and watch the wake disappear.</div>
+  </section>
+
+  <section class="panel stage" id="stage" aria-label="The lattice wake, simulated live">
+    <div class="stage__bar">
+      <button class="btn-play" id="play" type="button">❚❚ Pause</button>
+      <button class="btn-quiet" id="restart" type="button" title="Start again with the lattice at rest">↺ Restart</button>
+      <div class="stage__grp">
+        <span class="stage__label" id="rate-label">Slow motion</span>
+        <div class="seg" role="group" aria-labelledby="rate-label">
+          <button type="button" data-rate="25" aria-pressed="false">1 s = 25 fs</button><button type="button" data-rate="50" aria-pressed="true">50 fs</button><button type="button" data-rate="100" aria-pressed="false">100 fs</button>
+        </div>
+      </div>
+      <div class="stage__grp">
+        <span class="stage__label" id="zoom-label">View</span>
+        <div class="seg" role="group" aria-labelledby="zoom-label">
+          <button type="button" data-zoom="near" aria-pressed="true">Near</button><button type="button" data-zoom="far" aria-pressed="false">Far</button>
+        </div>
+      </div>
+      <div class="stage__grp">
+        <span class="stage__label" id="plot-label">Plot</span>
+        <div class="seg" role="group" aria-labelledby="plot-label">
+          <button type="button" data-plot="force" aria-pressed="true">Force</button><button type="button" data-plot="energy" aria-pressed="false">Energy</button>
+        </div>
+      </div>
+      <span class="stage__time" id="clock" aria-live="off"></span>
+    </div>
+    <div class="stage__canvas"><canvas id="cv-stage" role="img" aria-label="A square lattice of positive ions with electron 1 moving to the right and its wake behind it"></canvas></div>
+    <div class="stage__plot"><canvas id="cv-plot" role="img" aria-label="The force on electron 2 against its distance behind electron 1"></canvas></div>
+    <ul class="stage__legend" aria-label="Key">
+      <li><span class="dot" style="background:#4da3ff"></span>electrons</li>
+      <li><span class="dot" style="background:#8a93a3"></span>positive ions</li>
+      <li><span class="glow" style="background:#ffb547"></span>ions bunched: extra + charge</li>
+      <li><span class="glow" style="background:#9b86ee"></span>ions spread: less + charge</li>
+      <li style="color:#2ed3b7"><span class="line"></span><span style="color:#d9dbe0">the ions' pull on electron 2</span></li>
+      <li style="color:#f2677a"><span class="line"></span><span style="color:#d9dbe0">electron 1's push</span></li>
+      <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">sum</span></li>
+    </ul>
+  </section>
+
+  <div class="lab-grid" id="lab">
+    <aside class="panel controls" aria-label="Lab controls">
+      <div class="ctrl-group">
+        <div class="label-caps">The ions</div>
+        <div class="ctrl">
+          <div class="ctrl__row"><label for="mass">Ion mass M</label><output id="mass-out" for="mass"></output></div>
+          <input id="mass" type="range" min="0" max="1000" step="1">
+          <div class="chips" role="group" aria-label="Ion masses">
+            <button class="chip-btn" type="button" data-mass="1.008">Hydrogen, 1 u</button><button class="chip-btn" type="button" data-mass="26.98">Aluminium, 27 u</button><button class="chip-btn" type="button" data-mass="207.2">Lead, 207 u</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl__row"><label for="stiff">Spring stiffness k</label><output id="stiff-out" for="stiff"></output></div>
+          <input id="stiff" type="range" min="0" max="1000" step="1">
+          <div class="ctrl__hint">With aluminium's mass, 35 N/m makes the ions answer in 56 fs, as in the video.</div>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="label-caps">Electron 1</div>
+        <div class="ctrl">
+          <div class="ctrl__row"><label for="speed">Speed v</label><output id="speed-out" for="speed"></output></div>
+          <input id="speed" type="range" min="0" max="1000" step="1">
+          <div class="chips" role="group" aria-label="Electron speeds">
+            <button class="chip-btn" type="button" data-speed="sub">Slower than sound</button><button class="chip-btn" type="button" data-speed="40.6">1/50 of a real one</button><button class="chip-btn" type="button" data-speed="101.5">1/20</button>
+          </div>
+          <div class="ctrl__hint" id="speed-hint"></div>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="label-caps">Screening</div>
+        <div class="ctrl">
+          <div class="ctrl__row"><label for="screen">Screening length λ</label><output id="screen-out" for="screen"></output></div>
+          <input id="screen" type="range" min="0" max="1000" step="1">
+          <div class="ctrl__hint">How far an electron's charge reaches before the electrons crowding round it cancel it. It sets the reach of electron 1's push, and of each electron's pull on the ions. In aluminium it is about 0.05 nm; the default is longer, so the push shows on the plot.</div>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="label-caps">Electron 2</div>
+        <div class="seg" role="group" aria-label="Electron 2">
+          <button type="button" data-mode="pinned" aria-pressed="true">Pinned</button><button type="button" data-mode="free" aria-pressed="false">Free to move</button>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl__row"><label for="dist">Distance behind electron 1</label><output id="dist-out" for="dist"></output></div>
+          <input id="dist" type="range" min="0.5" max="70" step="0.1">
+          <div class="ctrl-btns">
+            <button class="chip-btn" type="button" id="put-vt">Put it at v·τ</button><button class="chip-btn" type="button" id="put-half">at v·τ / 2</button><button class="chip-btn" type="button" id="put-close">1 spacing behind</button>
+          </div>
+          <div class="ctrl__hint" id="mode-hint">Pinned: electron 2 is held at this distance and the readout shows the force on it.</div>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <button class="btn-quiet" type="button" id="defaults">Back to the defaults</button>
+      </div>
+    </aside>
+
+    <div class="lab-col">
+      <div class="stats stats--2" id="stats">
+        <div class="stat"><div class="stat__label">Ions' response time τ</div><div class="stat__value" id="st-tau"></div><div class="stat__sub" id="st-tau-sub"></div></div>
+        <div class="stat"><div class="stat__label">Wake distance v·τ</div><div class="stat__value" id="st-wake"></div><div class="stat__sub" id="st-wake-sub"></div></div>
+        <div class="stat"><div class="stat__label">Force on electron 2</div><div class="stat__value" id="st-force"></div><div class="stat__sub" id="st-force-sub"></div></div>
+        <div class="stat"><div class="stat__label">At a real electron's speed</div><div class="stat__value" id="st-real"></div><div class="stat__sub" id="st-real-sub"></div></div>
+      </div>
+      <div class="note" id="takeaway" role="status"></div>
+      <div class="note note--warn" id="ratio"></div>
+      <section class="panel" aria-labelledby="fixed-title" style="padding:18px 20px">
+        <div class="label-caps" id="fixed-title">Fixed in this lab</div>
+        <ul class="fixed-list" style="margin-top:8px">
+          <li>Lattice spacing a = 0.286 nm; diagonal springs k′ = k/2; damping γ = ω<sub>max</sub>/25</li>
+          <li>Each ion carries +e; each electron −e, as a Gaussian cloud of width σ = 0.14 nm</li>
+          <li>256 × 24 ions, periodic along the path; the outer rows and a band far ahead of electron 1 are damped more, to soak up sound waves and old wakes</li>
+          <li>Electron 2 is a probe: it feels the ions but does not move them</li>
+          <li>Classical charges in a flat lattice: the picture shows where and when the pull appears, not its size. Real pairing in aluminium is worth far less than a millielectronvolt.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- Predict first -->
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab. Each button restarts the lattice and lets the wake form before showing it.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · Heavier ions</span><button class="predict__load" type="button" data-load='{"massU":26.98}'>Load aluminium</button><button class="predict__load" type="button" data-load='{"massU":207.2}'>Load lead</button></div>
+        <p>Swap aluminium's ions (27 u) for lead's (207 u), with the same springs. Does the wake get longer or shorter, and by how much? Is its pull stronger or weaker?</p>
+        <details><summary>Show answer</summary>
+          <p data-answer="q1">Longer and weaker. The response time grows as \(\sqrt{M}\): from 56 fs to 155 fs, 2.77 times longer (the square root of the mass ratio, 7.7). At the lab's speed the wake stretches from 2.27 nm (7.9 spacings) to 6.30 nm (22 spacings), and the pull now peaks about 23 spacings back. Each heavy ion is moved less, and the bunching is spread along a longer wake, so the peak pull falls about 7.5 times, from 0.26 to 0.035 eV/nm. The energy well is 2.8 times shallower and about three times wider.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · A slow electron</span><button class="predict__load" type="button" data-load='{"vKms":5}'>Load 5 km/s</button><button class="predict__load" type="button" data-load='{"vKms":40.6}'>Load 41 km/s</button></div>
+        <p>The lattice carries sound at about 10 km/s (and slower, 5.7 km/s, for sideways waves). Slow electron 1 to 5 km/s. Where do the ions bunch now, and can their pull beat the push?</p>
+        <details><summary>Show answer</summary>
+          <p data-answer="q2">Around electron 1 itself. At 5 km/s it is slower than the lattice's sideways waves (5.7 km/s), so the ions keep pace: \(v\tau\) is under one spacing (0.28 nm). Their pull peaks just behind electron 1 (4.1 eV/nm, 0.75 spacings back), right where its push is strongest (−4.6 eV/nm), so the push wins and no lingering wake opens a window. Further back the lattice rings with short ripples, a couple of spacings long, that open narrow gaps about a spacing wide. For a real window, electron 1 has to outrun the ions' answer. At the default 40.6 km/s it outruns sound fourfold, and its wake trails behind it in a V, a Mach cone.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · Longer screening</span><button class="predict__load" type="button" data-load='{"lamNm":0.05}'>Load λ = 0.05 nm</button><button class="predict__load" type="button" data-load='{"lamNm":1}'>Load λ = 1 nm</button></div>
+        <p>Stretch the screening length from aluminium's 0.05 nm to 1 nm. The push reaches further, but so does each electron's pull on the ions. Where does the window open, and does it close?</p>
+        <details><summary>Show answer</summary>
+          <p data-answer="q3">With aluminium's 0.05 nm, electron 1's push is gone within a spacing, but each electron's pull on the ions is screened just as fast, so the wake is weak: the pull peaks at only 0.016 eV/nm. The window opens 4.0 spacings back, in the middle of the bunched ions, and closes at 11.5, where they have swung back past their resting places. With 1 nm both reach further. The push keeps the window shut until 7.5 spacings, but the pull is about 30 times stronger (0.51 eV/nm, 10 spacings back) and smooths over the ions' swing, so the window stays open as far back as the plot goes (36 spacings). The default 0.2 nm sits between: open from 4.8 to 13.2 spacings.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · The real ratio</span><button class="predict__load" type="button" data-load='{"massU":1.008}'>Load hydrogen</button></div>
+        <p>Hydrogen's ions are the lightest and fastest. At the lab's slowed speed their wake is short and sits on top of the push. How long would it be for a real electron, moving at 2,030 km/s?</p>
+        <details><summary>Show answer</summary>
+          <p data-answer="q4">Hydrogen's ions answer in 10.8 fs, five times faster than aluminium's. At the lab's slowed speed their wake is only 1.5 spacings long, and the window is squeezed in right behind electron 1, from 0.7 to 2.2 spacings. At 2,030 km/s it is 22 nm, about 77 spacings. Aluminium's electrons screen electron 1's push within about 0.05 nm, so even the fastest ions leave their wake some 450 times further back than the push reaches. (For aluminium's ions the wake is 114 nm, about 400 spacings; with lead's mass on the same springs, 315 nm, about 1,100.)</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel notebook" aria-labelledby="nb-title">
+    <div class="notebook__text">
+      <div class="label-caps">Python notebook</div>
+      <h2 id="nb-title">Run the same calculation in Python</h2>
+      <p>The companion Jupyter notebook runs the same lattice in NumPy, line for line with this page. It checks that the ions beside the path follow \(J_1(\omega_{\max}t)\), draws the wake and the force on electron 2, follows the wake length as the ion mass changes, and works out the numbers in this page's answers. It needs NumPy and Matplotlib and runs in a few seconds.</p>
+    </div>
+    <a class="btn btn--brand" href="lattice_wake.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download notebook <span class="btn__meta" id="nb-size">.ipynb · 37 KB</span></a>
+  </section>
+
+  <!-- What is computed -->
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>Lattice:</strong> 256 columns by 24 rows of ions (73 nm by 6.9 nm), periodic along electron 1's path, with fixed walls beyond the top and bottom rows. The four outer rows on each side, and a band from 12 to 72 spacings ahead of electron 1, are damped more strongly, so sound waves don't bounce back and the old wake has died out before the lattice brings it round again.</li>
+          <li><strong>Linear response:</strong> the springs are linearised, and electron 1's pull is evaluated at the ions' resting places. The displacements are then proportional to the charges. They are a few picometres (about 3% of a spacing at the defaults), so the stage draws them several times larger and says by how much.</li>
+          <li><strong>Integrator:</strong> velocity Verlet, with steps no longer than 1 fs, 0.2/ω<sub>max</sub> or a quarter of the time electron 1 takes to cross its own cloud. The animation shows 50 fs of simulated time per second (25 or 100 with the slow-motion buttons). On load, the lattice is run ahead until the wake has formed.</li>
+          <li><strong>The potentials</strong> \(y_\sigma\) and \(y_{\sqrt2\sigma}\) are tabulated against \(r^2\) (4,096 points) out to \(5\sigma+10\lambda\), where they are shifted to zero; the forces come from their slopes. erfc is computed with Numerical Recipes' rational approximation (error below \(1.2\times10^{-7}\)).</li>
+          <li><strong>The plot:</strong> the force (or energy) of electron 2 at about four points per spacing along the line, from the displaced ions and from electron 1, averaged over the time electron 1 takes to move about one and a half spacings. The averaging washes out the lattice's graininess. Electron 2 is a probe: it feels the ions but doesn't move them (its own wake would trail behind it).</li>
+          <li><strong>Free electron 2</strong> moves along the line in the direction of the net force, at a speed proportional to it and scaled so its motion is easy to follow; its inertia is ignored. It settles where the net force is zero and pushes it back if it strays: there it is carried along at electron 1's speed. The plot marks that point ("rides here").</li>
+          <li><strong>Colours:</strong> \(-\nabla\cdot\mathbf u\) on each square of four ions, the fractional change in the ions' density, which is the excess positive charge as a fraction of the ions' own. The colour scale follows the largest value in view; the readouts give the actual numbers.</li>
+          <li><strong>Response time:</strong> \(\tau=j_{1,1}/\omega_{\max}\), where \(j_{1,1}=3.832\) is the first zero of \(J_1\). In the simulation electron 1 also kicks the rows further out, and they drag the near ones back late: at the default 0.2 nm screening the second row gets 41% of the first row's kick, and the ions beside the path return 14% after τ (3% after it at aluminium's 0.05 nm). The time still grows exactly as \(\sqrt{M/k}\).</li>
+          <li><strong>Check:</strong> this page's model and the notebook's were run from the same start for 400 fs; the forces on electron 2 agree to <span id="check-digits">within 2 × 10<sup>−14</sup> eV/nm, the rounding of the arithmetic</span>.</li>
+          <li><strong>Aluminium's numbers</strong> (the real-ratio note): Fermi speed 2.03 × 10⁶ m/s, Debye temperature 428 K (ħω<sub>D</sub> = 36.9 meV, π/ω<sub>D</sub> = 56 fs), Fermi wavevector 17.5 nm⁻¹, giving the Thomas–Fermi screening length \(\sqrt{\pi a_0/4k_F}=0.049\) nm (Ashcroft and Mermin, tables 2.1 and 23.3).</li>
+        </ul>
+        <p class="prose-refs">H. Fröhlich, "Theory of the Superconducting State. I. The Ground State at the Absolute Zero of Temperature", Phys. Rev. 79, 845 (1950). J. Bardeen and D. Pines, "Electron-Phonon Interaction in Metals", Phys. Rev. 99, 1140 (1955). J. Bardeen, L. N. Cooper and J. R. Schrieffer, Phys. Rev. 108, 1175 (1957). N. W. Ashcroft and N. D. Mermin, Solid State Physics (1976). W. H. Press et al., Numerical Recipes, §6.2 (erfcc).</p>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="model.js"></script>
+<script>
+/* The page: controls, the stage (the lattice, drawn like the video's chapter 5) and the force plot under it. */
+(function () {
+  'use strict';
+  var LW = window.LatticeWake, A = LW.A;
+  var C = {
+    bg: '#17191d', ion: '#8a93a3', e: '#4da3ff', amber: '#ffb547', violet: '#9b86ee', teal: '#2ed3b7', coral: '#f2677a',
+    white: '#f4f4f5', sub: '#d9dbe0', tick: '#8b909a', grid: '#2a2e34', axis: '#5b616b'
+  };
+  var DEF = { massU: 26.98, kNm: 35, vKms: 40.6, lamNm: 0.2, d2: 8, mode: 'pinned', rate: 50, zoom: 'near', plot: 'force' };
+  var RANGE = { mass: [1.008, 207.2], stiff: [5, 150], speed: [4, 120], screen: [0.05, 1.0] };
+  var ELEMENTS = [['hydrogen', 1.008], ['helium', 4.003], ['lithium', 6.94], ['carbon', 12.01], ['magnesium', 24.31], ['aluminium', 26.98],
+    ['iron', 55.85], ['copper', 63.55], ['niobium', 92.91], ['tin', 118.71], ['mercury', 200.59], ['lead', 207.2]];
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var S = JSON.parse(JSON.stringify(DEF));
+  var sim = new LW.Sim({ massU: S.massU, kNm: S.kNm, vKms: S.vKms, lamNm: S.lamNm });
+  var playing = !reduceMotion, visible = true, changedAt = 0;
+  var curve = null;                 // smoothed curves: d (spacings), fIon, fPush, uIon, uPush
+  var probe2 = { fIon: 0, fPush: 0, uIon: 0, uPush: 0 }, probeS = null;
+  var yScale = { force: 0, energy: 0 }, densRef = 0, uMaxS = 0, exag = 5;
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(x, n) { return x.toFixed(n).replace('-', '−'); }
+  function sig(x, n) {            // n significant figures, no exponent for the ranges used here
+    if (x === 0) return '0';
+    var d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(x)))); return fmt(x, Math.min(d, 6));
+  }
+  function grp(x) { return Math.round(x).toLocaleString('en-US'); }
+  function logTo(v, r) { return Math.round(1000 * Math.log(v / r[0]) / Math.log(r[1] / r[0])); }
+  function logFrom(x, r) { return r[0] * Math.pow(r[1] / r[0], x / 1000); }
+
+  /* ---------------- geometry shared by the stage and the plot ---------------- */
+  function span() { var W = stageCv.clientWidth || 800; var near = W < 600 ? 22 : 36; return S.zoom === 'far' ? 2 * near : near; }
+  var AHEAD = 4.2;                  // spacings shown ahead of electron 1
+  function geo(W) { var sp = span(), P = W / sp; return { P: P, xE: W - AHEAD * P, back: sp - AHEAD }; }
+
+  /* ---------------- canvases ---------------- */
+  var stageCv = $('cv-stage'), plotCv = $('cv-plot');
+  function fit(cv) {
+    var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(200, Math.round(r.width)), h = Math.max(120, Math.round(r.height));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx: ctx, W: w, H: h };
+  }
+
+  var ionSprite = null, ionSpriteKey = '';
+  function sprite(rpx, dpr) {
+    var key = rpx.toFixed(2) + '/' + dpr;
+    if (key === ionSpriteKey) return ionSprite;
+    var s = Math.ceil((rpx + 2) * 2 * dpr), cv = document.createElement('canvas'); cv.width = cv.height = s;
+    var c = cv.getContext('2d'), m = s / 2, r = rpx * dpr;
+    var g = c.createRadialGradient(m - 0.35 * r, m - 0.35 * r, 0.1 * r, m, m, r);
+    g.addColorStop(0, '#c9ced6'); g.addColorStop(0.55, '#8a93a3'); g.addColorStop(1, '#5d6574');
+    c.fillStyle = g; c.beginPath(); c.arc(m, m, r, 0, 2 * Math.PI); c.fill();
+    if (r > 5) {
+      var q = 0.48 * r; c.strokeStyle = 'rgba(255,255,255,0.62)'; c.lineWidth = Math.max(1, 0.14 * r); c.lineCap = 'butt';
+      c.beginPath(); c.moveTo(m - q, m); c.lineTo(m + q, m); c.moveTo(m, m - q); c.lineTo(m, m + q); c.stroke();
+    }
+    ionSprite = { cv: cv, s: s / dpr }; ionSpriteKey = key; return ionSprite;
+  }
+  var densCv = document.createElement('canvas'), densCtx = densCv.getContext('2d');
+
+  function pill(ctx, x, y, text, fg, bg, align, size) {
+    ctx.font = '600 ' + (size || 12.5) + 'px Inter, system-ui, sans-serif';
+    var w = ctx.measureText(text).width + 14, h = (size || 12.5) + 8, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+    ctx.fillStyle = bg; roundRect(ctx, x0, y - h / 2, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x0 + 7, y + 0.5);
+    return { x0: x0, w: w };
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r); ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r); ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+  }
+  function arrow(ctx, x0, y, x1, col, lw) {
+    var dir = x1 > x0 ? 1 : -1, len = Math.abs(x1 - x0); if (len < 3) return;
+    var hl = Math.min(9, 0.5 * len + 3);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1 - dir * hl * 0.8, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x1 - dir * hl, y - hl * 0.55); ctx.lineTo(x1 - dir * hl, y + hl * 0.55); ctx.closePath(); ctx.fill();
+  }
+  function electron(ctx, x, y, r, label) {
+    var g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 2.6);
+    g.addColorStop(0, 'rgba(77,163,255,0.45)'); g.addColorStop(1, 'rgba(77,163,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = C.e; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, 0.16 * r); ctx.beginPath(); ctx.moveTo(x - 0.45 * r, y); ctx.lineTo(x + 0.45 * r, y); ctx.stroke();
+  }
+
+  /* ---------------- the stage ---------------- */
+  function drawStage(ctx, W, H, opt) {
+    opt = opt || {};
+    var g = geo(W), P = g.P, xE = g.xE, yc = H / 2, Ny = sim.Ny, Nx = sim.Nx;
+    var dpr = opt.dpr || Math.min(window.devicePixelRatio || 1, 2);
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    var ie = Math.floor(sim.xe / A), f = sim.xe / A - ie;                  // column ie sits f spacings behind electron 1
+    var c0 = -Math.ceil(g.back) - 2, c1 = Math.ceil(AHEAD) + 2;
+    var jHalf = Math.min(Ny / 2, Math.ceil(H / (2 * P)) + 1), jLo = Ny / 2 - jHalf, jHi = Ny / 2 + jHalf - 1;
+    jLo = Math.max(jLo, 0); jHi = Math.min(jHi, Ny - 1);
+    // the excess positive charge, one pixel per square of ions, smoothed as it is scaled up
+    var nc = c1 - c0, nr = jHi - jLo;
+    if (densCv.width !== nc || densCv.height !== nr) { densCv.width = nc; densCv.height = nr; }
+    var img = densCtx.createImageData(nc, nr), px = img.data, dmax = 0, umax = 0;
+    for (var c = c0; c < c1; c++) {
+      var i = ((ie + c) % Nx + Nx) % Nx;
+      for (var j = jLo; j < jHi; j++) {
+        var dn = sim.cellDensity(i, j), ad = Math.abs(dn);
+        if (ad > dmax && Math.abs(j + 0.5 - Ny / 2) < 4) dmax = ad;
+        var al = densRef > 0 ? Math.min(1, ad / densRef) : 0; al = Math.pow(al, 1.5) * (dn > 0 ? 0.95 : 0.7);
+        var k = 4 * ((jHi - 1 - j) * nc + (c - c0));
+        if (dn > 0) { px[k] = 255; px[k + 1] = 181; px[k + 2] = 71; } else { px[k] = 155; px[k + 1] = 134; px[k + 2] = 238; }
+        px[k + 3] = Math.round(255 * al);
+      }
+    }
+    densCtx.putImageData(img, 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    var yTopCell = yc - ((jHi - (Ny - 1) / 2)) * P;                        // screen y of the top edge of the top cell's centre row
+    ctx.drawImage(densCv, xE + (c0 + 0.5 - f) * P - 0.5 * P, yTopCell + 0.5 * P - 0.5 * P, nc * P, nr * P);
+    ctx.restore();
+    // the ions (their displacements drawn exag times larger)
+    var sp = sprite(0.24 * P, dpr), hs = sp.s / 2;
+    for (c = c0; c <= c1; c++) {
+      i = ((ie + c) % Nx + Nx) % Nx;
+      var xb = xE + (c - f) * P;
+      if (xb < -P || xb > W + P) continue;
+      for (j = jLo; j <= jHi; j++) {
+        var n = i * Ny + j, ux = sim.ux[n], uy = sim.uy[n];
+        if (Math.abs(j + 0.5 - Ny / 2) < 4) { var um = Math.sqrt(ux * ux + uy * uy); if (um > umax) umax = um; }
+        var X = xb + exag * ux / A * P, Y = yc - (sim.Y[j] / A + exag * uy / A) * P;
+        if (Y < -P || Y > H + P) continue;
+        ctx.drawImage(sp.cv, X - hs, Y - hs, sp.s, sp.s);
+      }
+    }
+    if (!opt.still) {
+      densRef = densRef ? densRef + 0.06 * (Math.max(dmax, 1e-5) - densRef) : Math.max(dmax, 1e-5);
+      uMaxS = uMaxS ? uMaxS + 0.06 * (umax - uMaxS) : umax;
+      var want = 0.26 * A / Math.max(uMaxS, 1e-7);
+      if (want < 0.7 * exag || want > 1.6 * exag) {
+        var nice = [1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500];
+        exag = 1; for (var q = 0; q < nice.length; q++) if (nice[q] <= want) exag = nice[q];
+      }
+    }
+    // v tau: a dimension line in the lowest gap between rows
+    var vt = sim.v * sim.tau / A, xv = xE - vt * P, yb = yc + Math.max(2, Math.floor((H / 2 - 12) / P)) * P;
+    var vtLab = 'v·τ = ' + sig(sim.v * sim.tau, 3) + ' nm ≈ ' + sig(vt, vt < 10 ? 2 : 3) + ' spacings';
+    ctx.font = '600 12px Inter, system-ui, sans-serif';
+    var lw = ctx.measureText(vtLab).width + 14;
+    if (xv > 6) {
+      ctx.strokeStyle = 'rgba(255,181,71,0.9)'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(xv, yb - 6); ctx.lineTo(xv, yb + 6); ctx.moveTo(xE, yb - 6); ctx.lineTo(xE, yb + 6); ctx.moveTo(xv, yb); ctx.lineTo(xE, yb); ctx.stroke();
+      var vtShort = 'v·τ ≈ ' + sig(vt, vt < 10 ? 2 : 3) + ' spacings', ls = ctx.measureText(vtShort).width + 14;
+      if (xE - xv > lw + 16) pill(ctx, (xv + xE) / 2, yb, vtLab, C.amber, 'rgba(23,25,29,0.9)', 'center', 12);
+      else if (xv - 6 - lw > 4) pill(ctx, xv - 6, yb, vtLab, C.amber, 'rgba(23,25,29,0.9)', 'right', 12);
+      else if (xv - 6 - ls > 4) pill(ctx, xv - 6, yb, vtShort, C.amber, 'rgba(23,25,29,0.9)', 'right', 12);
+      else pill(ctx, 4, yb, vtShort, C.amber, 'rgba(23,25,29,0.9)', 'left', 12);
+    } else pill(ctx, 8, yb, '← ' + vtLab, C.amber, 'rgba(23,25,29,0.9)', 'left', 12);
+    // motion streaks behind electron 1
+    var rE = Math.max(5, 0.3 * P);
+    ctx.strokeStyle = 'rgba(77,163,255,0.5)'; ctx.lineWidth = 1.6;
+    for (q = 0; q < 3; q++) { var sx = xE - rE - 6 - q * 0.55 * P; ctx.beginPath(); ctx.moveTo(sx, yc - 0.12 * P + q * 0.12 * P); ctx.lineTo(sx - 0.35 * P, yc - 0.12 * P + q * 0.12 * P); ctx.stroke(); }
+    // "the wake" tag
+    var dW = 0.5 * vt;
+    if (xE - dW * P > 40 && vt > 1.2) pill(ctx, xE - dW * P, yc + 1.0 * P, 'the wake', '#17191d', 'rgba(255,181,71,0.95)', 'center', 12);
+    // electron 2 and the forces on it
+    var x2 = xE - S.d2 * P;
+    if (x2 > -rE) {
+      var Fsc = yScale.force > 0 ? yScale.force : 1, Lmax = 4 * P;
+      var pv = probeS || probe2;
+      var lt = Math.max(-Lmax, Math.min(Lmax, 2.2 * P * pv.fIon / Fsc)), lc = Math.max(-Lmax, Math.min(Lmax, 2.2 * P * pv.fPush / Fsc));
+      arrow(ctx, x2 + (lt > 0 ? rE : -rE), yc - 0.13 * P, x2 + (lt > 0 ? rE : -rE) + lt, C.teal, Math.max(2, 0.1 * P));
+      arrow(ctx, x2 - rE, yc + 0.13 * P, x2 - rE + lc, C.coral, Math.max(2, 0.1 * P));
+      electron(ctx, x2, yc, rE);
+      // label above, slid left clear of electron 1's label; below if that's free and electron 2 is close
+      ctx.font = '600 12.5px Inter, system-ui, sans-serif';
+      var w2 = ctx.measureText('electron 2').width + 14, w1 = ctx.measureText('electron 1 →').width + 14;
+      var wakeNear = xE - dW * P > 40 && vt > 1.2 && Math.abs(x2 - (xE - dW * P)) < 0.5 * w2 + 50;
+      if (xE - x2 < 110 && !wakeNear) pill(ctx, x2, yc + 1.0 * P, 'electron 2', C.e, 'rgba(23,25,29,0.85)', 'center', 12.5);
+      else pill(ctx, Math.min(x2 + 0.5 * w2, xE - 0.5 * w1 - 8), yc - 1.0 * P, 'electron 2', C.e, 'rgba(23,25,29,0.85)', 'right', 12.5);
+    } else {
+      pill(ctx, 6, yc - 1.0 * P, '← electron 2 (' + sig(S.d2, 3) + ' spacings back)', C.e, 'rgba(23,25,29,0.85)', 'left', 12);
+    }
+    electron(ctx, xE, yc, rE);
+    pill(ctx, xE, yc - 1.0 * P, 'electron 1 →', C.e, 'rgba(23,25,29,0.85)', 'center', 12.5);
+    // notes in the corners
+    var noteBg = 'rgba(23,25,29,0.82)';
+    pill(ctx, 6, 14, 'ion shifts drawn ×' + exag, C.sub, noteBg, 'left', 11.5);
+    if (W > 520) pill(ctx, W - 6, 14, 'slow motion: 1 s shows ' + S.rate + ' fs · electron 1 slowed ' + sig(LW.VF_AL * 1e3 / S.vKms, 2) + '×', C.sub, noteBg, 'right', 11.5);
+  }
+
+  /* ---------------- the curves ---------------- */
+  function sampleCurves(dtSim) {
+    var g = geo(plotCv.clientWidth || 800), back = g.back, n = Math.min(260, Math.max(60, Math.round(4 * back))), out = {};
+    var ds = new Float64Array(n + 1), fI = new Float64Array(n + 1), fP = new Float64Array(n + 1), uI = new Float64Array(n + 1), uP = new Float64Array(n + 1);
+    for (var k = 0; k <= n; k++) {
+      var d = back * k / n; ds[k] = d; sim.probe(d * A, out);
+      fI[k] = out.fIon; fP[k] = out.fPush; uI[k] = out.uIon; uP[k] = out.uPush;
+    }
+    var tauS = Math.min(120, Math.max(4, 3 * A / Math.max(sim.v, 1e-6)));
+    var al = curve && curve.n === n && dtSim !== null ? 1 - Math.exp(-dtSim / tauS) : 1;
+    if (al >= 1) curve = { n: n, ds: ds, fIon: fI, fPush: fP, uIon: uI, uPush: uP, back: back };
+    else for (k = 0; k <= n; k++) {
+      curve.fIon[k] += al * (fI[k] - curve.fIon[k]); curve.uIon[k] += al * (uI[k] - curve.uIon[k]);
+      curve.fPush[k] = fP[k]; curve.uPush[k] = uP[k];
+    }
+    sim.probe(S.d2 * A, probe2);
+    if (!probeS || al >= 1) probeS = Object.assign({}, probe2);
+    else { probeS.fIon += al * (probe2.fIon - probeS.fIon); probeS.uIon += al * (probe2.uIon - probeS.uIon); probeS.fPush = probe2.fPush; probeS.uPush = probe2.uPush; }
+    // the plot's range follows the ions' part (the push is allowed off the scale near electron 1)
+    var mF = 1e-6, mU = 1e-6;
+    for (k = 0; k <= n; k++) {
+      if (curve.ds[k] >= 0.8) { mF = Math.max(mF, Math.abs(curve.fIon[k]), curve.fIon[k] + curve.fPush[k]); }
+      mU = Math.max(mU, Math.abs(curve.uIon[k]));
+      if (curve.ds[k] >= 0.8) mU = Math.max(mU, -(curve.uIon[k] + curve.uPush[k]));
+    }
+    var tF = 1.35 * mF, tU = 1.3 * mU;
+    yScale.force = yScale.force && al < 1 ? yScale.force + 0.04 * (tF - yScale.force) : tF;
+    yScale.energy = yScale.energy && al < 1 ? yScale.energy + 0.04 * (tU - yScale.energy) : tU;
+  }
+
+  /* where electron 2 would ride: the first place, beyond the push, where the net force turns from backward to forward */
+  /* (a crossing counts only if the forward pull after it reaches a tenth of the plot's range: lattice ripples don't) */
+  function ridePoint() {
+    if (!curve || sim.v < sim.soundSpeeds().T) return null;     // slower than sound: no wake window to ride (as the takeaway says)
+    var n = curve.n, thr = 0.1 * yScale.force / 1.35;
+    for (var k = 1; k <= n; k++) {
+      var a0 = curve.fIon[k - 1] + curve.fPush[k - 1], a1 = curve.fIon[k] + curve.fPush[k];
+      if (a0 < 0 && a1 >= 0) {
+        var peak = 0;
+        for (var q = k; q <= n && curve.fIon[q] + curve.fPush[q] >= 0; q++) peak = Math.max(peak, curve.fIon[q] + curve.fPush[q]);
+        if (peak >= thr) return curve.ds[k - 1] + (curve.ds[k] - curve.ds[k - 1]) * (-a0) / (a1 - a0);
+      }
+    }
+    return null;
+  }
+
+  function niceStep(span, target) {
+    var raw = span / Math.max(1, target), mag = Math.pow(10, Math.floor(Math.log10(raw))), nn = raw / mag;
+    return (nn < 1.5 ? 1 : nn < 3 ? 2 : nn < 7 ? 5 : 10) * mag;
+  }
+
+  function drawPlot(ctx, W, H) {
+    var g = geo(W), P = g.P, xE = g.xE, mt = 22, mb = 34, y0 = mt, y1 = H - mb;
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    if (!curve) return;
+    var energy = S.plot === 'energy', R = energy ? yScale.energy : yScale.force, unit = energy ? 1000 : 1;
+    function X(d) { return xE - d * P; }
+    function Y(v) { return y0 + (y1 - y0) * (0.5 - 0.5 * v / R); }
+    // grid and axes
+    var st = niceStep(R * unit, 2.2) / unit;
+    ctx.font = '11.5px Inter, system-ui, sans-serif'; ctx.lineWidth = 1;
+    for (var v = -Math.floor(R / st) * st; v <= R + 1e-12; v += st) {
+      var yy = Math.round(Y(v)) + 0.5;
+      ctx.strokeStyle = Math.abs(v) < st * 1e-6 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(xE, yy); ctx.stroke();
+      ctx.fillStyle = C.tick; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      var lab = fmt(v * unit, Math.max(0, -Math.floor(Math.log10(st * unit) + 1e-9)));
+      if (Math.abs(v) < st * 1e-6) lab = '0';
+      ctx.fillText(lab, xE + 7, yy);
+    }
+    ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(Math.round(xE) + 0.5, y0 - 4); ctx.lineTo(Math.round(xE) + 0.5, y1); ctx.stroke();
+    var dStep = g.back > 50 ? 10 : 5;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (var d = 0; d <= g.back; d += dStep) {
+      var xx = Math.round(X(d)) + 0.5; ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(xx, y1); ctx.lineTo(xx, y1 + 4); ctx.stroke();
+      ctx.fillStyle = C.tick; ctx.fillText(String(d), xx, y1 + 6);
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = C.tick;
+    ctx.fillText('distance behind electron 1 (lattice spacings) ←', 6, H - 1);
+    ctx.textBaseline = 'top'; ctx.fillStyle = C.sub; ctx.font = '600 12px Inter, system-ui, sans-serif';
+    ctx.fillText(energy ? 'energy of electron 2 (meV): below zero, it is bound to electron 1' : 'force on electron 2 (eV/nm): + pulls it toward electron 1', 6, 3);
+    // curves
+    var n = curve.n, ds = curve.ds, a = energy ? curve.uIon : curve.fIon, b = energy ? curve.uPush : curve.fPush, k;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y0, xE, y1 - y0); ctx.clip();
+    // the window: where the sum pulls electron 2 toward electron 1 (force) or binds it (energy)
+    // (only stretches whose strongest pull reaches a tenth of the scale: lattice ripples are left unshaded)
+    ctx.fillStyle = 'rgba(46,211,183,0.16)';
+    var thr = 0.1 * R / 1.35;
+    for (k = 0; k <= n; ) {
+      var sk = energy ? -(a[k] + b[k]) : a[k] + b[k];
+      if (sk <= 0) { k++; continue; }
+      var k0 = k, pk = 0;
+      while (k <= n && (energy ? -(a[k] + b[k]) : a[k] + b[k]) > 0) { pk = Math.max(pk, energy ? -(a[k] + b[k]) : a[k] + b[k]); k++; }
+      if (pk >= thr) ctx.fillRect(X(ds[k - 1]), y0, X(ds[k0]) - X(ds[k - 1]) + 0.6, y1 - y0);
+    }
+    function line(vals, col, lw, dash) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.beginPath();
+      for (var q = 0; q <= n; q++) { var yv = Y(Math.max(-4 * R, Math.min(4 * R, vals(q)))); if (q) ctx.lineTo(X(ds[q]), yv); else ctx.moveTo(X(ds[q]), yv); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    line(function (q) { return a[q] + b[q]; }, C.white, 4.5);       // the sum underneath, so the parts stay visible where they match it
+    line(function (q) { return b[q]; }, C.coral, 2);
+    line(function (q) { return a[q]; }, C.teal, 2);
+    // v tau
+    var xv = X(sim.v * sim.tau / A);
+    if (xv > 0) { ctx.strokeStyle = 'rgba(255,181,71,0.8)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xv, y0); ctx.lineTo(xv, y1); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.restore();
+    if (xv > 0) { ctx.fillStyle = C.amber; ctx.font = '600 11.5px Inter, system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#17191d'; ctx.strokeText('v·τ', xv - 4, y0 + 3); ctx.fillText('v·τ', xv - 4, y0 + 3); }
+    // off the scale: say so where the push leaves the plot
+    for (k = n; k >= 0; k--) { if (Math.abs(b[k]) > R) { var xo = X(ds[k]); ctx.fillStyle = C.coral; ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+      // force: in the empty top corner by the axis (the curves leave through the bottom); energy: beside where the push leaves the top
+      if (energy) ctx.fillText('push ↑ off scale', Math.min(xo - 4, xE - 4), y0 + 2); else ctx.fillText('push ↓ off scale', xE - 6, y0 + 4);
+      break; } }
+    // where electron 2 is, and (on top) where it would ride
+    var x2 = X(S.d2);
+    if (x2 > 0) {
+      ctx.strokeStyle = 'rgba(77,163,255,0.7)'; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x2, y0); ctx.lineTo(x2, y1); ctx.stroke(); ctx.setLineDash([]);
+      var pv = probeS || probe2, sv2 = energy ? pv.uIon + pv.uPush : pv.fIon + pv.fPush, y2 = Y(Math.max(-R, Math.min(R, sv2)));
+      ctx.fillStyle = C.e; ctx.beginPath(); ctx.arc(x2, y2, 5, 0, 2 * Math.PI); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    // (the same point on both plots: where the net force changes from push to pull is the bottom of the first energy well)
+    var dr = ridePoint(), mv = 0;
+    if (energy && dr !== null) { for (k = 1; k <= n; k++) if (ds[k] >= dr) { var wq = (dr - ds[k - 1]) / (ds[k] - ds[k - 1]); mv = (1 - wq) * (a[k - 1] + b[k - 1]) + wq * (a[k] + b[k]); break; } }
+    if (dr !== null && dr !== undefined && X(dr) > 10) {
+      var xr = X(dr), yr = energy ? Y(mv) : Y(0);
+      ctx.fillStyle = C.white; ctx.beginPath(); ctx.moveTo(xr, yr + 4); ctx.lineTo(xr - 5, yr + 13); ctx.lineTo(xr + 5, yr + 13); ctx.closePath(); ctx.fill();
+      ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#17191d'; ctx.strokeText('rides here', xr, yr + 15); ctx.fillText('rides here', xr, yr + 15);
+    }
+  }
+
+  /* ---------------- readouts ---------------- */
+  function massName(m) { for (var q = 0; q < ELEMENTS.length; q++) if (Math.abs(m / ELEMENTS[q][1] - 1) < 0.025) return ELEMENTS[q][0]; return ''; }
+  function updateOutputs() {
+    var nm = massName(S.massU);
+    $('mass-out').innerHTML = sig(S.massU, S.massU < 10 ? 3 : 3) + ' u' + (nm ? ' <small>' + nm + '</small>' : '');
+    $('stiff-out').textContent = sig(S.kNm, 2) + ' N/m';
+    $('speed-out').textContent = sig(S.vKms, S.vKms < 10 ? 2 : 3) + ' km/s';
+    $('screen-out').textContent = fmt(S.lamNm, S.lamNm < 0.1 ? 3 : 2) + ' nm';
+    $('dist-out').innerHTML = fmt(S.d2, 1) + ' spacings <small>' + fmt(S.d2 * A, 2) + ' nm</small>';
+    var cs = sim.soundSpeeds(), cL = cs.L * 1e3, cT = cs.T * 1e3, ratio = S.vKms / cL;
+    $('speed-hint').innerHTML = (S.vKms < cT ? '<b>Slower than sound:</b> ' : ratio < 1 ? '<b>Slower than the lattice\'s fastest sound:</b> ' : sig(ratio, 2) + '× the lattice\'s speed of sound. ') +
+      'Sound runs along the rows at ' + sig(cL, 2) + ' km/s (sideways waves ' + sig(cT, 2) + ' km/s). A real electron in aluminium moves at 2,030 km/s.';
+    $('mode-hint').textContent = S.mode === 'pinned' ? 'Pinned: electron 2 is held at this distance, and the readout shows the force on it.'
+      : 'Free: electron 2 moves along the line under the net force and settles where it is zero. Drag the slider to drop it somewhere else.';
+  }
+  function updateStats() {
+    var tau = sim.tau, vt = sim.v * tau, real = LW.VF_AL * tau;
+    $('st-tau').textContent = sig(tau, 3) + ' fs';
+    $('st-tau-sub').innerHTML = 'the ions beside the path swing in and back: 3.83/ω<sub>max</sub>';
+    $('st-wake').innerHTML = sig(vt, 3) + ' nm';
+    $('st-wake-sub').textContent = '≈ ' + sig(vt / A, vt / A < 10 ? 2 : 3) + ' lattice spacings behind electron 1';
+    var pv = probeS || probe2, net = pv.fIon + pv.fPush;
+    $('st-force').innerHTML = (net >= 0 ? '+' : '−') + sig(Math.abs(net), 2) + ' <small>eV/nm</small>';
+    var pushTxt = Math.abs(pv.fPush) < 5e-5 ? '0' : '−' + sig(Math.abs(pv.fPush), 2);
+    $('st-force-sub').textContent = (net >= 0 ? 'toward electron 1' : 'away from electron 1') + ': ions ' + (pv.fIon >= 0 ? '+' : '−') + sig(Math.abs(pv.fIon), 2) + ', push ' + pushTxt;
+    $('st-real').textContent = sig(real, 3) + ' nm';
+    $('st-real-sub').textContent = '≈ ' + grp(real / A) + ' spacings: the wake of an electron at 2,030 km/s';
+    $('clock').textContent = 't = ' + grp(sim.t) + ' fs';
+    var slow = LW.VF_AL * 1e3 / S.vKms;
+    $('ratio').innerHTML = '<b>Real ratio.</b> In aluminium the ions take about 56 fs to respond, and by then an electron at the Fermi level (2,030 km/s) is 114 nm, about 400 atoms, away. ' +
+      'Here electron 1 is slowed ' + sig(slow, 2) + '× to ' + sig(S.vKms, 3) + ' km/s, so its wake (' + sig(vt, 2) + ' nm, ' + sig(vt / A, 2) + ' spacings) fits on the screen, and the animation runs in slow motion: one second shows ' + S.rate + ' fs.';
+    // the takeaway
+    var cs = sim.soundSpeeds(), msg;
+    var dr = ridePoint();
+    if (sim.v < cs.T) msg = '<b>Slower than sound:</b> the ions keep pace with electron 1 and bunch around it, not behind it. Their pull sits where electron 1\'s push is strongest, so no lingering wake opens a window behind it: only short ripples of the lattice trail behind.';
+    else if (net > 0 && Math.abs(pv.fPush) < 0.1 * Math.abs(pv.fIon)) msg = '<b>Electron 2 is pulled toward electron 1,</b> by the ions that bunched up after electron 1 passed. ' +
+      (Math.abs(pv.fPush) > 1e-3 * Math.abs(pv.fIon) ? 'Electron 1\'s push has faded here: it is ' + sig(Math.abs(pv.fIon / pv.fPush), 2) + ' times weaker than the pull.' : 'Electron 1\'s push has faded to almost nothing here.');
+    else if (net > 0) msg = '<b>Electron 2 is pulled toward electron 1:</b> the ions\' pull beats electron 1\'s push here.';
+    else if (Math.abs(pv.fPush) > Math.abs(pv.fIon)) msg = '<b>Electron 2 is pushed back:</b> it is close enough to feel electron 1\'s screened push, which beats the ions\' pull.';
+    else if (S.d2 < 0.5 * sim.v * sim.tau / A + 0.5) msg = '<b>Electron 2 is pulled back,</b> into the middle of the wake, where the ions have bunched up most.';
+    else msg = '<b>Electron 2 is behind the bunched-up ions.</b> Here the ions have swung back out past their resting places, so this part of the wake pushes it away.';
+    if (dr && sim.v >= cs.T && S.mode === 'free' && Math.abs(S.d2 - dr) < 0.3)
+      msg = '<b>Electron 2 has settled,</b> ' + fmt(dr, 1) + ' spacings behind, where the net force on it is zero' +
+        (Math.abs(pv.fPush) > 0.1 * Math.abs(pv.fIon) ? ' (the ions\' pull balances electron 1\'s push)' : '') + '. Nudge it either way and it is drawn back: the wake carries it along at electron 1\'s speed.';
+    else if (dr && sim.v >= cs.T) msg += ' A free electron 2 would ride ' + fmt(dr, 1) + ' spacings behind.';
+    $('takeaway').innerHTML = msg;
+  }
+
+  /* ---------------- controls ---------------- */
+  function setSlidersFromState() {
+    $('mass').value = logTo(S.massU, RANGE.mass); $('stiff').value = logTo(S.kNm, RANGE.stiff);
+    $('speed').value = logTo(S.vKms, RANGE.speed); $('screen').value = logTo(S.lamNm, RANGE.screen);
+    $('dist').value = S.d2;
+  }
+  function apply(p, opts) {
+    opts = opts || {};
+    Object.assign(S, p);
+    sim.set({ massU: S.massU, kNm: S.kNm, vKms: S.vKms, lamNm: S.lamNm });
+    changedAt = sim.t;
+    if (opts.restart) { sim.reset(); curve = null; probeS = null; yScale.force = yScale.energy = 0; densRef = 0; uMaxS = 0; }
+    if (opts.warm) warm();
+    if (!opts.keepSliders) setSlidersFromState();
+    updateOutputs(); updateStats();
+    if (!playing) redraw();
+  }
+  function warm() {
+    var back = geo(stageCv.clientWidth || 800).back;
+    var T = Math.min(2600, 1.25 * back * A / Math.max(sim.v, 1e-3) + 4 * sim.tau);
+    sim.advance(T); sampleCurves(null); densRef = 0; uMaxS = 0; exag = 5;
+    // one still pass to set the colour and displacement scales
+    var s = fit(stageCv); drawStage(s.ctx, s.W, s.H); drawStage(s.ctx, s.W, s.H);
+  }
+  $('mass').addEventListener('input', function () { apply({ massU: +logFrom(+this.value, RANGE.mass).toPrecision(4) }, { keepSliders: true }); });
+  $('stiff').addEventListener('input', function () { apply({ kNm: +logFrom(+this.value, RANGE.stiff).toPrecision(3) }, { keepSliders: true }); });
+  $('speed').addEventListener('input', function () { apply({ vKms: +logFrom(+this.value, RANGE.speed).toPrecision(3) }, { keepSliders: true }); });
+  $('screen').addEventListener('input', function () { apply({ lamNm: +logFrom(+this.value, RANGE.screen).toPrecision(3) }, { keepSliders: true }); });
+  $('dist').addEventListener('input', function () { S.d2 = +this.value; updateOutputs(); if (!playing) { sampleCurves(0); redraw(); } });
+  document.querySelectorAll('[data-mass]').forEach(function (b) { b.addEventListener('click', function () { apply({ massU: +b.dataset.mass }); }); });
+  document.querySelectorAll('[data-speed]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.dataset.speed === 'sub' ? +(0.6 * sim.soundSpeeds().T * 1e3).toPrecision(2) : +b.dataset.speed;
+      apply({ vKms: Math.max(RANGE.speed[0], Math.min(RANGE.speed[1], v)) });
+    });
+  });
+  function putAt(d) { S.d2 = Math.max(0.5, Math.min(+$('dist').max, +d.toFixed(1))); $('dist').value = S.d2; updateOutputs(); if (!playing) { sampleCurves(0); redraw(); } }
+  $('put-vt').addEventListener('click', function () { putAt(sim.v * sim.tau / A); });
+  $('put-half').addEventListener('click', function () { putAt(0.5 * sim.v * sim.tau / A); });
+  $('put-close').addEventListener('click', function () { putAt(1); });
+  function segBind(attr, key, after) {
+    document.querySelectorAll('[data-' + attr + ']').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S[key] = b.dataset[attr];
+        document.querySelectorAll('[data-' + attr + ']').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        if (after) after(); updateOutputs(); updateStats(); if (!playing) redraw();
+      });
+    });
+  }
+  segBind('rate', 'rate', function () { S.rate = +S.rate; });
+  segBind('zoom', 'zoom', function () { curve = null; sampleCurves(null); });
+  segBind('plot', 'plot');
+  segBind('mode', 'mode');
+  function setPlaying(p) { playing = p; $('play').textContent = p ? '❚❚ Pause' : '▶ Play'; if (p) last = performance.now(); }
+  $('play').addEventListener('click', function () { setPlaying(!playing); });
+  $('restart').addEventListener('click', function () { apply({}, { restart: true }); if (!playing) setPlaying(true); });
+  $('defaults').addEventListener('click', function () {
+    var keep = { rate: S.rate, zoom: S.zoom, plot: S.plot };
+    apply(Object.assign(JSON.parse(JSON.stringify(DEF)), keep), { restart: true, warm: true });
+    document.querySelectorAll('[data-mode]').forEach(function (o) { o.setAttribute('aria-pressed', String(o.dataset.mode === 'pinned')); });
+  });
+  document.querySelectorAll('.predict__load').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = Object.assign({ massU: DEF.massU, kNm: DEF.kNm, vKms: DEF.vKms, lamNm: DEF.lamNm, mode: 'pinned' }, JSON.parse(b.dataset.load));
+      apply(p, { restart: true, warm: true });
+      putAt(Math.max(2, sim.v * sim.tau / A));
+      document.querySelectorAll('[data-mode]').forEach(function (o) { o.setAttribute('aria-pressed', String(o.dataset.mode === 'pinned')); });
+      $('stage').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
+  /* ---------------- the loop ---------------- */
+  function redraw() {
+    var s = fit(stageCv); drawStage(s.ctx, s.W, s.H);
+    var p = fit(plotCv); drawPlot(p.ctx, p.W, p.H);
+  }
+  var last = performance.now(), lastStats = 0;
+  function frame(now) {
+    var dtR = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (playing && visible) {
+      var T = dtR * S.rate;
+      sim.advance(T);
+      sampleCurves(T);
+      if (S.mode === 'free') {
+        var pv = probeS || probe2, net = pv.fIon + pv.fPush, Fr = Math.max(yScale.force / 1.35, 1e-6);
+        var sp = Math.max(-6, Math.min(6, 3 * net / Fr));                     // spacings per second of animation
+        S.d2 = Math.max(0.3, Math.min(+$('dist').max, S.d2 - sp * dtR));
+        $('dist').value = S.d2;
+      }
+      redraw();
+      if (now - lastStats > 120) { updateStats(); if (S.mode === 'free') updateOutputs(); lastStats = now; }
+    }
+    requestAnimationFrame(frame);
+  }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) last = performance.now(); }).observe($('stage'));
+  window.addEventListener('resize', function () { curve = null; sampleCurves(null); if (!playing) redraw(); });
+
+  /* ---------------- start ---------------- */
+  setPlaying(playing);
+  setSlidersFromState(); updateOutputs();
+  warm(); updateStats(); redraw();
+  requestAnimationFrame(frame);
+
+  /* hooks for checking the page against the notebook, and for a still of the stage */
+  window.LatticeWakePage = {
+    selfTest: function () {
+      var s = new LW.Sim({ massU: 26.98, kNm: 35, vKms: 40.6, lamNm: 0.2 }); s.advance(400);
+      return [0.5, 2, 4, 8, 12].map(function (d) { return s.probe(d * A); });
+    },
+    still: function (W, H) {
+      var cv = document.createElement('canvas'), dpr = 1, hs = Math.round(H * 0.64), hp = H - hs;
+      cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
+      ctx.save(); drawStage(ctx, W, hs, { still: true, dpr: dpr }); ctx.restore();
+      ctx.save(); ctx.translate(0, hs); var keep = stageCv.clientWidth; drawPlot(ctx, W, hp); ctx.restore();
+      return cv.toDataURL('image/png');
+    },
+    state: S, sim: sim
+  };
+})();
+</script>
+</body>
+</html>
