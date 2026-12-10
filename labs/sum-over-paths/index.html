@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en" data-track="computing">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sum Over Paths: Why Quantum Is Hard to Simulate · Professor Nano Labs</title>
+<meta name="description" content="Probabilities add, amplitudes cancel. Turn the phase in an interferometer and watch two arrows cancel, sample the paths of a quantum circuit and see what the cancelling costs, and watch the fermion sign problem eat a Monte Carlo run, all computed live in your browser. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<style>
+/* This lab; the shared rules are in assets/css/site.css and lab.css */
+.watch__first { display: grid; gap: 12px; align-content: start; }
+.watch__first p, .watch__first h2 { margin-bottom: 0; }
+.video__thumb--soon { display: grid; place-items: center; background: #17191d; color: #d9dbe0; }
+.video__thumb--soon svg { width: 100%; height: 100%; }
+.video__thumb--soon::after { display: none; }
+.prose-refs { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; max-width: 860px; }
+
+/* The stage: a dark panel, drawn like the video */
+.stage {
+  --st-bg: #17191d; --st-panel: #1d2025; --st-edge: #2e3238; --st-ink: #f4f4f5; --st-sub: #d9dbe0; --st-muted: #8b909a;
+  --amp: #4da3ff; --amp2: #9dccff; --prob: #2ed3b7; --cost: #f2677a; --spin: #b392f0; --amber: #ffb547;
+  background: var(--st-bg); border-color: var(--st-edge); color: var(--st-sub); padding: 14px 16px 14px; scroll-margin-top: 72px;
+}
+.stage__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.stage .btn-play { min-width: 112px; padding: 8px 14px; font-size: 14px; }
+.stage .btn-quiet { background: transparent; color: var(--st-sub); border-color: #444951; padding: 7px 12px; font-size: 13.5px; }
+.stage .btn-quiet:hover { border-color: #9fb8f0; color: #fff; }
+.stage .seg { width: auto; margin-top: 0; border-color: #444951; }
+.stage .seg button { background: transparent; color: var(--st-sub); padding: 7px 11px; font-size: 13px; }
+.stage .seg button + button { border-left-color: #444951; }
+.stage .seg button[aria-pressed="true"], .stage .seg button[aria-selected="true"] { background: #33383f; color: #fff; }
+.stage__grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stage__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-muted); margin-left: 4px; }
+.stage__tabs .seg button { font-size: 14px; font-weight: 700; padding: 8px 14px; }
+.badge { display: inline-flex; align-items: baseline; gap: 8px; box-sizing: border-box; padding: 5px 12px; border-radius: 999px; background: #262a31; border: 1px solid #3a3f47; font-size: 13px; color: var(--st-sub); white-space: nowrap; margin-left: auto; }
+.badge b { color: #fff; font-size: 14px; }
+.stage :focus-visible { outline: 2px solid #9fb8f0; outline-offset: 2px; }
+
+/* the knobs */
+.knobs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; padding: 10px 12px 12px; background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; margin-bottom: 12px; }
+.knobs[hidden] { display: none; }
+.knob { flex: 1 1 200px; min-width: 170px; }
+.knob--narrow { flex: 0 1 150px; min-width: 130px; }
+.knob__row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.knob label, .knob .knob__name { font-size: 12.5px; font-weight: 600; color: var(--st-sub); }
+.knob label i, .knob .knob__name i { font-family: 'Times New Roman', serif; font-size: 15px; color: #fff; }
+.knob output { font-weight: 800; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knob input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: #9fb8f0; }
+.knob__hint { font-size: 11.5px; color: var(--st-muted); margin-top: 1px; line-height: 1.3; }
+.knob--btns { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.knob[hidden] { display: none; }
+.sel-dark { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: #23262c; color: var(--st-sub); border: 1px solid #444951; }
+
+/* the views */
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.views + .views { margin-top: 12px; }
+.views[hidden], .view[hidden] { display: none; }
+.view { background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; padding: 9px 10px 8px; min-width: 0; display: flex; flex-direction: column; }
+.view--two { grid-column: span 2; }
+.view__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; min-height: 28px; }
+.view__title { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--st-sub); }
+.view__title small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--st-muted); margin-left: 4px; }
+.view .seg button { padding: 4px 8px; font-size: 11.5px; }
+.cv { position: relative; width: 100%; }
+.cv canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.cv--sq { aspect-ratio: 1 / 1; }
+.cv--43 { aspect-ratio: 4 / 3.3; }
+.cv--circ { height: 236px; }
+.cv--bars { height: 236px; }
+.view__note { font-size: 12px; color: var(--st-muted); line-height: 1.45; margin-top: 6px; min-height: 2.9em; }
+.view__note b { color: var(--st-sub); }
+.view__eq { font-size: 12.5px; color: var(--st-sub); margin-top: 4px; text-align: center; min-height: 3.2em; overflow-x: auto; }
+.view__eq mjx-container[display="true"] { margin: 2px 0 !important; }
+.view__eq mjx-container { color: var(--st-sub); }
+.palette { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.gate-pick { font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; min-width: 38px; padding: 4px 8px; border-radius: 8px; background: #23262c; color: var(--st-sub); border: 1px solid #444951; }
+.gate-pick--fork { border-color: #3d6fa8; color: #cfe4ff; }
+.gate-pick--turn { border-color: #8a4652; color: #ffd3da; }
+.gate-pick[aria-pressed="true"] { background: #3a3f47; color: #fff; border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+.gate-pick:hover { border-color: #9fb8f0; color: #fff; }
+.palette__sep { width: 1px; height: 22px; background: #3a3f47; margin: 0 2px; }
+.palette .btn-quiet { padding: 4px 10px; font-size: 12px; }
+.legend-dark { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--st-sub); }
+.legend-dark[hidden] { display: none; }
+.legend-dark li { display: flex; align-items: center; gap: 6px; }
+.legend-dark .line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+.legend-dark .line--dash { border-top-style: dashed; }
+.legend-dark .blob { width: 16px; height: 11px; border-radius: 3px; display: inline-block; }
+.legend-dark .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: currentColor; }
+
+/* below the stage */
+.stats--4 .stat__value { white-space: normal; }
+.stat__value small { font-size: 14px; font-weight: 700; color: var(--muted); }
+.stats[hidden] { display: none; }
+
+@media (max-width: 980px) {
+  .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .view--two { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .stage { padding: 12px 10px 12px; }
+  .stage__bar .seg { width: 100%; grid-auto-columns: minmax(0, 1fr); }
+  .stage__bar .seg button { padding: 7px 4px; font-size: 12px; }
+  .badge { margin-left: 0; white-space: normal; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  .knob, .knob--narrow { flex: 1 1 100%; min-width: 0; }
+  .knob--btns .seg button { padding: 7px 9px; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../index.html#how">How it works</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#quantum-computing">Quantum computing</a></div>
+    <div class="eyebrow eyebrow--light">Quantum computing · Live lab</div>
+    <h1>Sum Over Paths: Why Quantum Is Hard to Simulate</h1>
+    <p>Probabilities add; amplitudes cancel. A coin's chances are never negative, so a computer can imitate them by tossing coins. Quantum amplitudes are arrows that can point opposite ways and cancel, and every classical method we know pays for that cancelling. Turn the phase and watch two arrows cancel, then sample a circuit and see what the cancelling costs. All of it is computed live in your browser.</p>
+    <div class="lab-hero__actions">
+      <a class="btn btn--ghost" href="sum_over_paths.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <!-- Watch first, watch later.
+       When the Big Ideas in Physics episode "Why Nature Is Hard to Simulate" is public, replace the "coming soon" block with its link
+       (a video--feature link with its thumbnail, as in the other labs). -->
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>Big Ideas in Physics: why nature is hard to simulate. This lab runs the model from its lecture chapter, the price of cancellation.</p>
+      <div class="video video--feature">
+        <span class="video__thumb video__thumb--soon" aria-hidden="true"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#17191d"/><g stroke-linecap="round" fill="none"><path d="M70 130 L118 96 L104 52 L152 70 L178 30 L214 76 L196 120 L246 108" stroke="#4da3ff" stroke-width="4"/><path d="M70 130 L246 108" stroke="#f4f4f5" stroke-width="5"/></g><circle cx="70" cy="130" r="5" fill="#f4f4f5"/></svg></span>
+        <span class="video__title">Big Ideas in Physics: why nature is hard to simulate <span style="color:var(--muted);font-weight:500">(coming soon)</span></span>
+      </div>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>Where the cancelling bites: electrons that pair up in a superconductor, and the gates that build the lab's vote circuit.</p>
+      <!-- When "Twist Graphene by 1.1° and It Superconducts. Why That Angle?" (RBdS5oRSLKc, members only for now) is public, add it here. -->
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=G0rLC6nAiFA" target="_blank" rel="noopener" title="The Holy Grail of Superconductors, and Why No One Has Made It Yet">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/G0rLC6nAiFA/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">The Holy Grail of Superconductors, and Why No One Has Made It Yet<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=iMjpZwISIlA" target="_blank" rel="noopener" title="Two and three qubits quantum gates">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/iMjpZwISIlA/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Two and three qubits quantum gates<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- The model -->
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">Arrows, not coins</h2>
+    <p>A classical chance adds: each history has a probability between 0 and 1, and the probabilities of the histories that end in the same place add up. Quantum mechanics adds amplitudes instead. Each way to reach an outcome \(x\) gets an arrow \(A\), a complex number with a length and a direction. The arrows of all the ways are added head to tail, and the chance is the length of the total, squared:</p>
+    <div class="equation">$$P(x)=\Big|\,S_x\Big|^2,\qquad S_x=\sum_{\text{paths}\,\to\,x}A_{\text{path}}$$</div>
+    <p>This is Feynman's sum over paths. In a circuit, a path chooses a branch at every fork (a gate such as the Hadamard, which sends a 0 on as both a 0 and a 1), and its arrow is the product of the gate entries it picks up. Arrows that point opposite ways cancel, which coins never do.</p>
+    <p><b>Two bills.</b> Storing every amplitude of \(n\) qubits takes \(2^n\) complex numbers, 16 bytes each in double precision: \(16\ \text{B}\times2^n\), which is 18 PB at 50 qubits. Following one path at a time takes almost no memory, but the paths double at every fork, and so does the time.</p>
+    <p><b>The third bill: sampling.</b> Call \(W\) the total length of the arrows into \(x\), and \(S\) the length of their sum. Pick \(N\) paths at random, each with a chance in proportion to its length, and keep only its direction \(\theta_j\). Then</p>
+    <div class="equation">$$\hat S_N=\frac{W}{N}\sum_{j=1}^{N}e^{i\theta_j},\qquad \text{error}\approx\frac{W}{\sqrt N},\qquad N\approx\left(\frac{W}{S}\right)^{2}$$</div>
+    <p>The estimate \(\hat S_N\) is right on average, but every sample counts with the full length \(W\), so its error shrinks only as \(1/\sqrt N\). Bringing the error down to the size of \(S\) itself takes about \((W/S)^2\) samples, and a fixed fraction of \(S\) takes that times a constant. The ratio \(S/W\) is the <i>average sign</i>. When the arrows line up, \(S=W\) and a handful of samples do. When they cancel, \(S\) is a sliver of \(W\) and the bill explodes. For quantum circuits, Pashayan, Wallman and Bartlett (2015) showed that this negativity sets the cost of Monte Carlo sampling.</p>
+    <p><b>Fermions.</b> Path-integral Monte Carlo samples the histories of \(N\) particles in imaginary time, including histories in which particles trade places. For fermions, each swap flips the sign. The usual fix samples them as bosons and carries the sign along, so the average sign is the fermions' partition function over the bosons':</p>
+    <div class="equation">$$\langle\text{sign}\rangle=\frac{Z_F}{Z_B}=e^{-\beta N\Delta f},\qquad \text{samples}\;\propto\;\frac{1}{\langle\text{sign}\rangle^{2}}=e^{\,2\beta N\Delta f}$$</div>
+    <p>Here \(\beta=\dfrac{1}{k_BT}\) at temperature \(T\), and \(\Delta f\) is the fermions' free energy per particle minus the bosons'. This is the sign problem, analysed as such by Loh and co-workers in 1990. For interacting fermions no general fix is known, and Troyer and Wiese (2005) showed that a fix that worked in every case would also solve NP-hard problems fast. Some cases are sign-free.</p>
+    <p><b>What is proven, and what is not.</b> Every classical method we know pays exponentially in the worst case: in memory, in time or in samples. Nobody has proved that every classical method must. Whether BQP (what a quantum computer solves fast) is bigger than BPP (what an ordinary computer with coin tosses solves fast) is an open question.</p>
+  </section>
+
+  <section class="panel mode-intro" aria-labelledby="lab-title">
+    <h2 id="lab-title">Turn the phase. Then pay for it.</h2>
+    <p>Three tabs. <b>Interferometer:</b> one photon, two paths; turn the phase \(\varphi\) on one arm and watch the two arrows into each detector line up and cancel, while photons click one at a time. <b>Circuits:</b> pick one output of a circuit, see every path's arrow head to tail, and sample them; the error bar shrinks as \(W/\sqrt N\) around the true sum. <b>Sign problem:</b> sample the exchange histories of fermions in a trap and count the signs.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> on the Circuits tab, press <i>Sample</i>. The video's ten arrows have \(S/W=0.054\), so the error bar needs about \((W/S)^2\approx340\) samples to shrink to the size of the sum. Then load the vote circuit and pick output 001, where the arrows cancel exactly.</div>
+  </section>
+
+  <section class="panel stage" id="stage" aria-label="Sum over paths, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp stage__tabs">
+        <div class="seg" role="tablist" aria-label="Views" id="tabs">
+          <button type="button" role="tab" data-tab="interf" aria-selected="true" aria-controls="tab-interf">Interferometer</button><button type="button" role="tab" data-tab="circ" aria-selected="false" aria-controls="tab-circ">Circuits</button><button type="button" role="tab" data-tab="sign" aria-selected="false" aria-controls="tab-sign">Sign problem</button>
+        </div>
+      </div>
+      <span class="badge" id="badge" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- ============ Tab 1: the interferometer ============ -->
+    <div id="tab-interf" role="tabpanel">
+      <div class="knobs">
+        <div class="knob">
+          <div class="knob__row"><label for="k-phi">Phase between the paths, <i>φ</i></label><output id="o-phi" for="k-phi"></output></div>
+          <input id="k-phi" type="range" min="0" max="2" step="0.005">
+          <div class="knob__hint">a longer upper arm turns its arrow by <i>φ</i></div>
+        </div>
+        <div class="knob knob--btns">
+          <button class="btn-play btn-quiet" type="button" id="i-play">▶ Turn</button>
+          <div class="seg" role="group" aria-label="What to add" id="i-mode">
+            <button type="button" data-mode="arrows" aria-pressed="true">Arrows</button><button type="button" data-mode="coins" aria-pressed="false">Coins</button>
+          </div>
+          <div class="seg" role="group" aria-label="Photons" id="i-photons">
+            <button type="button" data-ph="1" aria-pressed="true">Photons on</button><button type="button" data-ph="0" aria-pressed="false">Off</button>
+          </div>
+          <button class="btn-quiet" type="button" id="i-reset">Reset clicks</button>
+        </div>
+      </div>
+      <div class="views">
+        <div class="view">
+          <div class="view__head"><span class="view__title">Mach–Zehnder interferometer <small>one photon at a time</small></span></div>
+          <div class="cv cv--sq"><canvas id="cv-mz" role="img" aria-label="A Mach-Zehnder interferometer: a photon meets a beam splitter, two mirrors bring the two paths to a second beam splitter, with a detector on each way out; a phase plate on the upper arm"></canvas></div>
+          <div class="view__note" id="mz-note"></div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title" id="arrows-title">The two arrows</span></div>
+          <div class="cv cv--sq"><canvas id="cv-arrows" role="img" aria-label="The two arrows into each detector, drawn head to tail, and their sum"></canvas></div>
+          <div class="view__note" id="arrows-note"></div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title">Chance at the detectors <small>against <i>φ</i></small></span></div>
+          <div class="cv cv--sq"><canvas id="cv-curve" role="img" aria-label="The chance at detector 1, cos squared of phi over 2, and at detector 2, against the phase; coins give one half at every phase"></canvas></div>
+          <div class="view__eq">$$P_1=\Big|\frac12+\frac12e^{i\varphi}\Big|^2$$$$=\frac14+\frac14+\frac12\cos\varphi=\cos^2\frac{\varphi}{2}$$</div>
+        </div>
+      </div>
+      <ul class="legend-dark" aria-label="Key">
+        <li style="color:#4da3ff"><span class="line"></span><span style="color:#d9dbe0">arrow by the lower arm</span></li>
+        <li style="color:#9dccff"><span class="line"></span><span style="color:#d9dbe0">arrow by the upper arm (turned by <i>φ</i>)</span></li>
+        <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">their sum</span></li>
+        <li style="color:#2ed3b7"><span class="line line--dash"></span><span style="color:#d9dbe0">coins: chances add</span></li>
+      </ul>
+    </div>
+
+    <!-- ============ Tab 2: circuits ============ -->
+    <div id="tab-circ" role="tabpanel" hidden>
+      <div class="knobs">
+        <div class="knob knob--btns">
+          <span class="stage__label" id="src-label">Arrows from</span>
+          <div class="seg" role="group" aria-labelledby="src-label" id="c-src">
+            <button type="button" data-src="hook" aria-pressed="true">The video's ten arrows</button><button type="button" data-src="vote" aria-pressed="false">Vote circuit</button><button type="button" data-src="random" aria-pressed="false">Random circuit</button><button type="button" data-src="build" aria-pressed="false">Build your own</button>
+          </div>
+        </div>
+        <div class="knob knob--narrow" id="kq-n">
+          <div class="knob__row"><label for="k-n">Qubits, <i>n</i></label><output id="o-n" for="k-n"></output></div>
+          <input id="k-n" type="range" min="1" max="8" step="1">
+        </div>
+        <div class="knob knob--narrow" id="kq-depth">
+          <div class="knob__row"><label for="k-depth">Layers</label><output id="o-depth" for="k-depth"></output></div>
+          <input id="k-depth" type="range" min="1" max="8" step="1">
+        </div>
+        <div class="knob knob--btns">
+          <button class="btn-quiet" type="button" id="c-new" title="Draw a new random circuit">New circuit</button>
+          <button class="btn-play btn-quiet" type="button" id="c-play">▶ Sample</button>
+          <button class="btn-quiet" type="button" id="c-reset">Reset</button>
+          <label class="stage__label" for="c-target">up to</label>
+          <select class="sel-dark" id="c-target"><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option><option value="1000000">1,000,000</option></select>
+        </div>
+      </div>
+      <div class="views" id="c-row1">
+        <div class="view view--two">
+          <div class="view__head"><span class="view__title">Circuit <small id="circ-sub"></small></span></div>
+          <div class="cv cv--circ"><canvas id="cv-circ" role="img" aria-label="The circuit: one wire per qubit, each starting at 0, with its gates in time order from left to right"></canvas></div>
+          <div class="palette" id="palette" aria-label="Gates">
+            <span class="stage__label">Forks</span>
+            <button class="gate-pick gate-pick--fork" type="button" data-g="H" title="Hadamard: a fork, 1/√2 each way, minus when a 1 stays a 1">H</button><button class="gate-pick gate-pick--fork" type="button" data-g="SX" title="√X: a fork, 1/√2 each way, a quarter turn when it flips">√X</button><button class="gate-pick gate-pick--fork" type="button" data-g="SY" title="√Y: a fork, 1/√2 each way, a minus when a 0 comes from a 1">√Y</button><button class="gate-pick gate-pick--fork" type="button" data-g="SW" title="√W: a fork, 1/√2 each way, eighth turns when it flips">√W</button>
+            <span class="palette__sep"></span><span class="stage__label">Turns</span>
+            <button class="gate-pick gate-pick--turn" type="button" data-g="Z" title="Z: minus sign on 1">Z</button><button class="gate-pick gate-pick--turn" type="button" data-g="S" title="S: a quarter turn on 1">S</button><button class="gate-pick gate-pick--turn" type="button" data-g="CZ" title="CZ: minus sign when both qubits are 1 (click two wires)">CZ</button>
+            <span class="palette__sep"></span><span class="stage__label">Flips</span>
+            <button class="gate-pick" type="button" data-g="X" title="X: flips the qubit">X</button><button class="gate-pick" type="button" data-g="CCX" title="Toffoli: flips the third qubit when the first two are 1 (click two controls, then the target)">Toffoli</button>
+            <span class="palette__sep"></span>
+            <button class="gate-pick" type="button" data-g="erase" title="Click a gate to remove it">Erase</button>
+            <button class="btn-quiet" type="button" id="c-sandwich" title="H on every qubit, twice: every output but 0 cancels exactly">Hadamard sandwich</button>
+            <button class="btn-quiet" type="button" id="c-clear">Clear</button>
+          </div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title">Outputs <small>click one</small></span></div>
+          <div class="cv cv--bars"><canvas id="cv-out" role="img" aria-label="Each output's chance (up) and its arrows' average sign (down); click an output to see its arrows"></canvas></div>
+          <div class="view__note" id="out-note"></div>
+        </div>
+      </div>
+      <div class="views">
+        <div class="view">
+          <div class="view__head"><span class="view__title" id="chain-title">One output's arrows</span></div>
+          <div class="cv cv--sq"><canvas id="cv-chain" role="img" aria-label="Every path's arrow into the chosen output, head to tail, their sum in white, and the sampled estimate with its error circle"></canvas></div>
+          <div class="view__note" id="chain-note"></div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title">Samples</span></div>
+          <div class="cv cv--sq"><canvas id="cv-meter" role="img" aria-label="The total length W and the sum S, the number of samples N, and the estimate of the sum with its error bar W over root N"></canvas></div>
+          <div class="view__note" id="meter-note"></div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title">The error against <i>N</i></span></div>
+          <div class="cv cv--sq"><canvas id="cv-err" role="img" aria-label="The sampled estimate's error against the number of samples, on log scales, with the line W over root N and the size of the sum"></canvas></div>
+          <div class="view__note" id="err-note"></div>
+        </div>
+      </div>
+      <ul class="legend-dark" aria-label="Key">
+        <li style="color:#4da3ff"><span class="line"></span><span style="color:#d9dbe0">each path's arrow</span></li>
+        <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">their sum <i>S</i></span></li>
+        <li style="color:#ffb547"><span class="line"></span><span style="color:#d9dbe0">just sampled</span></li>
+        <li style="color:#2ed3b7"><span class="dot"></span><span style="color:#d9dbe0">estimate</span></li>
+        <li style="color:#f2677a"><span class="line line--dash"></span><span style="color:#d9dbe0">error <i>W</i>/√<i>N</i></span></li>
+      </ul>
+    </div>
+
+    <!-- ============ Tab 3: the sign problem ============ -->
+    <div id="tab-sign" role="tabpanel" hidden>
+      <div class="knobs">
+        <div class="knob">
+          <div class="knob__row"><label for="k-Np">Particles, <i>N</i></label><output id="o-Np" for="k-Np"></output></div>
+          <input id="k-Np" type="range" min="1" max="64" step="1">
+          <div class="knob__hint">free particles in a 3D harmonic trap</div>
+        </div>
+        <div class="knob">
+          <div class="knob__row"><label for="k-T">Temperature, <i>k</i><sub>B</sub><i>T</i></label><output id="o-T" for="k-T"></output></div>
+          <input id="k-T" type="range" min="0.25" max="3" step="0.05">
+          <div class="knob__hint">in units of the trap's level spacing, <i>ħω</i></div>
+        </div>
+        <div class="knob knob--btns">
+          <div class="seg" role="group" aria-label="Method" id="s-method">
+            <button type="button" data-m="mc" aria-pressed="true">Sample with signs</button><button type="button" data-m="det" aria-pressed="false">Determinant (exact)</button>
+          </div>
+          <button class="btn-play btn-quiet" type="button" id="s-play">❚❚ Pause</button>
+          <button class="btn-quiet" type="button" id="s-reset">Reset</button>
+        </div>
+      </div>
+      <div class="views">
+        <div class="view">
+          <div class="view__head"><span class="view__title">One sampled history <small>imaginary time up</small></span></div>
+          <div class="cv cv--sq"><canvas id="cv-world" role="img" aria-label="One sampled history: each particle's path in imaginary time, from bottom to top; paths that end on another particle's start are exchanges"></canvas></div>
+          <div class="view__note" id="world-note"></div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title">Counting the signs</span></div>
+          <div class="cv cv--sq"><canvas id="cv-tally" role="img" aria-label="The number of plus and minus histories sampled, and the running estimate of the average sign with its error bar"></canvas></div>
+          <div class="view__note" id="tally-note"></div>
+        </div>
+        <div class="view">
+          <div class="view__head"><span class="view__title">Average sign against <i>N</i></span></div>
+          <div class="cv cv--sq"><canvas id="cv-sign" role="img" aria-label="The average sign Z_F over Z_B against the number of particles, on a log scale, at this temperature and three others; bosons stay at 1"></canvas></div>
+          <div class="view__note" id="sign-note"></div>
+        </div>
+      </div>
+      <ul class="legend-dark" aria-label="Key">
+        <li style="color:#9dccff"><span class="line"></span><span style="color:#d9dbe0">a particle on its own</span></li>
+        <li style="color:#2ed3b7"><span class="line"></span><span style="color:#d9dbe0">exchange with sign +1 (odd ring)</span></li>
+        <li style="color:#f2677a"><span class="line"></span><span style="color:#d9dbe0">exchange with sign −1 (even ring)</span></li>
+        <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">exact Z<sub>F</sub>/Z<sub>B</sub></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="stats stats--4" id="stats-interf">
+    <div class="stat"><div class="stat__label">Chance at detector 1</div><div class="stat__value" id="st-p1"></div><div class="stat__sub">cos²(<i>φ</i>/2)</div></div>
+    <div class="stat"><div class="stat__label">Chance at detector 2</div><div class="stat__value" id="st-p2"></div><div class="stat__sub">sin²(<i>φ</i>/2)</div></div>
+    <div class="stat"><div class="stat__label">Coins would give</div><div class="stat__value" id="st-coin"></div><div class="stat__sub">a quarter plus a quarter, at every phase</div></div>
+    <div class="stat"><div class="stat__label">Interference term</div><div class="stat__value" id="st-cross"></div><div class="stat__sub">½ cos <i>φ</i>: what coins can't do</div></div>
+  </div>
+  <div class="stats stats--4" id="stats-circ" hidden>
+    <div class="stat"><div class="stat__label">Total length, W</div><div class="stat__value" id="st-W"></div><div class="stat__sub" id="st-W-sub"></div></div>
+    <div class="stat"><div class="stat__label">Length of the sum, S</div><div class="stat__value" id="st-S"></div><div class="stat__sub" id="st-S-sub"></div></div>
+    <div class="stat"><div class="stat__label">Average sign, S / W</div><div class="stat__value" id="st-sw"></div><div class="stat__sub">1 when the arrows line up</div></div>
+    <div class="stat"><div class="stat__label">Samples needed, (W / S)²</div><div class="stat__value" id="st-need"></div><div class="stat__sub" id="st-need-sub">for an error the size of S</div></div>
+  </div>
+  <div class="stats stats--4" id="stats-sign" hidden>
+    <div class="stat"><div class="stat__label">Average sign, Z<sub>F</sub> / Z<sub>B</sub></div><div class="stat__value" id="st-sg"></div><div class="stat__sub" id="st-sg-sub"></div></div>
+    <div class="stat"><div class="stat__label">Samples needed</div><div class="stat__value" id="st-sn"></div><div class="stat__sub">× a sign-free run, 1/⟨sign⟩²</div></div>
+    <div class="stat"><div class="stat__label">Bosons</div><div class="stat__value">1</div><div class="stat__sub">every history counts +1</div></div>
+    <div class="stat"><div class="stat__label">Cost per particle, βΔf</div><div class="stat__value" id="st-df"></div><div class="stat__sub" id="st-df-sub"></div></div>
+  </div>
+
+  <div class="note" id="takeaway" role="status"></div>
+
+  <!-- Predict first -->
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · Two arrows</span><button class="predict__load" type="button" data-load='{"tab":"interf","phi":1}'>Load φ = π</button><button class="predict__load" type="button" data-load='{"tab":"interf","phi":0.5}'>Load φ = π/2</button></div>
+        <p>Set the phase to \(\varphi=\pi\). Which detector clicks? Switch to coins: what changes? At which phases do the arrows and the coins agree?</p>
+        <details><summary>Show answer</summary>
+          <p>At \(\varphi=\pi\) the two arrows into detector 1 point opposite ways and cancel: its chance is \(\cos^2(\pi/2)=0\), and every photon goes to detector 2, whose arrows line up. Coins give one half to each detector at every phase. The two agree only where the interference term \(\tfrac12\cos\varphi\) vanishes, at \(\varphi=\pi/2\) and \(3\pi/2\): there the arrows are at right angles, and the total's length squared is \(\tfrac14+\tfrac14\), just what coins give.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · The video's ten arrows</span><button class="predict__load" type="button" data-load='{"tab":"circ","src":"hook"}'>Load the ten arrows</button></div>
+        <p>The ten arrows have a total length \(W=9.55\). Their sum is much shorter. How many samples before the error bar \(W/\sqrt N\) is smaller than the sum itself? How many for an error of 10%?</p>
+        <details><summary>Show answer</summary>
+          <p>The sum has length \(S=0.514\), so \(S/W=0.054\) and \((W/S)^2=344.5\): about 340 samples before the error bar shrinks to the size of the sum. Until then the error circle still holds the starting point, so the samples can't tell the sum from zero. An error of 10% of \(S\) takes 100 times as many, about 34,000. Adding the ten arrows directly takes ten steps: sampling only pays when there are far more paths than samples.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · A vote and a tie</span><button class="predict__load" type="button" data-load='{"tab":"circ","src":"vote","x":"000"}'>Load output 000</button><button class="predict__load" type="button" data-load='{"tab":"circ","src":"vote","x":"001"}'>Load output 001</button></div>
+        <p>The lecture's circuit has three qubits, six Hadamard forks and two Toffoli gates: 64 paths, eight into each output, every arrow \(\pm\tfrac18\). Sample output 000, then 001. Which one settles?</p>
+        <details><summary>Show answer</summary>
+          <p>Into 000, six paths vote plus and two minus: \(S=\tfrac12\), \(W=1\), so \((W/S)^2=4\) and a few dozen samples call it. Into 001 it is four against four: \(S=0\). The estimate wanders around zero and never settles; after 1,000 samples its error bar is still \(W/\sqrt N=0.032\). No number of samples can tell an exact zero from a very small number.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · Add layers</span><button class="predict__load" type="button" data-load='{"tab":"circ","src":"random","n":4,"depth":1,"seed":1}'>Load 4 qubits, 1 layer</button><button class="predict__load" type="button" data-load='{"tab":"circ","src":"random","n":4,"depth":4,"seed":1}'>Load 4 qubits, 4 layers</button></div>
+        <p>A random circuit on four qubits: each layer puts a random \(\sqrt X\), \(\sqrt Y\) or \(\sqrt W\) fork on every qubit, then CZ gates on neighbouring pairs. How does the median output's \((W/S)^2\) grow as you add layers?</p>
+        <details><summary>Show answer</summary>
+          <p id="ans4">With one layer every output has a single path: \(S=W\) and one sample is exact. Each layer adds four forks, so the paths into an output multiply by \(2^4=16\), and the arrows point every which way. For the median output of this circuit, \((W/S)^2\) is 1, 16, 512 and 4,799 for 1 to 4 layers, and \(4.3\times10^{8}\) for 8: on average about \(2^4=16\) times more per layer, as in the episode's random circuits. In the outputs panel the white bars (the average sign, on a log scale) shrink as the layers go on, and by six layers most of them are gone.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · The sign problem</span><button class="predict__load" type="button" data-load='{"tab":"sign","Np":4,"T":1}'>Load 4 fermions</button><button class="predict__load" type="button" data-load='{"tab":"sign","Np":16,"T":1}'>Load 16 fermions</button></div>
+        <p>Four fermions at \(k_BT=\hbar\omega\): does the sampled sign settle? Now sixteen. Then raise the temperature to \(2\,\hbar\omega\), and switch on the determinant.</p>
+        <details><summary>Show answer</summary>
+          <p>With four, \(\langle\text{sign}\rangle=0.31\): plus outnumbers minus, and about a thousand samples pin it to 10%. With sixteen it is \(8.7\times10^{-10}\), about one in a billion: plus and minus come out almost exactly even, and the estimate is noise around zero. Pinning it to 10% would take about \(10^{20}\) samples, \(1.3\times10^{18}\) times a sign-free run, and 32 fermions give \(10^{-31}\). Heating sixteen to \(2\,\hbar\omega\) raises it to \(0.028\), since fewer exchanges matter. But these fermions don't interact, and for them a determinant adds every signed history exactly: the sign belongs to the method, not to nature. Once fermions interact, no such general fix is known.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel notebook" aria-labelledby="nb-title">
+    <div class="notebook__text">
+      <div class="label-caps">Python notebook</div>
+      <h2 id="nb-title">Run the same calculation in Python</h2>
+      <p>The companion Jupyter notebook does every calculation of this page in NumPy: the interferometer, the video's ten arrows, the vote circuit's paths, random circuits with the same seeds as the lab, the path sampler and its \(W/\sqrt N\) error, and the exact sign of fermions in a trap with the exchange-cycle sampler. It checks every number in this page's answers. It needs NumPy and Matplotlib and runs in under a minute.</p>
+    </div>
+    <a class="btn btn--brand" href="sum_over_paths.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download notebook <span class="btn__meta" id="nb-size">.ipynb</span></a>
+  </section>
+
+  <!-- What is computed -->
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>Interferometer:</strong> each beam splitter is a Hadamard, \(\tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}\), and the upper arm adds the phase \(e^{i\varphi}\). The arrows into detector 1 are \(\tfrac12\) and \(\tfrac12e^{i\varphi}\); into detector 2, \(\tfrac12\) and \(-\tfrac12e^{i\varphi}\). Each photon's click is drawn at random with those chances; in coins mode it takes one arm at random, then one exit at random.</li>
+          <li><strong>The video's ten arrows:</strong> lengths 1.00, 0.80, 1.15, 0.90, 1.05, 0.75, 1.10, 0.95, 0.85 and 1.00, with directions drawn once from a seeded random generator, the chain of the episode's opening. \(W=9.55\), \(S=0.514\).</li>
+          <li><strong>Circuits:</strong> up to 8 qubits, all starting at 0; qubit 1 is the leftmost bit of an output. The state vector gives every \(S_x\). The same circuit with every gate replaced by the size of its entries, \(|U|\), gives every \(W_x\), the total length of the arrows into \(x\), and with every nonzero entry replaced by 1, the number of paths. When an output has at most 4,096 paths, each one is followed to draw its arrow, in the order of its choices (a fork's 0 before its 1). A random layer is a random \(\sqrt X\), \(\sqrt Y\) or \(\sqrt W\) on every qubit, then CZ on neighbouring pairs, starting from the first pair on odd layers and the second on even ones, as in the episode's model; these gates' entries all have size \(\tfrac{1}{\sqrt2}\), like those of the 2019 random-circuit experiment (Arute et al.). The default output is the one with the median average sign.</li>
+          <li><strong>The sampler:</strong> a path into \(x\) is drawn with a chance \(|A_{\text{path}}|/W_x\), exactly, by walking backwards from \(x\) through the gates, choosing each earlier state in proportion to the gate entry's size times the total length of the arrows that reach that state (the \(|U|\) run, kept after every gate). It never lists the paths, so it works for any number of them. The estimate is \(\hat S_N=\tfrac{W}{N}\sum_j e^{i\theta_j}\); the error circle and bar have radius \(W/\sqrt N\), the lecture's error bar; the true standard error is \(\sqrt{(W^2-S^2)/N}\), a little smaller. Samples are drawn from a seeded generator, so a reset repeats them.</li>
+          <li><strong>Fermions in a trap:</strong> \(N\) free particles in a 3D harmonic trap, levels \((k+\tfrac32)\hbar\omega\) with \(\tfrac{(k+1)(k+2)}{2}\) states each, 61 shells (\(k=0\ldots60\)). \(Z_F\) and \(Z_B\) come from all-positive recursions over the shells, in logarithms, so the tiny \(\langle\text{sign}\rangle=Z_F/Z_B\) is exact. The sampler draws a permutation of the \(N\) bosons with its exact weight: the cycle holding a given particle has length \(k\) with chance \(\dfrac{z(k\beta)\,Z_B(N-k)}{N\,Z_B(N)}\), where \(z(k\beta)\) is one particle's partition function at \(k\) times \(\beta\). A ring of \(k\) particles carries the sign \((-1)^{k-1}\). The particles' wiggling paths are drawn for show; only the exchanges are sampled.</li>
+          <li><strong>Determinant:</strong> for free fermions, the \(N\times N\) determinant of one-particle propagators adds all \(N!\) signed histories at once, in about \(N^3\) steps (Valiant 2002; Terhal and DiVincenzo 2002, for free-fermion circuits). This page shows the same exact number, from the shells.</li>
+          <li><strong>Memory:</strong> \(16\ \text{B}\times2^n\), one double-precision complex number per amplitude.</li>
+          <li><strong>Check:</strong> this page's model file was run against the episode's Python (<code>pathsum_model.py</code>, its own functions lifted out unchanged, and <code>lecture_data.py</code>'s output). State vectors and \(W_x\) agree to \(4\times10^{-15}\) for 96 random and 60 hand-built circuits, every path list adds to \(S_x\) and \(W_x\), each sampled path's chance is \(|A|/W_x\) to \(10^{-17}\), and \(\log Z_F\), \(\log Z_B\) agree to \(5\times10^{-14}\) for \(N=1\ldots64\) at seven temperatures.</li>
+        </ul>
+        <p class="prose-refs">R. P. Feynman, <i>QED: The Strange Theory of Light and Matter</i> (Princeton, 1985), and "Simulating physics with computers", Int. J. Theor. Phys. 21, 467 (1982). L. Zehnder, Z. Instrumentenkd. 11, 275 (1891); L. Mach, Z. Instrumentenkd. 12, 89 (1892). P. Grangier, G. Roger and A. Aspect, Europhys. Lett. 1, 173 (1986). E. Bernstein and U. Vazirani, SIAM J. Comput. 26, 1411 (1997). H. Pashayan, J. J. Wallman and S. D. Bartlett, "Estimating outcome probabilities of quantum circuits using quasiprobabilities", Phys. Rev. Lett. 115, 070501 (2015). E. Y. Loh, J. E. Gubernatis, R. T. Scalettar, S. R. White, D. J. Scalapino and R. L. Sugar, Phys. Rev. B 41, 9301 (1990). M. Troyer and U.-J. Wiese, "Computational complexity and fundamental limitations to fermionic quantum Monte Carlo simulations", Phys. Rev. Lett. 94, 170201 (2005). L. G. Valiant, SIAM J. Comput. 31, 1229 (2002); B. M. Terhal and D. P. DiVincenzo, Phys. Rev. A 65, 032325 (2002). F. Arute et al., Nature 574, 505 (2019).</p>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="model.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
