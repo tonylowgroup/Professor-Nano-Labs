@@ -36,6 +36,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Quantum computing | Entanglement: Correlations No Coin Can Fake | `labs/entanglement-bell-test/` |
 | Quantum computing | Three Qubits: Toffoli Gates and Teleportation | `labs/three-qubits-teleportation/` |
 | Quantum computing | Trapped Ions and Phonon Sidebands | `labs/trapped-ion-qubit/` |
+| Quantum computing | Sum Over Paths: Why Quantum Is Hard to Simulate | `labs/sum-over-paths/` |
 | Crystals & energy bands | 14 Bravais Lattices in 3D | `labs/bravais-lattices/` |
 | Crystals & energy bands | From Atoms to a Band | `labs/atoms-to-a-band/` |
 | Crystals & energy bands | Graphene Band Structure: From Tight Binding to Dirac Cones | `labs/graphene-bands/` |
