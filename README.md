@@ -48,6 +48,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Nanoscale transport | Physics of the Nanoscale Transistor | `labs/nanoscale-transistor/` |
 | Spintronics | Magnetization Dynamics and the LLG Equation | `labs/magnetization-dynamics/` |
 | Spintronics | Tunnelling Magnetoresistance | `labs/tunneling-magnetoresistance/` |
+| Spintronics | Altermagnets: Spin-Split Bands | `labs/altermagnet/` |
 | Electromagnetism | Divergence and Curl: Reading Maxwell's Equations | `labs/divergence-curl/` |
 | Electromagnetism | The Lorentz Transformation: Clocks, Trains and Light | `labs/lorentz-transformation/` |
 | Symmetry | The 230 Space Groups | `labs/space-groups/` |

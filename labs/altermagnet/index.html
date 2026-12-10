@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en" data-track="spintronics">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altermagnets: Spin-Split Bands · Professor Nano Labs</title>
+<meta name="description" content="A magnet with no net magnetization whose electrons are still split by spin. Turn two knobs, the moment on one family of atoms and the turn of their cages, and watch a ferromagnet, an antiferromagnet and an altermagnet come out of one Hamiltonian, computed live in your browser. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<style>
+/* This lab; the shared rules are in assets/css/site.css and lab.css */
+.watch__first { display: grid; gap: 12px; align-content: start; }
+.watch__first p, .watch__first h2 { margin-bottom: 0; }
+.video__thumb--soon { display: grid; place-items: center; background: #17191d; color: #d9dbe0; }
+.video__thumb--soon svg { width: 100%; height: 100%; }
+.video__thumb--soon::after { display: none; }
+.prose-refs { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; max-width: 860px; }
+.map-table { border-collapse: collapse; font-size: 14px; margin: 12px 0 4px; width: 100%; max-width: 760px; }
+.map-table th, .map-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+.map-table th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.map-table td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+/* The stage: a dark panel, drawn like the video */
+.stage {
+  --st-bg: #17191d; --st-panel: #1d2025; --st-edge: #2e3238; --st-ink: #f4f4f5; --st-sub: #d9dbe0; --st-muted: #8b909a;
+  --up: #ff7b72; --dn: #4da3ff; --op: #b392f0; --ok: #2ed3b7; --amber: #ffb547;
+  background: var(--st-bg); border-color: var(--st-edge); color: var(--st-sub); padding: 14px 16px 14px; scroll-margin-top: 72px;
+}
+.stage__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.stage .btn-play { min-width: 112px; padding: 8px 14px; font-size: 14px; }
+.stage .btn-quiet { background: transparent; color: var(--st-sub); border-color: #444951; padding: 7px 12px; font-size: 13.5px; }
+.stage .btn-quiet:hover { border-color: #9fb8f0; color: #fff; }
+.stage .seg { width: auto; margin-top: 0; border-color: #444951; }
+.stage .seg button { background: transparent; color: var(--st-sub); padding: 7px 11px; font-size: 13px; }
+.stage .seg button + button { border-left-color: #444951; }
+.stage .seg button[aria-pressed="true"], .stage .seg button[aria-selected="true"] { background: #33383f; color: #fff; }
+.stage__grp { display: flex; align-items: center; gap: 8px; }
+.stage__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-muted); margin-left: 4px; }
+.stage__tabs { margin-left: auto; }
+.badge { display: inline-flex; align-items: baseline; gap: 8px; min-width: 268px; box-sizing: border-box; padding: 5px 12px; border-radius: 999px; background: #262a31; border: 1px solid #3a3f47; font-size: 13px; color: var(--st-sub); white-space: nowrap; }
+.badge b { color: #fff; font-size: 14px; }
+.stage :focus-visible { outline: 2px solid #9fb8f0; outline-offset: 2px; }
+
+/* the knobs */
+.knobs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 16px; padding: 10px 12px 12px; background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; margin-bottom: 12px; }
+.knob__row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.knob label { font-size: 12.5px; font-weight: 600; color: var(--st-sub); }
+.knob label i { font-family: 'Times New Roman', serif; font-size: 15px; color: #fff; }
+.knob output { font-weight: 800; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knob input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: #9fb8f0; }
+.knob__hint { font-size: 11.5px; color: var(--st-muted); margin-top: 1px; line-height: 1.3; }
+
+/* the views */
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.views[hidden] { display: none; }
+.view { background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; padding: 9px 10px 8px; min-width: 0; display: flex; flex-direction: column; }
+.view--wide { grid-column: 1 / -1; }
+.view--two { grid-column: span 2; }
+.view__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; min-height: 28px; }
+.view__title { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--st-sub); }
+.view__title small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--st-muted); margin-left: 4px; }
+.view .seg button { padding: 4px 8px; font-size: 11.5px; }
+.view__sq { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+.view__sq canvas, .view__strip canvas, .view__bands canvas, .view__plot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.view__bands { position: relative; width: 100%; height: 250px; }
+.view__strip { position: relative; width: 100%; height: 150px; }
+.view__plot { position: relative; width: 100%; height: 170px; }
+.view__note { font-size: 12px; color: var(--st-muted); line-height: 1.4; margin-top: 6px; min-height: 2.8em; }
+.view__note b { color: var(--st-sub); }
+.ops { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-btn { font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 4px 9px; border-radius: 999px; background: transparent; color: #d7c8fb; border: 1px solid #6c5a99; }
+.op-btn:hover, .op-btn:focus-visible { border-color: var(--op); color: #fff; }
+.op-select { font: inherit; font-size: 11.5px; padding: 3px 6px; border-radius: 8px; background: #23262c; color: var(--st-sub); border: 1px solid #444951; max-width: 100%; }
+.verdict { font-size: 12.5px; line-height: 1.45; color: var(--st-sub); margin-top: 6px; min-height: 2.9em; }
+.verdict .yes { color: var(--ok); font-weight: 700; }
+.verdict .no { color: #f2677a; font-weight: 700; }
+.legend-dark { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--st-sub); }
+.legend-dark li { display: flex; align-items: center; gap: 6px; }
+.legend-dark .line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+.legend-dark .line--dash { border-top-style: dashed; }
+.legend-dark .blob { width: 16px; height: 11px; border-radius: 3px; display: inline-block; }
+.mini-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.mini { background: #23262c; border: 1px solid #343840; border-radius: 10px; padding: 8px 10px; }
+.mini__label { font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--st-muted); }
+.mini__value { font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini__sub { font-size: 11.5px; color: var(--st-muted); margin-top: 1px; line-height: 1.3; }
+.knob--inline { margin-top: 8px; }
+.jpresets { display: flex; flex-wrap: wrap; gap: 6px; }
+.jpresets .op-btn { color: var(--st-sub); border-color: #444951; }
+.jpresets .op-btn:hover { border-color: #9fb8f0; }
+
+/* below the stage */
+.stats--4 .stat__value { white-space: normal; }
+.stat__value small { font-size: 14px; font-weight: 700; color: var(--muted); }
+.v-up { color: #d23f35; }
+.v-dn { color: #1f6fc4; }
+.lab-col { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.sym-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+.sym-table th, .sym-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.sym-table th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.sym-table td.c { text-align: center; width: 120px; }
+.sym-table tr.grp td { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--brand); padding-top: 12px; border-bottom: 0; }
+.sym-cell { font: inherit; font-size: 13px; cursor: pointer; width: 100%; padding: 3px 6px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #9aa7b2; }
+.sym-cell:hover, .sym-cell:focus-visible { border-color: #7a68c9; color: #5a46b0; }
+.sym-cell.is-kept { background: #efeafd; color: #5a46b0; font-weight: 800; border-color: #d6cbf7; }
+.sym-sum { font-size: 14px; color: var(--ink-2); line-height: 1.55; margin: 8px 0 0; }
+.sym-sum b { color: var(--ink); }
+
+@media (max-width: 980px) {
+  .knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .view--two { grid-column: 1 / -1; }
+  .stage__tabs { margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .stage { padding: 12px 10px 12px; }
+  .stage__bar > .stage__grp { width: 100%; }
+  .stage__bar > .stage__grp > .stage__label { display: none; }
+  .stage__bar .seg { width: 100%; grid-auto-columns: minmax(0, 1fr); }
+  .stage__bar .seg button { padding: 7px 4px; font-size: 12px; }
+  .knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  .view__bands { height: 220px; }
+  .sym-table td.c { width: 84px; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../index.html#how">How it works</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#spintronics">Spintronics</a></div>
+    <div class="eyebrow eyebrow--light">Spintronics · Live lab</div>
+    <h1>Altermagnets: Spin-Split Bands</h1>
+    <p>A ferromagnet splits its electrons by spin, and so has a magnetization. An antiferromagnet's moments cancel, and its electrons stay paired. An altermagnet does both at once: no net magnetization, yet its spin-up and spin-down electrons move differently. This lab builds all three from one crystal with two knobs, solves it live in your browser, and shows the symmetry that decides which one you get.</p>
+    <div class="lab-hero__actions">
+      <a class="btn btn--ghost" href="altermagnet.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <!-- Watch first, watch later.
+       When Big Ideas in Physics episode 2 (altermagnets) is public, replace the "coming soon" block with its link
+       (a video--feature link with its thumbnail, as in the other labs). -->
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>Big Ideas in Physics, episode 2: altermagnets, a new kind of magnet. This lab runs the model from its lecture chapter.</p>
+      <div class="video video--feature">
+        <span class="video__thumb video__thumb--soon" aria-hidden="true"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#17191d"/><ellipse cx="160" cy="90" rx="44" ry="64" fill="none" stroke="#ff7b72" stroke-width="4"/><ellipse cx="160" cy="90" rx="64" ry="44" fill="none" stroke="#4da3ff" stroke-width="4" stroke-dasharray="9 6"/><path d="M96 26 224 154M96 154 224 26" stroke="#b392f0" stroke-width="2" stroke-dasharray="5 5"/></svg></span>
+        <span class="video__title">Big Ideas in Physics, episode 2: altermagnets <span style="color:var(--muted);font-weight:500">(coming soon)</span></span>
+      </div>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>The ferromagnet side of the story, and the junction behind this lab's third tab.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=Mfbnj0jbKCE" target="_blank" rel="noopener" title="The Holy Grail of Magnets, and Why No One Has Made It Yet">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/Mfbnj0jbKCE/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">The Holy Grail of Magnets, and Why No One Has Made It Yet<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=wEox88pAC7Q" target="_blank" rel="noopener" title="Theory of the tunneling magnetoresistance">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/wEox88pAC7Q/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Theory of the tunneling magnetoresistance<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- The model -->
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">One crystal, two knobs</h2>
+    <p>Magnetic atoms sit on a square lattice in two families: A at the corners of each square, B at the centres. A's moment points up. B's moment is the first knob, \(m_B\), from \(+1\) (up, like A) to \(-1\) (down). Each atom sits in a cage of non-magnetic neighbours, drawn as an ellipse, and an electron hops more easily along the long axis of its atom's cage: \(t_a\) along it, \(t_b\) across it. A's cages are long along \(x\), B's along \(y\). The second knob, \(\delta=t_a-t_b\), says how far the cages are from round. Electrons also hop between A and B (\(t=1\), the unit of energy), and on each atom they feel its moment through the exchange \(J\): an electron whose spin is parallel to the moment is lowered by \(J\), an antiparallel one raised by \(J\).</p>
+    <p>There is no spin–orbit coupling, so spin up and spin down are two separate copies of the problem. For spin \(\sigma=+1\) (up) or \(-1\) (down), with A and B as the two states in each cell, the Hamiltonian is a 2 × 2 matrix:</p>
+    <div class="equation">$$H_\sigma(\mathbf k)=\varepsilon_0(\mathbf k)-\sigma J_F+t_1(\mathbf k)\,\tau_x+\big[t_d(\mathbf k)-\sigma J_N\big]\,\tau_z$$</div>
+    <div class="equation">$$\varepsilon_0=-2\bar t\,(\cos k_x+\cos k_y),\qquad t_d=-\delta\,(\cos k_x-\cos k_y),\qquad t_1=-4t\cos\tfrac{k_x}{2}\cos\tfrac{k_y}{2},\qquad J_F=J\,\frac{m_A+m_B}{2},\quad J_N=J\,\frac{m_A-m_B}{2}$$</div>
+    <p>Here \(\bar t=(t_a+t_b)/2\), \(m_A=+1\), and \(\tau_x,\tau_z\) are Pauli matrices acting on (A, B). The exchange splits into a ferro part \(J_F\), the same on both atoms, and a Néel part \(J_N\), opposite on the two. Each spin has two bands:</p>
+    <div class="equation">$$E_{\sigma,\pm}(\mathbf k)=\varepsilon_0-\sigma J_F\pm\sqrt{t_1^2+\big(t_d-\sigma J_N\big)^2}$$</div>
+    <p>Three kinds of magnet are three settings of the two knobs:</p>
+    <table class="map-table">
+      <thead><tr><th>Setting</th><th>What it does to the bands</th><th>Magnet</th></tr></thead>
+      <tbody>
+        <tr><td>\(m_B=+1\)</td><td>\(J_N=0\): both spins see the same bands, shifted by \(2J\) at every \(\mathbf k\) (an s-wave split)</td><td>ferromagnet</td></tr>
+        <tr><td>\(m_B=-1,\ \delta=0\)</td><td>\(J_F=0\) and \(t_d=0\): \(E_\uparrow(\mathbf k)=E_\downarrow(\mathbf k)\) everywhere, no split</td><td>antiferromagnet</td></tr>
+        <tr><td>\(m_B=-1,\ \delta\neq0\)</td><td>\(J_F=0\), but the split \(E_\uparrow-E_\downarrow\approx 2J_N t_d/\sqrt{t_1^2+J_N^2}\) follows the sign of \(\cos k_x-\cos k_y\) (d-wave)</td><td>altermagnet</td></tr>
+        <tr><td>\(-1&lt;m_B&lt;0\)</td><td>unequal opposite moments: an s-wave shift, plus a d-wave part if \(\delta\neq0\)</td><td>ferrimagnet</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px">Which one you get is decided by symmetry. Without spin–orbit coupling a crystal's symmetries can move the atoms and flip every spin separately, written \([C_2\Vert g]\) for "do \(g\) to the atoms, then flip the spins". In the antiferromagnet, a shift by half a diagonal plus a flip maps the crystal onto itself, so the two spins' bands are identical. Turn the cages and the shift fails, but a 90° turn plus a flip still works: each spin's bands are the other's, turned by 90°.</p>
+    <p class="prose-refs">The model is the minimal two-sublattice model of altermagnetism of Roig et al. (2024, their Eq. 1), with a moment on each sublattice added, so that the same Hamiltonian also gives the ferromagnet and the ferrimagnet; it is the model derived in the video's lecture chapter. Spin-split bands in collinear antiferromagnets without spin–orbit coupling were first traced to differently turned cages of oxygen atoms by Noda, Ohno and Nakamura (2016) and found independently by several groups in 2019–2020; Šmejkal, Sinova and Jungwirth (2022) classified them with spin groups and named them altermagnets.</p>
+  </section>
+
+  <!-- The lab -->
+  <section class="panel mode-intro" aria-labelledby="lab-title">
+    <h2 id="lab-title">Turn the cages.</h2>
+    <p>The knobs set the crystal; every picture is recomputed as you move them. On the first tab: the crystal, with each atom's moment and cage; the Fermi surfaces, the edge of the filled states for each spin; the split map, \(E_\uparrow-E_\downarrow\) across the zone, with its nodal lines where the split vanishes; and the bands along \(\Gamma\)–X–M–\(\Gamma\)–Y–M. Drag the dotted Fermi level on the bands to fill them. Press a violet button to try a symmetry operation on the crystal and on the Fermi surfaces together.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> pick the antiferromagnet, choose "δ" and press Play. The cages turn one way, then the other; the two Fermi surfaces part and swap. Watch the electron counts under the stage: the two spins never differ.</div>
+  </section>
+
+  <section class="panel stage" id="stage" aria-label="The two-knob model, solved live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <span class="stage__label" id="magnet-label">Magnet</span>
+        <div class="seg" role="group" aria-labelledby="magnet-label" id="presets">
+          <button type="button" data-preset="FM" aria-pressed="false">Ferromagnet</button><button type="button" data-preset="AFM" aria-pressed="false">Antiferromagnet</button><button type="button" data-preset="AM" aria-pressed="true">Altermagnet</button>
+        </div>
+      </div>
+      <span class="badge" id="badge" role="status" aria-live="polite"></span>
+      <div class="stage__grp stage__tabs">
+        <div class="seg" role="tablist" aria-label="Views" id="tabs">
+          <button type="button" role="tab" data-tab="bands" aria-selected="true" aria-controls="view-bands">Bands &amp; Fermi surfaces</button><button type="button" role="tab" data-tab="split" aria-selected="false" aria-controls="view-split">Spin splitter</button><button type="button" role="tab" data-tab="junction" aria-selected="false" aria-controls="view-junction">Junction</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="knobs" id="knobs">
+      <div class="knob">
+        <div class="knob__row"><label for="k-mB">Moment on B, <i>m</i><sub>B</sub></label><output id="o-mB" for="k-mB"></output></div>
+        <input id="k-mB" type="range" min="-1" max="1" step="0.01" data-key="mB">
+        <div class="knob__hint">+1 up like A, −1 opposite</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-delta">Cage turn, <i>δ</i></label><output id="o-delta" for="k-delta"></output></div>
+        <input id="k-delta" type="range" min="-0.8" max="0.8" step="0.01" data-key="delta">
+        <div class="knob__hint"><i>t</i><sub>a</sub> − <i>t</i><sub>b</sub>: 0 is round cages</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-J">Exchange, <i>J</i></label><output id="o-J" for="k-J"></output></div>
+        <input id="k-J" type="range" min="0" max="2" step="0.01" data-key="J">
+        <div class="knob__hint">how hard a moment pulls on spin</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-tbar">Hop in a family, <i>t̄</i></label><output id="o-tbar" for="k-tbar"></output></div>
+        <input id="k-tbar" type="range" min="0.1" max="0.6" step="0.01" data-key="tbar">
+        <div class="knob__hint">A to A, B to B (average)</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-EF">Fermi level, <i>E</i><sub>F</sub></label><output id="o-EF" for="k-EF"></output></div>
+        <input id="k-EF" type="range" min="-8.5" max="5" step="0.05" data-key="EF">
+        <div class="knob__hint">the filling; energies in units of <i>t</i></div>
+      </div>
+    </div>
+
+    <!-- Tab 1: bands and Fermi surfaces -->
+    <div class="views" id="view-bands" role="tabpanel">
+      <div class="view">
+        <div class="view__head">
+          <span class="view__title">Crystal</span>
+          <div class="stage__grp">
+            <button class="btn-quiet" type="button" id="play" style="padding:4px 10px;font-size:12px" title="Sweep the chosen knob back and forth">▶ Play</button>
+            <div class="seg" role="group" aria-label="Knob to sweep" id="sweep">
+              <button type="button" data-sweep="delta" aria-pressed="true">δ</button><button type="button" data-sweep="mB" aria-pressed="false"><i>m</i><sub>B</sub></button><button type="button" data-sweep="EF" aria-pressed="false"><i>E</i><sub>F</sub></button>
+            </div>
+          </div>
+        </div>
+        <div class="view__sq"><canvas id="cv-crystal" role="img" aria-label="The crystal: A atoms with up moments at the square corners, B atoms at the centres, each in an elliptical cage"></canvas></div>
+        <div class="ops" style="margin-top:8px" aria-label="Try a symmetry operation">
+          <button class="op-btn" type="button" data-op="8" data-spin="-1">Shift ½ diagonal + flip</button><button class="op-btn" type="button" data-op="9" data-spin="-1">Turn 90° + flip</button>
+          <select class="op-select" id="op-select" aria-label="Try any operation"><option value="">More operations…</option></select>
+        </div>
+        <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Fermi surfaces <small>at <span id="fs-ef"></span></small></span></div>
+        <div class="view__sq"><canvas id="cv-fs" role="img" aria-label="The Fermi surfaces of spin up (coral, solid) and spin down (blue, dashed) in the Brillouin zone"></canvas></div>
+        <div class="view__note" id="fs-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head">
+          <span class="view__title">Split map <small>E↑ − E↓</small></span>
+          <div class="seg" role="group" aria-label="Band for the split map" id="mapband">
+            <button type="button" data-band="0" aria-pressed="true">lower band</button><button type="button" data-band="1" aria-pressed="false">upper</button>
+          </div>
+        </div>
+        <div class="view__sq"><canvas id="cv-split" role="img" aria-label="The spin split E up minus E down across the Brillouin zone, with its nodal lines"></canvas></div>
+        <div class="view__note" id="split-note"></div>
+      </div>
+      <div class="view view--wide">
+        <div class="view__head"><span class="view__title">Bands <small>along Γ–X–M–Γ–Y–M · drag the dotted line to fill</small></span><span class="view__title" id="bands-read" style="letter-spacing:0;text-transform:none;font-weight:600;color:#8b909a"></span></div>
+        <div class="view__bands"><canvas id="cv-bands" role="img" aria-label="The bands of spin up (coral) and spin down (blue, dashed) along the path Gamma X M Gamma Y M, with the Fermi level"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: the spin splitter -->
+    <div class="views" id="view-split" role="tabpanel" hidden>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Speeds on the surfaces</span></div>
+        <div class="view__sq"><canvas id="cv-vel" role="img" aria-label="The Fermi surfaces with arrows showing each electron's velocity"></canvas></div>
+        <div class="view__note">Each arrow is an electron's velocity, \(\mathbf v=\nabla_{\mathbf k}E/\hbar\), at the Fermi level. A push adds a little to every electron's momentum, and the current follows these velocities.</div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Push the electrons <small>drag to turn the push</small></span></div>
+        <div class="view__sq"><canvas id="cv-push" role="img" aria-label="Spin-up and spin-down electrons drifting under a push; drag to change the push direction"></canvas></div>
+        <div class="knob knob--inline">
+          <div class="knob__row"><label for="k-phi">Push direction, <i>φ</i></label><output id="o-phi" for="k-phi"></output></div>
+          <input id="k-phi" type="range" min="0" max="180" step="0.5">
+        </div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The currents</span></div>
+        <div class="mini-stats">
+          <div class="mini"><div class="mini__label">Charge flow</div><div class="mini__value" id="sp-charge"></div><div class="mini__sub">along the push</div></div>
+          <div class="mini"><div class="mini__label">Up and down part by</div><div class="mini__value" id="sp-part"></div><div class="mini__sub" id="sp-part-sub"></div></div>
+          <div class="mini"><div class="mini__label">Spin flow along</div><div class="mini__value" id="sp-along"></div><div class="mini__sub">up minus down</div></div>
+          <div class="mini"><div class="mini__label">Spin flow sideways</div><div class="mini__value" id="sp-side"></div><div class="mini__sub" id="sp-side-sub"></div></div>
+        </div>
+        <div class="view__plot" style="margin-top:8px"><canvas id="cv-dial" role="img" aria-label="Spin flow sideways and along the push, as fractions of the charge flow, against the push direction"></canvas></div>
+      </div>
+      <div class="view view--wide">
+        <div class="view__note" id="split-tab-note" style="min-height:0;margin-top:0"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: the junction -->
+    <div class="views" id="view-junction" role="tabpanel" hidden>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Electrode 1</span></div>
+        <div class="view__sq"><canvas id="cv-j1" role="img" aria-label="Where each spin of electrode 1 can tunnel, projected on the junction plane"></canvas></div>
+      </div>
+      <div class="view">
+        <div class="view__head">
+          <span class="view__title">Electrode 2</span>
+          <div class="seg" role="group" aria-label="Order of electrode 2" id="jmode">
+            <button type="button" data-jmode="P" aria-pressed="true">same order</button><button type="button" data-jmode="AP" aria-pressed="false">reversed</button>
+          </div>
+        </div>
+        <div class="view__sq"><canvas id="cv-j2" role="img" aria-label="Where each spin of electrode 2 can tunnel"></canvas></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Where current flows</span></div>
+        <div class="view__sq"><canvas id="cv-jc" role="img" aria-label="Where the same spin at the same momentum is available on both sides of the barrier"></canvas></div>
+      </div>
+      <div class="view view--two">
+        <div class="view__head"><span class="view__title">The junction <small>electrons tunnel left to right</small></span></div>
+        <div class="view__strip"><canvas id="cv-jstrip" role="img" aria-label="Two electrodes and a barrier, with electrons tunnelling at a rate set by the conductance"></canvas></div>
+        <div class="knob knob--inline">
+          <div class="knob__row"><label for="k-eta">Broadening, <i>η</i></label><output id="o-eta" for="k-eta"></output></div>
+          <input id="k-eta" type="range" min="0" max="1000" step="1">
+          <div class="knob__hint">disorder, spin flips and the like smear each state over an energy η</div>
+        </div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Magnetoresistance</span></div>
+        <div class="mini-stats" style="grid-template-columns:1fr">
+          <div class="mini"><div class="mini__label">TMR = G<sub>P</sub>/G<sub>AP</sub> − 1</div><div class="mini__value" id="j-tmr" style="font-size:24px"></div><div class="mini__sub" id="j-tmr-sub"></div></div>
+          <div class="mini"><div class="mini__label">Conductance, reversed / same</div><div class="mini__value" id="j-ratio"></div><div class="mini__sub">G<sub>AP</sub>/G<sub>P</sub></div></div>
+        </div>
+        <div class="jpresets" style="margin-top:8px" aria-label="Junctions from the video">
+          <button class="op-btn" type="button" data-jp="AFM">Antiferromagnet</button><button class="op-btn" type="button" data-jp="AM">Altermagnet</button><button class="op-btn" type="button" data-jp="ENG">Engineered</button>
+        </div>
+      </div>
+    </div>
+
+    <ul class="legend-dark" aria-label="Key">
+      <li style="color:#ff7b72"><span class="line"></span><span style="color:#d9dbe0">spin up</span></li>
+      <li style="color:#4da3ff"><span class="line line--dash"></span><span style="color:#d9dbe0">spin down</span></li>
+      <li style="color:#b392f0"><span class="line line--dash"></span><span style="color:#d9dbe0">nodal lines: no split</span></li>
+      <li><span class="blob" style="background:#b392f0"></span>symmetry operations</li>
+      <li><span class="blob" style="background:linear-gradient(90deg,#ff7b72,#17191d,#4da3ff)"></span>split map: spin up lower · spin down lower</li>
+    </ul>
+  </section>
+
+  <div class="stats stats--4" id="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div class="stat"><div class="stat__label">Spin-up electrons</div><div class="stat__value v-up" id="st-up"></div><div class="stat__sub">per cell, below E<sub>F</sub></div></div>
+    <div class="stat"><div class="stat__label">Spin-down electrons</div><div class="stat__value v-dn" id="st-dn"></div><div class="stat__sub">per cell, below E<sub>F</sub></div></div>
+    <div class="stat"><div class="stat__label">Magnetization</div><div class="stat__value" id="st-m"></div><div class="stat__sub" id="st-m-sub">μ<sub>B</sub> per cell, from the electrons</div></div>
+    <div class="stat"><div class="stat__label">Shape of the split</div><div class="stat__value" id="st-shape"></div><div class="stat__sub" id="st-shape-sub"></div></div>
+  </div>
+
+  <div class="note" id="takeaway" role="status"></div>
+
+  <section class="panel" aria-labelledby="sym-title">
+    <div class="label-caps" id="sym-title">Symmetry readout</div>
+    <h2 style="margin-top:6px">Which operations survive?</h2>
+    <p>Each row moves the atoms; the columns leave every spin alone \([E\Vert g]\) or flip them all \([C_2\Vert g]\). A filled cell is a symmetry of the crystal with the knobs as they are now. Press any cell to watch it act on the crystal and on the Fermi surfaces.</p>
+    <table class="sym-table" id="sym-table">
+      <thead><tr><th>Operation on the atoms</th><th class="c">spin kept</th><th class="c">spin flipped</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="sym-sum" id="sym-sum"></p>
+  </section>
+
+  <!-- Predict first -->
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · Turn the cages</span><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0,"J":1,"tbar":0.4,"EF":-2.5,"tab":"bands"}'>Load the antiferromagnet</button><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0.4,"J":1,"tbar":0.4,"EF":-2.5,"tab":"bands"}'>Load the altermagnet</button></div>
+        <p>Start from the antiferromagnet at \(E_F=-2.5\,t\) and turn the cages to \(\delta=0.4\). Do the two spins' Fermi surfaces stay together? Does a magnetization appear?</p>
+        <details><summary>Show answer</summary>
+          <p>They part, but no magnetization appears. With round cages both spins fill the same rounded square, reaching \(k=2.155\) along each axis. With \(\delta=0.4\) the spin-up surface reaches 2.362 along \(k_y\) and only 2.070 along \(k_x\); spin down is the same shape turned by 90°. On the diagonals both still reach 1.493: the cages pull the surfaces along the axes, not along the diagonals. Each spin holds 0.3718 electrons per cell (0.3622 with round cages), the same for both, so the magnetization stays exactly zero: one surface is the other turned by 90°, so they enclose the same area.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · Where is there no split?</span><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0.4,"J":1,"tbar":0.4,"EF":-2.5,"tab":"bands"}'>Load the altermagnet</button></div>
+        <p>In the altermagnet, where in the zone do up and down electrons have the same energy? Which symmetry operation forces it? Predict, then press its cell in the symmetry readout.</p>
+        <details><summary>Show answer</summary>
+          <p>On the two diagonals, \(k_x=\pm k_y\). The diagonal glide plus a spin flip is a symmetry, so \(E_\uparrow(k_x,k_y)=E_\downarrow(k_y,k_x)\). On the diagonal \(k_x=k_y\) that swap leaves \(\mathbf k\) where it is, so \(E_\uparrow=E_\downarrow\) there; the mirror between atoms does the same for \(k_x=-k_y\). Off the diagonals the split takes both signs, +1.6 \(t\) at X and −1.6 \(t\) at Y in the lower band: a d-wave split, \(-0.538\,(\cos k_x-\cos k_y)\) on its lowest harmonic, with no s-wave part at all.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · A ferrimagnet</span><button class="predict__load" type="button" data-load='{"mB":-0.5,"delta":0.4,"J":1,"tbar":0.4,"EF":-2.5,"tab":"bands"}'>Load m_B = −0.5</button></div>
+        <p>Make B's moment half as big, \(m_B=-0.5\), keeping the cages turned. Which operations with a spin flip survive now? What happens to the nodal lines and to the magnetization?</p>
+        <details><summary>Show answer</summary>
+          <p>None survives: no operation can carry a moment of 1 onto one of 0.5. The split gains an s-wave part, \(-0.5\,t\) in the lower band, on top of a d-wave part of \(-0.462\,t\). The nodal lines leave the diagonals and close into loops round X, where the spin-down band still lies lower (13.5% of the zone). Spin up now holds 0.3941 electrons per cell and spin down 0.3199, a magnetization of 0.074 \(\mu_B\) per cell from the electrons.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · The spin splitter</span><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0.4,"J":1,"tbar":0.4,"EF":-2.5,"tab":"split","phi":45}'>Load the altermagnet, push at 45°</button><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0,"J":1,"tbar":0.4,"EF":-2.5,"tab":"split","phi":45}'>Load the antiferromagnet</button></div>
+        <p>Push the electrons along the diagonal, at 45°. In the altermagnet, which way do spin-up and spin-down electrons go? Is there a spin current sideways, at right angles to the push?</p>
+        <details><summary>Show answer</summary>
+          <p>They part. Spin-up electrons conduct better along \(x\) (0.456 against 0.316 along \(y\)), spin-down ones along \(y\), so under a diagonal push the up electrons flow at 34.7° and the down ones at 55.3°: 20.6° apart. The charge flows straight along the push, but a spin current, 18.2% of the charge current, flows sideways. Along an axis (0° or 90°) the sideways part vanishes and the spin flow runs along the push instead. In the antiferromagnet the two spins move together and no spin current flows at any angle. This is the spin splitter of González-Hernández et al. (2021).</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · A junction</span><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0.4,"J":1,"tbar":0.4,"EF":-1,"tab":"junction","eta":0.02}'>Load the altermagnet</button><button class="predict__load" type="button" data-load='{"mB":-1,"delta":0.4,"J":1,"tbar":0.2,"EF":0.6,"tab":"junction","eta":0.02}'>Load the engineered one</button></div>
+        <p>Two altermagnet electrodes, one with its order reversed. How much does reversing it cut the current? What if the Fermi level sits only in spin-up pockets at X and spin-down pockets at Y? Then halve the broadening \(\eta\).</p>
+        <details><summary>Show answer</summary>
+          <p>For the altermagnet at \(E_F=-1\,t\) the two spins' projected surfaces still overlap round the nodal diagonals, so reversing the order only cuts the current to 28%: a TMR of 259% at \(\eta=0.02\,t\). Halving \(\eta\) raises it just 1.2 times, to 318%. In the engineered case (\(\bar t=0.2\), \(E_F=+0.6\,t\)) up and down pockets never meet, so with the order reversed nothing matches: 11,440% at \(\eta=0.02\,t\), 27,207% at 0.01, growing about 2.4 times each time \(\eta\) halves, without limit. An ordinary antiferromagnet gives exactly zero. This is the idea of Šmejkal et al. (2022); the numbers are this model's.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel notebook" aria-labelledby="nb-title">
+    <div class="notebook__text">
+      <div class="label-caps">Python notebook</div>
+      <h2 id="nb-title">Run the same calculation in Python</h2>
+      <p>The companion Jupyter notebook builds the same two-knob model in NumPy: the bands of the three magnets, the Fermi surfaces and the split map, the electron counts, the symmetry check on the crystal, the spin splitter and the junction. It checks every number in this page's answers. It needs NumPy and Matplotlib and runs in under a minute.</p>
+    </div>
+    <a class="btn btn--brand" href="altermagnet.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download notebook <span class="btn__meta" id="nb-size">.ipynb</span></a>
+  </section>
+
+  <!-- What is computed -->
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>Bands:</strong> the closed form \(E_{\sigma,\pm}\) above, which is the exact eigenvalue of the 2 × 2 matrix. Along the path, 120 points per \(\pi\) of length.</li>
+          <li><strong>Fermi surfaces and the split map:</strong> the four bands on a 161 × 161 grid over the zone; the surfaces are the contours \(E=E_F\), the nodal lines the contours \(E_\uparrow-E_\downarrow=0\). The filled states and the colours are evaluated at every pixel. The split map's colour is full at a split of \(\pm2\,t\).</li>
+          <li><strong>Electron counts:</strong> the fraction of a 512 × 512 grid of \(\mathbf k\) below \(E_F\), for each band and spin, at zero temperature. Each band holds one electron of each spin per cell. The magnetization is \(n_\uparrow-n_\downarrow\) in \(\mu_B\) per cell, from the electrons counted here only.</li>
+          <li><strong>Shape of the split:</strong> \(E_\uparrow-E_\downarrow\) of the band shown, projected on 1 (s-wave), \(\cos k_x-\cos k_y\) (d-wave) and \(\sin k_x\sin k_y\) (the other d-wave) over a 241 × 241 grid.</li>
+          <li><strong>Symmetry:</strong> each of the 16 operations (the 8 turns and mirrors of the square about an A atom, each with or without a shift by \((\tfrac12,\tfrac12)\)) is applied to an A and a B atom and their eight neighbours. It is kept if every atom lands on an atom whose moment equals its own (or its opposite, with the spin flip), and every hop on an equal hop. For the operations kept, the page also checks \(E_{\pm\sigma}(R\mathbf k)=E_\sigma(\mathbf k)\) at 48 points. In the animation a shift slides the atoms, a turn turns them about its centre, and a mirror folds them across its line; in \(\mathbf k\) only the turn or mirror acts, since a shift leaves momentum alone.</li>
+          <li><strong>Spin splitter:</strong> Boltzmann transport with one relaxation time \(\tau\) at zero temperature, \(\sigma^{\sigma}_{ij}\propto\sum_{\mathbf k}v_iv_j\,\delta(E_\sigma(\mathbf k)-E_F)\) for each spin, the delta function a Gaussian of width \(0.03\,t\) on a 1200 × 1200 grid (coarser while a knob is moving), both bands, in units of \(e^2\tau/\hbar^2\) per cell. A push along \(\hat{\mathbf e}=(\cos\varphi,\sin\varphi)\) makes each spin flow along \(\sigma^\sigma\hat{\mathbf e}\). The dots drift at speeds in proportion to their flows; their jiggle is only for show.</li>
+          <li><strong>Junction:</strong> each electrode is a stack of these layers, coupled by \(t_z=0.15\,t\) (\(\varepsilon_0\to\varepsilon_0-2t_z\cos k_z\)). The barrier keeps the in-plane momentum and spin. The spectral weight at \(E_F\), projected on the plane, is \(A_\sigma(\mathbf k)=\int\frac{dk_z}{2\pi}\sum_\pm\frac{\eta/\pi}{(E_F-E_{\sigma,\pm}+2t_z\cos k_z)^2+\eta^2}\), done exactly: \(-\frac1\pi\,\mathrm{Im}\,\big[(z-2t_z)(z+2t_z)\big]^{-1/2}\) with \(z=E_F-E_{\sigma,\pm}+i\eta\). Then \(G_P\propto\sum_{\sigma,\mathbf k}A_\sigma A_\sigma\) and, with the order reversed (spin labels swapped), \(G_{AP}\propto\sum_{\sigma,\mathbf k}A_\sigma A_{-\sigma}\), on a 401 × 401 grid (161 × 161 while a knob is moving). Colours on the maps are full at 35% of the largest weight.</li>
+          <li><strong>Check:</strong> this page's model file was run against the episode's Python (<code>am_three_cases.py</code>, <code>am_symmetry_check.py</code>, <code>am_splitter_model.py</code>, <code>am_tmr_overlap.py</code>). Bands agree to 2 × 10<sup>−15</sup> \(t\), the symmetry readout for 44 knob settings × 32 operations exactly, the conductivities to 3 × 10<sup>−9</sup>, and the TMR to 10<sup>−6</sup> (the Python sums 256 values of \(k_z\); with 2048 the two agree to 10<sup>−13</sup>).</li>
+          <li><strong>Illustrative units:</strong> \(t=1\). With \(t\approx0.3\) eV, \(J=1\) is about 0.3 eV. The model is two-dimensional and has no spin–orbit coupling.</li>
+        </ul>
+        <p class="prose-refs">Y. Noda, K. Ohno and S. Nakamura, Phys. Chem. Chem. Phys. 18, 13294 (2016). L. Šmejkal, J. Sinova and T. Jungwirth, "Emerging research landscape of altermagnetism", Phys. Rev. X 12, 040501 (2022), and "Beyond conventional ferromagnetism and antiferromagnetism: a phase with nonrelativistic spin and crystal rotation symmetry", Phys. Rev. X 12, 031042 (2022). M. Roig, A. Kreisel, Y. Yu, B. M. Andersen and D. F. Agterberg, "Minimal models for altermagnetism", Phys. Rev. B 110, 144412 (2024). R. González-Hernández et al., "Efficient electrical spin splitter based on nonrelativistic collinear antiferromagnetism", Phys. Rev. Lett. 126, 127701 (2021). L. Šmejkal, A. B. Hellenes, R. González-Hernández, J. Sinova and T. Jungwirth, "Giant and tunneling magnetoresistance in unconventional collinear antiferromagnets with nonrelativistic spin-momentum coupling", Phys. Rev. X 12, 011028 (2022). M. Julliere, Phys. Lett. A 54, 225 (1975).</p>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="model.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
