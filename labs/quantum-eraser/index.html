@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" data-track="quantum">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Quantum Eraser · Professor Nano Labs</title>
+<meta name="description" content="Fire photons one at a time through two slits that leave a record of the path, and watch the fringes vanish. Ask the record a different question and sort the dots by the answer: fringes and anti-fringes come back, but the grey screen never changes, even when the question is asked after the photons have landed. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<style>
+/* This lab; the shared rules are in assets/css/site.css and lab.css */
+.watch__first { display: grid; gap: 12px; align-content: start; }
+.watch__first p, .watch__first h2 { margin-bottom: 0; }
+.video__thumb--soon { display: grid; place-items: center; background: #17191d; color: #d9dbe0; }
+.video__thumb--soon svg { width: 100%; height: 100%; }
+.video__thumb--soon::after { display: none; }
+.prose-refs { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; max-width: 860px; }
+.k-coral { color: #d9495f; font-weight: 700; }
+.k-blue { color: #2f6fd0; font-weight: 700; }
+.k-grey { color: #6b7480; font-weight: 700; }
+
+/* The stage: a dark panel, drawn like the video (its colour key: grey dots, coral and blue sorted dots, violet record) */
+.stage {
+  --st-bg: #17191d; --st-panel: #1d2025; --st-edge: #2e3238; --st-ink: #f4f4f5; --st-sub: #d9dbe0; --st-muted: #8b909a;
+  --dot: #c4c8d0; --d1: #f2677a; --d2: #4da3ff; --rec: #a070ff; --phot: #ff3b24; --amber: #ffb547;
+  background: var(--st-bg); border-color: var(--st-edge); color: var(--st-sub); padding: 14px 16px 14px; scroll-margin-top: 72px;
+}
+.stage__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.stage .btn-play { min-width: 150px; padding: 8px 14px; font-size: 14px; }
+.stage .btn-quiet { background: transparent; color: var(--st-sub); border-color: #444951; padding: 7px 12px; font-size: 13.5px; }
+.stage .btn-quiet:hover { border-color: #9fb8f0; color: #fff; }
+.stage .btn-quiet:disabled { opacity: .45; cursor: not-allowed; }
+.stage .seg { width: auto; margin-top: 0; border-color: #444951; }
+.stage .seg button { background: transparent; color: var(--st-sub); padding: 7px 11px; font-size: 13px; }
+.stage .seg button + button { border-left-color: #444951; }
+.stage .seg button[aria-pressed="true"] { background: #33383f; color: #fff; }
+.stage__grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stage__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-muted); margin-left: 4px; }
+.badge { display: inline-flex; align-items: baseline; gap: 8px; box-sizing: border-box; padding: 5px 12px; border-radius: 999px; background: #262a31; border: 1px solid #3a3f47; font-size: 13px; color: var(--st-sub); white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums; }
+.badge b { color: #fff; font-size: 14px; }
+.badge .c1 { color: var(--d1); font-weight: 700; }
+.badge .c2 { color: var(--d2); font-weight: 700; }
+.stage :focus-visible { outline: 2px solid #9fb8f0; outline-offset: 2px; }
+
+/* the knobs */
+.knobs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 16px; padding: 10px 12px 12px; background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; margin-bottom: 12px; }
+.knob { min-width: 0; }
+.knob__row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.knob label { font-size: 12.5px; font-weight: 600; color: var(--st-sub); }
+.knob label i { font-family: 'Times New Roman', serif; font-size: 15px; color: #fff; }
+.knob output { font-weight: 800; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knob input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: #9fb8f0; }
+.knob__hint { font-size: 11.5px; color: var(--st-muted); margin-top: 1px; line-height: 1.3; }
+.presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.op-btn { font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: transparent; color: var(--st-sub); border: 1px solid #444951; }
+.op-btn:hover, .op-btn:focus-visible { border-color: #9fb8f0; color: #fff; }
+.op-btn[aria-pressed="true"] { border-color: var(--amber); color: #fff; }
+
+/* the views */
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.views + .views { margin-top: 12px; }
+.view { background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; padding: 9px 10px 8px; min-width: 0; display: flex; flex-direction: column; }
+.view__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; min-height: 28px; }
+.view__title { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--st-sub); }
+.view__title small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--st-muted); margin-left: 4px; }
+.cv { position: relative; width: 100%; aspect-ratio: 4 / 3.2; }
+.cv canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.cv--drag canvas { cursor: grab; }
+.view__note { font-size: 12px; color: var(--st-muted); line-height: 1.45; margin-top: 6px; min-height: 4.3em; }
+.view__note b { color: var(--st-sub); }
+.view__note .c1 { color: var(--d1); font-weight: 700; }
+.view__note .c2 { color: var(--d2); font-weight: 700; }
+.view__note .rec { color: #c3a8ff; font-weight: 700; }
+.view__note .amb { color: var(--amber); font-weight: 700; }
+.legend-dark { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--st-sub); }
+.legend-dark li { display: flex; align-items: center; gap: 6px; }
+.legend-dark .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: currentColor; }
+.legend-dark .line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+
+/* below the stage */
+.stats--4 .stat__value { white-space: normal; }
+.stat__value small { font-size: 14px; font-weight: 700; color: var(--muted); }
+
+@media (max-width: 1080px) {
+  .knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .knobs { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 640px) {
+  .stage { padding: 12px 10px 12px; }
+  .badge { margin-left: 0; white-space: normal; }
+  .knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .views { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../index.html#how">How it works</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#quantum-foundations">Quantum foundations</a></div>
+    <div class="eyebrow eyebrow--light">Quantum foundations · Live lab</div>
+    <h1>The Quantum Eraser</h1>
+    <p>Fire photons one at a time through two slits that leave a record of the path, and the fringes vanish. Ask the record a different question, sort the dots by its answer, and fringes come back in one colour and anti-fringes in the other. The grey screen never changes, not even when you choose the question after the photons have landed. All of it is computed live in your browser.</p>
+    <div class="lab-hero__actions">
+      <a class="btn btn--ghost" href="quantum_eraser.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <!-- Watch first, watch later.
+       When the Quantum Weirdness episode "The Quantum Eraser" is public, replace the "coming soon" block with its link
+       (a video--feature link with its thumbnail, as in the other labs), and do the same on the homepage card. -->
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>Quantum Weirdness: the quantum eraser. This lab runs the model from its lecture chapter: a record of the path, the overlap that hides the fringes, and the sort that brings them back.</p>
+      <div class="video video--feature">
+        <span class="video__thumb video__thumb--soon" aria-hidden="true"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#17191d"/><polyline points="24.0,158.0 25.5,158.0 27.0,158.0 28.5,158.0 30.0,158.0 31.6,158.0 33.1,157.9 34.6,157.9 36.1,157.9 37.6,157.9 39.1,157.9 40.6,157.9 42.1,157.9 43.6,157.9 45.2,157.9 46.7,157.9 48.2,157.9 49.7,157.9 51.2,157.9 52.7,158.0 54.2,158.0 55.7,158.0 57.2,158.0 58.8,158.0 60.3,157.9 61.8,157.8 63.3,157.7 64.8,157.5 66.3,157.2 67.8,156.9 69.3,156.5 70.8,156.0 72.4,155.5 73.9,154.9 75.4,154.4 76.9,153.8 78.4,153.4 79.9,153.0 81.4,152.7 82.9,152.6 84.4,152.6 86.0,152.9 87.5,153.4 89.0,154.0 90.5,154.8 92.0,155.6 93.5,156.5 95.0,157.3 96.5,157.8 98.0,158.0 99.6,157.7 101.1,156.9 102.6,155.3 104.1,153.1 105.6,150.0 107.1,146.2 108.6,141.7 110.1,136.7 111.6,131.4 113.2,125.9 114.7,120.7 116.2,115.9 117.7,111.8 119.2,108.8 120.7,107.1 122.2,106.8 123.7,108.1 125.2,111.0 126.8,115.2 128.3,120.7 129.8,127.1 131.3,133.9 132.8,140.7 134.3,147.0 135.8,152.3 137.3,156.1 138.8,157.9 140.4,157.5 141.9,154.6 143.4,149.3 144.9,141.7 146.4,132.1 147.9,120.9 149.4,108.7 150.9,96.1 152.4,83.9 154.0,72.7 155.5,63.2 157.0,56.0 158.5,51.5 160.0,50.0 161.5,51.5 163.0,56.0 164.5,63.2 166.0,72.7 167.6,83.9 169.1,96.1 170.6,108.7 172.1,120.9 173.6,132.1 175.1,141.7 176.6,149.3 178.1,154.6 179.6,157.5 181.2,157.9 182.7,156.1 184.2,152.3 185.7,147.0 187.2,140.7 188.7,133.9 190.2,127.1 191.7,120.7 193.2,115.2 194.8,111.0 196.3,108.1 197.8,106.8 199.3,107.1 200.8,108.8 202.3,111.8 203.8,115.9 205.3,120.7 206.8,125.9 208.4,131.4 209.9,136.7 211.4,141.7 212.9,146.2 214.4,150.0 215.9,153.1 217.4,155.3 218.9,156.9 220.4,157.7 222.0,158.0 223.5,157.8 225.0,157.3 226.5,156.5 228.0,155.6 229.5,154.8 231.0,154.0 232.5,153.4 234.0,152.9 235.6,152.6 237.1,152.6 238.6,152.7 240.1,153.0 241.6,153.4 243.1,153.8 244.6,154.4 246.1,154.9 247.6,155.5 249.2,156.0 250.7,156.5 252.2,156.9 253.7,157.2 255.2,157.5 256.7,157.7 258.2,157.8 259.7,157.9 261.2,158.0 262.8,158.0 264.3,158.0 265.8,158.0 267.3,158.0 268.8,157.9 270.3,157.9 271.8,157.9 273.3,157.9 274.8,157.9 276.4,157.9 277.9,157.9 279.4,157.9 280.9,157.9 282.4,157.9 283.9,157.9 285.4,157.9 286.9,157.9 288.4,158.0 290.0,158.0 291.5,158.0 293.0,158.0 294.5,158.0 296.0,158.0" fill="none" stroke="#f2677a" stroke-width="3" stroke-linejoin="round"/><polyline points="24.0,158.0 25.5,158.0 27.0,158.0 28.5,158.0 30.0,158.0 31.6,158.0 33.1,158.0 34.6,158.0 36.1,158.0 37.6,158.0 39.1,158.0 40.6,158.0 42.1,158.0 43.6,157.9 45.2,157.9 46.7,157.9 48.2,157.8 49.7,157.7 51.2,157.7 52.7,157.6 54.2,157.5 55.7,157.4 57.2,157.3 58.8,157.2 60.3,157.1 61.8,157.0 63.3,157.0 64.8,157.0 66.3,157.1 67.8,157.1 69.3,157.3 70.8,157.4 72.4,157.6 73.9,157.8 75.4,157.9 76.9,158.0 78.4,158.0 79.9,157.8 81.4,157.4 82.9,156.9 84.4,156.1 86.0,155.0 87.5,153.6 89.0,152.0 90.5,150.2 92.0,148.1 93.5,146.1 95.0,144.0 96.5,142.0 98.0,140.3 99.6,139.0 101.1,138.1 102.6,137.8 104.1,138.2 105.6,139.2 107.1,140.9 108.6,143.1 110.1,145.8 111.6,148.7 113.2,151.7 114.7,154.3 116.2,156.5 117.7,157.7 119.2,157.9 120.7,156.7 122.2,154.1 123.7,149.8 125.2,143.9 126.8,136.6 128.3,128.1 129.8,118.7 131.3,108.9 132.8,99.1 134.3,89.8 135.8,81.7 137.3,75.2 138.8,70.7 140.4,68.5 141.9,68.9 143.4,71.9 144.9,77.3 146.4,84.9 147.9,94.3 149.4,104.9 150.9,116.0 152.4,127.0 154.0,137.1 155.5,145.8 157.0,152.4 158.5,156.6 160.0,158.0 161.5,156.6 163.0,152.4 164.5,145.8 166.0,137.1 167.6,127.0 169.1,116.0 170.6,104.9 172.1,94.3 173.6,84.9 175.1,77.3 176.6,71.9 178.1,68.9 179.6,68.5 181.2,70.7 182.7,75.2 184.2,81.7 185.7,89.8 187.2,99.1 188.7,108.9 190.2,118.7 191.7,128.1 193.2,136.6 194.8,143.9 196.3,149.8 197.8,154.1 199.3,156.7 200.8,157.9 202.3,157.7 203.8,156.5 205.3,154.3 206.8,151.7 208.4,148.7 209.9,145.8 211.4,143.1 212.9,140.9 214.4,139.2 215.9,138.2 217.4,137.8 218.9,138.1 220.4,139.0 222.0,140.3 223.5,142.0 225.0,144.0 226.5,146.1 228.0,148.1 229.5,150.2 231.0,152.0 232.5,153.6 234.0,155.0 235.6,156.1 237.1,156.9 238.6,157.4 240.1,157.8 241.6,158.0 243.1,158.0 244.6,157.9 246.1,157.8 247.6,157.6 249.2,157.4 250.7,157.3 252.2,157.1 253.7,157.1 255.2,157.0 256.7,157.0 258.2,157.0 259.7,157.1 261.2,157.2 262.8,157.3 264.3,157.4 265.8,157.5 267.3,157.6 268.8,157.7 270.3,157.7 271.8,157.8 273.3,157.9 274.8,157.9 276.4,157.9 277.9,158.0 279.4,158.0 280.9,158.0 282.4,158.0 283.9,158.0 285.4,158.0 286.9,158.0 288.4,158.0 290.0,158.0 291.5,158.0 293.0,158.0 294.5,158.0 296.0,158.0" fill="none" stroke="#4da3ff" stroke-width="3" stroke-linejoin="round"/><polyline points="24.0,158.0 25.5,158.0 27.0,158.0 28.5,158.0 30.0,158.0 31.6,158.0 33.1,157.9 34.6,157.9 36.1,157.9 37.6,157.9 39.1,157.9 40.6,157.9 42.1,157.8 43.6,157.8 45.2,157.8 46.7,157.7 48.2,157.7 49.7,157.7 51.2,157.6 52.7,157.5 54.2,157.4 55.7,157.4 57.2,157.3 58.8,157.1 60.3,157.0 61.8,156.9 63.3,156.7 64.8,156.5 66.3,156.3 67.8,156.0 69.3,155.8 70.8,155.5 72.4,155.1 73.9,154.7 75.4,154.3 76.9,153.8 78.4,153.3 79.9,152.7 81.4,152.1 82.9,151.4 84.4,150.7 86.0,149.9 87.5,149.0 89.0,148.0 90.5,146.9 92.0,145.8 93.5,144.6 95.0,143.2 96.5,141.8 98.0,140.3 99.6,138.7 101.1,137.0 102.6,135.2 104.1,133.3 105.6,131.2 107.1,129.1 108.6,126.9 110.1,124.6 111.6,122.1 113.2,119.6 114.7,117.0 116.2,114.3 117.7,111.6 119.2,108.7 120.7,105.8 122.2,102.9 123.7,99.9 125.2,96.9 126.8,93.9 128.3,90.8 129.8,87.8 131.3,84.8 132.8,81.8 134.3,78.9 135.8,76.0 137.3,73.2 138.8,70.5 140.4,68.0 141.9,65.5 143.4,63.2 144.9,61.0 146.4,59.0 147.9,57.2 149.4,55.5 150.9,54.1 152.4,52.9 154.0,51.8 155.5,51.0 157.0,50.5 158.5,50.1 160.0,50.0 161.5,50.1 163.0,50.5 164.5,51.0 166.0,51.8 167.6,52.9 169.1,54.1 170.6,55.5 172.1,57.2 173.6,59.0 175.1,61.0 176.6,63.2 178.1,65.5 179.6,68.0 181.2,70.5 182.7,73.2 184.2,76.0 185.7,78.9 187.2,81.8 188.7,84.8 190.2,87.8 191.7,90.8 193.2,93.9 194.8,96.9 196.3,99.9 197.8,102.9 199.3,105.8 200.8,108.7 202.3,111.6 203.8,114.3 205.3,117.0 206.8,119.6 208.4,122.1 209.9,124.6 211.4,126.9 212.9,129.1 214.4,131.2 215.9,133.3 217.4,135.2 218.9,137.0 220.4,138.7 222.0,140.3 223.5,141.8 225.0,143.2 226.5,144.6 228.0,145.8 229.5,146.9 231.0,148.0 232.5,149.0 234.0,149.9 235.6,150.7 237.1,151.4 238.6,152.1 240.1,152.7 241.6,153.3 243.1,153.8 244.6,154.3 246.1,154.7 247.6,155.1 249.2,155.5 250.7,155.8 252.2,156.0 253.7,156.3 255.2,156.5 256.7,156.7 258.2,156.9 259.7,157.0 261.2,157.1 262.8,157.3 264.3,157.4 265.8,157.4 267.3,157.5 268.8,157.6 270.3,157.7 271.8,157.7 273.3,157.7 274.8,157.8 276.4,157.8 277.9,157.8 279.4,157.9 280.9,157.9 282.4,157.9 283.9,157.9 285.4,157.9 286.9,157.9 288.4,158.0 290.0,158.0 291.5,158.0 293.0,158.0 294.5,158.0 296.0,158.0" fill="none" stroke="#c4c8d0" stroke-width="4.5" stroke-linejoin="round"/><text x="160" y="30" fill="#f4f4f5" font-family="Inter, sans-serif" font-size="17" font-weight="800" text-anchor="middle">THE QUANTUM ERASER</text></svg></span>
+        <span class="video__title">Quantum Weirdness: the quantum eraser <span style="color:var(--muted);font-weight:500">(coming soon)</span></span>
+      </div>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>Superposition and the double slit, and what it means for a state to be pure or mixed: the two ideas this lab is built on.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=L4YajTag6Ko" target="_blank" rel="noopener" title="What 3 experiments really tell us about quantum superposition">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/L4YajTag6Ko/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">What 3 experiments really tell us about quantum superposition<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=TZ4FPPm-1TM" target="_blank" rel="noopener" title="Illustrating the difference between pure coherent and mixed states">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/TZ4FPPm-1TM/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Illustrating the difference between pure coherent and mixed states<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- The model -->
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">A record, an overlap, a sort</h2>
+    <p>One photon at a time goes through two slits, A and B. Its two waves reach the screen together, and the chance of a dot at \(x\) has an interference term, the fringes. Now let each photon leave a record of its slit in its partner's polarization: \(|\eta_A\rangle=|H\rangle\) if it went through A, and \(|\eta_B\rangle\), at an angle \(\theta_m\) from horizontal, if it went through B. The photon and its record are entangled:</p>
+    <div class="equation">$$|\Psi\rangle=\frac{1}{\sqrt2}\Big(|\psi_A\rangle|\eta_A\rangle+|\psi_B\rangle|\eta_B\rangle\Big)$$</div>
+    <p><b>The screen alone</b> doesn't see the record, so the record is traced out, and the interference term is multiplied by the overlap of the two records, \(\gamma=\langle\eta_A|\eta_B\rangle=\cos\theta_m\):</p>
+    <div class="equation">$$P(x)=\tfrac12|\psi_A|^2+\tfrac12|\psi_B|^2+\mathrm{Re}\big[\psi_A^*\psi_B\,\langle\eta_A|\eta_B\rangle\big],\qquad V=|\gamma|,\qquad D=\sqrt{1-|\gamma|^2},\qquad D^2+V^2=1$$</div>
+    <p>A perfect record (\(\theta_m=90^\circ\), \(H\) or \(V\)) has zero overlap: no fringes, with no push on the photon. <b>The eraser</b> asks the partner a question: does it pass a polarizer at angle \(\varphi\), or the one at \(\varphi+90^\circ\)? Each dot gets an answer, <span class="k-coral">coral</span> or <span class="k-blue">blue</span>, and sorted by it,</p>
+    <div class="equation">$$P(x,k)=\tfrac12\Big|\langle k|\eta_A\rangle\,\psi_A+\langle k|\eta_B\rangle\,\psi_B\Big|^2,\qquad P(x,\text{coral})+P(x,\text{blue})=P(x)$$</div>
+    <p>With an \(H/V\) record asked at \(\pm45^\circ\), \(P(x,\pm)=\tfrac14|\psi_A\pm\psi_B|^2\): fringes in one colour, anti-fringes in the other, adding back up to no fringes. Whatever is asked, whenever it is asked, the two colours add up to the same grey screen. That is why nothing travels, forward or back in time: only the sorting changes.</p>
+  </section>
+
+  <section class="panel mode-intro" aria-labelledby="lab-title">
+    <h2 id="lab-title">Leave a record. Then ask it something else.</h2>
+    <p>The stage fires photons at two slits. <b>The screen alone</b> shows every dot in grey, the only thing the screen ever records. <b>Sorted by the partner's answer</b> shows the same dots coloured by what the partner said at the eraser. Turn the record's quality \(\theta_m\) and the eraser's angle \(\varphi\), drag them on the polarization dial, and watch the point on the duality circle.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> with the perfect record (\(\theta_m=90^\circ\)) and the eraser at \(45^\circ\), let a few thousand photons land. The grey screen is a smooth hump; the coral dots make fringes and the blue dots anti-fringes. Now turn on <i>Delay</i>, and swing the eraser between \(0^\circ\) and \(45^\circ\) while the partners are still on their way. The grey screen never notices.</div>
+  </section>
+
+  <section class="panel stage" id="stage" aria-label="The quantum eraser, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <button class="btn-play btn-quiet" type="button" id="fire" aria-pressed="false">▶ Fire photons</button>
+        <button class="btn-quiet" type="button" id="burst">+1000 at once</button>
+        <button class="btn-quiet" type="button" id="clear">Clear the screen</button>
+      </div>
+      <div class="stage__grp">
+        <span class="stage__label" id="delay-label">Delay</span>
+        <div class="seg" role="group" aria-labelledby="delay-label" id="delay">
+          <button type="button" data-delay="0" aria-pressed="true">Off</button><button type="button" data-delay="1" aria-pressed="false">Partner arrives later</button>
+        </div>
+      </div>
+      <span class="badge" id="badge" role="status" aria-live="off"></span>
+    </div>
+
+    <div class="knobs">
+      <div class="knob">
+        <div class="knob__row"><label for="k-th">Record quality, <i>θ</i><sub>m</sub></label><output id="o-th" for="k-th"></output></div>
+        <input id="k-th" type="range" min="0" max="90" step="1">
+        <div class="presets" role="group" aria-label="Record presets">
+          <button class="op-btn" type="button" data-th="0">No record</button><button class="op-btn" type="button" data-th="60">60°</button><button class="op-btn" type="button" data-th="90">H or V</button>
+        </div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-phi">Eraser angle, <i>φ</i></label><output id="o-phi" for="k-phi"></output></div>
+        <input id="k-phi" type="range" min="-90" max="90" step="1">
+        <div class="presets" role="group" aria-label="Eraser presets">
+          <button class="op-btn" type="button" data-phi="0">H / V: which way</button><button class="op-btn" type="button" data-phi="45">45°: erase</button><button class="op-btn" type="button" data-phi="-45">−45°</button>
+        </div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-d">Slit separation, <i>d</i></label><output id="o-d" for="k-d"></output></div>
+        <input id="k-d" type="range" min="0.4" max="1.4" step="0.05">
+        <div class="knob__hint">centre to centre; each slit 0.2 mm wide</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-lam">Wavelength, <i>λ</i></label><output id="o-lam" for="k-lam"></output></div>
+        <input id="k-lam" type="range" min="400" max="800" step="0.1">
+        <div class="knob__hint">fringe period <i>λL</i>/<i>d</i>, screen 1 m away</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-rate">Rate</label><output id="o-rate" for="k-rate"></output></div>
+        <input id="k-rate" type="range" min="0" max="6" step="1">
+        <div class="knob__hint">photons per second, one at a time</div>
+      </div>
+    </div>
+
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The set-up <small>one photon at a time</small></span></div>
+        <div class="cv"><canvas id="cv-setup" role="img" aria-label="The set-up: a source sends one photon to two slits and a screen, and its partner to a polarizing beam splitter at the eraser angle, with a coral detector and a blue detector"></canvas></div>
+        <div class="view__note" id="setup-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The screen alone <small id="screen-small"></small></span></div>
+        <div class="cv"><canvas id="cv-screen" role="img" aria-label="The screen: every dot in grey, with their histogram and the predicted pattern"></canvas></div>
+        <div class="view__note" id="screen-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Sorted by the partner's answer</span></div>
+        <div class="cv"><canvas id="cv-sorted" role="img" aria-label="The same dots, coloured by the partner's answer, with a histogram for each colour"></canvas></div>
+        <div class="view__note" id="sorted-note"></div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The record and the eraser <small>drag the arrows</small></span></div>
+        <div class="cv cv--drag"><canvas id="cv-dial" role="img" aria-label="A polarization dial: the two records as violet arrows, eta A horizontal and eta B at the record angle, and the eraser's two axes, coral at phi and blue at phi plus 90 degrees" tabindex="0"></canvas></div>
+        <div class="view__note" id="dial-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Add the colours back</span></div>
+        <div class="cv"><canvas id="cv-add" role="img" aria-label="The predicted coral and blue patterns stacked on top of each other; together they make the grey screen pattern"></canvas></div>
+        <div class="view__note" id="add-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Which way, or fringes <small><i>D</i>² + <i>V</i>² ≤ 1</small></span></div>
+        <div class="cv"><canvas id="cv-circle" role="img" aria-label="The duality circle: fringe visibility against which-way knowledge, with the screen's point on the circle and the sorted sets' point"></canvas></div>
+        <div class="view__note" id="circle-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#c4c8d0"><span class="dot"></span><span style="color:#d9dbe0">a dot on the screen (all the screen sees)</span></li>
+      <li style="color:#f2677a"><span class="dot"></span><span style="color:#d9dbe0">partner passed <i>φ</i></span></li>
+      <li style="color:#4da3ff"><span class="dot"></span><span style="color:#d9dbe0">partner passed <i>φ</i> + 90°</span></li>
+      <li style="color:#a070ff"><span class="line"></span><span style="color:#d9dbe0">the record (its polarization)</span></li>
+      <li style="color:#ff3b24"><span class="dot"></span><span style="color:#d9dbe0">a photon in flight</span></li>
+    </ul>
+  </section>
+
+  <div class="stats stats--4" id="stats">
+    <div class="stat"><div class="stat__label">Overlap of the records</div><div class="stat__value" id="st-g"></div><div class="stat__sub">γ = ⟨η<sub>A</sub>|η<sub>B</sub>⟩ = cos <i>θ</i><sub>m</sub></div></div>
+    <div class="stat"><div class="stat__label">Fringes on the screen</div><div class="stat__value" id="st-v"></div><div class="stat__sub" id="st-v-sub"></div></div>
+    <div class="stat"><div class="stat__label"><span class="k-coral">Coral</span> dots</div><div class="stat__value" id="st-c1"></div><div class="stat__sub" id="st-c1-sub"></div></div>
+    <div class="stat"><div class="stat__label"><span class="k-blue">Blue</span> dots</div><div class="stat__value" id="st-c2"></div><div class="stat__sub" id="st-c2-sub"></div></div>
+  </div>
+
+  <div class="note" id="takeaway" role="status"></div>
+
+  <!-- Predict first -->
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · No record</span><button class="predict__load" type="button" data-load='{"th":0,"phi":45,"N":4000}'>Load: no record</button></div>
+        <p>Both slits leave the same record, \(\theta_m=0\). What does the grey screen show? And what does sorting the dots by the partner's answer do?</p>
+        <details><summary>Show answer</summary>
+          <p>Full fringes on the screen: the overlap is \(\gamma=1\), so the visibility is \(V=1\) and the dark fringes go fully dark. The partner's answer can't depend on the path, because both paths leave the same polarization, \(|H\rangle\). So the sort splits the dots at random, half and half at \(\varphi=45^\circ\), and both colours show the same fringes as the grey screen, each with half the dots.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · A perfect record</span><button class="predict__load" type="button" data-load='{"th":90,"phi":0,"N":4000}'>Load: H or V, asked H / V</button></div>
+        <p>Now the record is perfect: \(H\) for slit A and \(V\) for slit B. Where did the fringes go? The eraser is set to \(0^\circ\), so it asks "H or V?". What do the coral and the blue dots show?</p>
+        <details><summary>Show answer</summary>
+          <p>The screen shows one smooth hump, \(V=0\): the two records don't overlap, \(\gamma=\cos90^\circ=0\), so the interference term is gone. Nothing pushed the photon; it is entangled with a record that could tell the path. Asked H/V, the partner tells the path every time: coral dots all went through slit A and blue dots through slit B, and each colour is one slit's own hump, \(\tfrac12|\psi_A|^2\) or \(\tfrac12|\psi_B|^2\). In the far field the two humps sit on top of each other, so where a dot lands says nothing about its slit; only the partner knows.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · Erase</span><button class="predict__load" type="button" data-load='{"th":90,"phi":45,"N":4000}'>Load: H or V, asked at 45°</button></div>
+        <p>Keep the perfect record, but ask the partner at \(45^\circ\) instead. Does the grey screen change? What do the two colours show, and what fraction of the dots is coral?</p>
+        <details><summary>Show answer</summary>
+          <p>The grey screen is the same hump as before, dot for dot. Sorted, the coral dots make full fringes, \(\tfrac14|\psi_A+\psi_B|^2\), with a bright fringe in the middle, and the blue dots make anti-fringes, \(\tfrac14|\psi_A-\psi_B|^2\), dark in the middle, shifted by half a period. Half the dots are coral. At \(45^\circ\) both records pass with the same chance, so the answer says nothing about the path, and the two colours each regain \(V=1\). Add them and the fringes fill each other's gaps: no fringes, just the hump.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · Choose later</span><button class="predict__load" type="button" data-load='{"th":90,"phi":0,"N":0,"delay":1,"fire":1}'>Load: delay on, asked H / V</button></div>
+        <p>Turn on the delay: each partner reaches the eraser a while after its photon has hit the screen (Kim and colleagues' partners were decided about 8 ns later). While photons are landing, swing the eraser from \(0^\circ\) to \(45^\circ\) and back. Can someone watching only the screen tell when you switched?</p>
+        <details><summary>Show answer</summary>
+          <p>No. The grey screen keeps growing the same smooth hump whatever the eraser does, because the chance of a dot at \(x\) is \(P(x)\), with no \(\varphi\) in it. Only the colours depend on the question. Dots whose partners were asked H/V sort into two plain humps; dots whose partners were asked at \(45^\circ\) sort into fringes and anti-fringes. Each partner's answer is fixed when it is measured, and changing the eraser afterwards doesn't re-sort it. The "choice" never reaches back to the screen; it decides only how the dots can be sorted.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · A partial record</span><button class="predict__load" type="button" data-load='{"th":60,"phi":0,"N":4000}'>Load θ<sub>m</sub> = 60°</button></div>
+        <p>Set the record to \(\theta_m=60^\circ\), so the two records are neither the same nor perfectly different. How strong are the fringes on the screen, and how well could the record tell the path?</p>
+        <details><summary>Show answer</summary>
+          <p>\(V=|\cos60^\circ|=0.50\): the fringes keep half their contrast. The best any measurement of the record can do at telling the path is \(D=\sqrt{1-0.5^2}=0.87\), and \(D^2+V^2=0.75+0.25=1\): the point sits on the circle, because the record is pure. Asked H/V (\(\varphi=0\)), the partner tells less than that: \(K=0.75\), and the sorted sets show \(E=0.50\) on average (coral fringes of visibility 0.80 in 62.5% of the dots; blue dots, with only slit B's share, no fringes at all).</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 6 · Find the best eraser</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-load='{"th":60,"phi":45,"N":4000}'>Load θ<sub>m</sub> = 60°, φ = 45°</button></div>
+        <p>With the record at \(\theta_m=60^\circ\), the eraser at \(45^\circ\) no longer gives perfect fringes in both colours. Which angle \(\varphi\) does? Use the dial or the slider.</p>
+        <details><summary>Show answer</summary>
+          <p>The bisector, \(\varphi=30^\circ\), halfway between the two records (or \(-60^\circ\), the same two axes with the colours swapped). There the coral axis makes the same angle with \(|\eta_A\rangle\) and \(|\eta_B\rangle\), so \(\langle k|\eta_A\rangle=\langle k|\eta_B\rangle=\cos30^\circ\): the answer says nothing about the path, \(K=0\), and the coral dots (75% of them) show full fringes, \(V=1\). The blue axis, at \(120^\circ\), is also at equal angles from the two records, with opposite signs, so the blue dots show full anti-fringes. At \(45^\circ\) the coral set has \(V=0.95\) and the blue set \(0.65\). The amber point on the circle reaches the top, \(E=1\), only at the bisector.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 7 · The fringe spacing</span><button class="predict__load" type="button" data-load='{"th":90,"phi":45,"N":4000,"d":0.4}'>Load d = 0.4 mm</button></div>
+        <p>At the video's values, \(\lambda=702.2\) nm and \(d=0.7\) mm, the coral pattern's dark fringes are 1.0 mm apart on a screen 1 m away. Move the slits closer, to \(d=0.4\) mm. How far apart are the dark fringes now, and how bright are the first side fringes?</p>
+        <details><summary>Show answer</summary>
+          <p>1.76 mm apart: the spacing is \(\lambda L/d=702.2\ \text{nm}\times1\ \text{m}/0.4\ \text{mm}\). The hump, set by each slit's width, stays the same, so fewer fringes fit under it: the first side fringes are now only 14% as bright as the central one, down from 47% at 0.7 mm. The falling hump also pulls their peaks in a little, to 1.44 mm from the centre (0.93 mm at 0.7 mm); the dark fringes, where the two waves cancel exactly, stay at half-periods. Closer than 0.4 mm, these slits, about 0.2 mm wide, would start to overlap. Lengthen the wavelength instead and the fringes and the hump widen together.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel notebook" aria-labelledby="nb-title">
+    <div class="notebook__text">
+      <div class="label-caps">Python notebook</div>
+      <h2 id="nb-title">Run the same calculation in Python</h2>
+      <p>The companion Jupyter notebook builds the photon and its record as one state, traces the record out to get the screen, sorts the dots by any eraser angle, checks that the colours always add back up to the same screen, and draws the duality circle. It checks every number in this page's answers. It needs only NumPy and Matplotlib.</p>
+    </div>
+    <a class="btn btn--brand" href="quantum_eraser.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download notebook <span class="btn__meta" id="nb-size">.ipynb</span></a>
+  </section>
+
+  <!-- What is computed -->
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>The slits:</strong> two Gaussian slits of \(1/e\) amplitude half-width \(w=0.1\) mm, a distance \(d\) apart, seen in the far field on a screen \(L=1\) m away (an illustrative distance). Each slit's wave there is \(\psi_{A,B}(x)\propto e^{-x^2/2\sigma^2}e^{\pm i\pi d x/\lambda L}\), with \(\sigma=\lambda L/2\pi w\): the same envelope for both slits, with opposite tilts, so the fringes are \(\lambda L/d\) apart. At the video's values, \(\lambda=702.2\) nm (the down-converted photons of Kim et al. and Walborn et al.) and \(d=0.7\) mm (Kim et al.'s separation), that is 1.003 mm.</li>
+          <li><strong>The record:</strong> \(|\eta_A\rangle=|H\rangle\), \(|\eta_B\rangle=\cos\theta_m|H\rangle+\sin\theta_m|V\rangle\), so the overlap is \(\gamma=\cos\theta_m\); the screen's visibility is \(V=|\gamma|\) at every \(x\), and the distinguishability \(D=\sqrt{1-\gamma^2}\) is the trace distance between the two records, the most any measurement of the record can tell about the path (Englert 1996).</li>
+          <li><strong>The eraser:</strong> a polarizing beam splitter at \(\varphi\): coral is \(|k_1\rangle=\cos\varphi|H\rangle+\sin\varphi|V\rangle\), blue is \(|k_2\rangle=-\sin\varphi|H\rangle+\cos\varphi|V\rangle\). The sorted patterns are \(P(x,k)=\tfrac12|a_k\psi_A+b_k\psi_B|^2\) with \(a_k=\langle k|\eta_A\rangle\), \(b_k=\langle k|\eta_B\rangle\); set \(k\) has fringe visibility \(V_k=2|a_kb_k|/(a_k^2+b_k^2)\), fringes when \(a_kb_k>0\), anti-fringes when \(a_kb_k<0\).</li>
+          <li><strong>The amber point:</strong> what the answer tells about the path, \(K=\sum_k|P(k,A)-P(k,B)|\), and the average visibility of the sorted sets, \(E=\sum_k 2\sqrt{P(k,A)P(k,B)}\), with \(P(k,A)=\tfrac12a_k^2\), \(P(k,B)=\tfrac12b_k^2\). For any eraser angle \(K\le D\), \(E\ge V\) and \(K^2+E^2\le1\): erasing trades the path knowledge for sorted fringes, never both at once. This "quantitative erasure" is in Englert and Bergou (2000).</li>
+          <li><strong>The dots:</strong> each dot's place is drawn from \(P(x)\) by inverting its cumulative distribution on 4001 points from −6 to 6 mm, with a seeded generator, and its colour from the chance \(P(x,\text{coral})/P(x)\). The screen's draw never uses \(\varphi\): that is the no-signalling rule in code. Every dot keeps its two random numbers, so when you move a slider the same dots slide to where they would have landed, and re-sort. With the delay off, every partner is asked at the current \(\varphi\), so moving \(\varphi\) re-sorts every dot. With the delay on, each partner's answer is fixed when it reaches the eraser, about 1.5 s after its photon lands, at the angle set at that moment; the time stands for Kim et al.'s 8 ns.</li>
+          <li><strong>Check:</strong> this page's model file was run against the episode's Python, <code>eraser_model.py</code> (its own functions, unchanged): the slits' amplitudes agree to \(10^{-13}\) of the peak, the screen and both sorted patterns for 7 record angles and 9 eraser angles to \(10^{-13}\), the colours add up to the screen to \(4\times10^{-16}\), and 200 000 dots from the page's generator match \(P(x)\) and \(P(x,k)\) bin by bin.</li>
+        </ul>
+        <p class="prose-refs">M. O. Scully and K. Drühl, "Quantum eraser: a proposed photon correlation experiment concerning observation and 'delayed choice' in quantum mechanics", Phys. Rev. A 25, 2208 (1982). M. O. Scully, B.-G. Englert and H. Walther, Nature 351, 111 (1991). P. G. Kwiat, A. M. Steinberg and R. Y. Chiao, Phys. Rev. A 45, 7729 (1992). B.-G. Englert, "Fringe visibility and which-way information: an inequality", Phys. Rev. Lett. 77, 2154 (1996). Y.-H. Kim, R. Yu, S. P. Kulik, Y. Shih and M. O. Scully, "Delayed 'choice' quantum eraser", Phys. Rev. Lett. 84, 1 (2000). B.-G. Englert and J. A. Bergou, "Quantitative quantum erasure", Opt. Commun. 179, 337 (2000). S. P. Walborn, M. O. Terra Cunha, S. Pádua and C. H. Monken, "Double-slit quantum eraser", Phys. Rev. A 65, 033818 (2002). X.-S. Ma et al., "Quantum erasure with causally disconnected choice", PNAS 110, 1221 (2013).</p>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="model.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
