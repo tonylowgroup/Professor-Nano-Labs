@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en" data-track="quantum">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Watched Atom · Professor Nano Labs</title>
+<meta name="description" content="Drive a crowd of trapped ions from one level to another, check them with short laser pulses, and watch the change stall: the more often you check, the fewer ever change. Compare with the 1990 NIST measurement, watch steadily instead of in pulses, and see a decay slowed down or sped up by checking. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<style>
+/* This lab; the shared rules are in assets/css/site.css and lab.css */
+.watch__first { display: grid; gap: 12px; align-content: start; }
+.watch__first p, .watch__first h2 { margin-bottom: 0; }
+.video__thumb--soon { display: grid; place-items: center; background: #17191d; color: #d9dbe0; }
+.video__thumb--soon svg { width: 100%; height: 100%; }
+.video__thumb--soon::after { display: none; }
+.prose-refs { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; max-width: 860px; }
+.k-coral { color: #d9495f; font-weight: 700; }
+.k-blue { color: #2f6fd0; font-weight: 700; }
+.k-amber { color: #b5770f; font-weight: 700; }
+
+/* The stage: a dark panel, drawn like the video (its colour key: grey dots, coral and blue sorted dots, violet record) */
+.stage {
+  --st-bg: #17191d; --st-panel: #1d2025; --st-edge: #2e3238; --st-ink: #f4f4f5; --st-sub: #d9dbe0; --st-muted: #8b909a;
+  --dot: #c4c8d0; --d1: #f2677a; --d2: #4da3ff; --rec: #a070ff; --phot: #ff3b24; --amber: #ffb547;
+  background: var(--st-bg); border-color: var(--st-edge); color: var(--st-sub); padding: 14px 16px 14px; scroll-margin-top: 72px;
+}
+.stage__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.stage .btn-play { min-width: 150px; padding: 8px 14px; font-size: 14px; }
+.stage .btn-quiet { background: transparent; color: var(--st-sub); border-color: #444951; padding: 7px 12px; font-size: 13.5px; }
+.stage .btn-quiet:hover { border-color: #9fb8f0; color: #fff; }
+.stage .btn-quiet:disabled { opacity: .45; cursor: not-allowed; }
+.stage .seg { width: auto; margin-top: 0; border-color: #444951; }
+.stage .seg button { background: transparent; color: var(--st-sub); padding: 7px 11px; font-size: 13px; }
+.stage .seg button + button { border-left-color: #444951; }
+.stage .seg button[aria-pressed="true"] { background: #33383f; color: #fff; }
+.stage__grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stage__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-muted); margin-left: 4px; }
+.badge { display: inline-flex; align-items: baseline; gap: 8px; box-sizing: border-box; padding: 5px 12px; border-radius: 999px; background: #262a31; border: 1px solid #3a3f47; font-size: 13px; color: var(--st-sub); white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums; }
+.badge b { color: #fff; font-size: 14px; }
+.badge .c1 { color: var(--d1); font-weight: 700; }
+.badge .c2 { color: var(--d2); font-weight: 700; }
+.stage :focus-visible { outline: 2px solid #9fb8f0; outline-offset: 2px; }
+
+/* the knobs */
+.knobs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 16px; padding: 10px 12px 12px; background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; margin-bottom: 12px; }
+.knob { min-width: 0; }
+.knob__row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.knob label { font-size: 12.5px; font-weight: 600; color: var(--st-sub); }
+.knob label i { font-family: 'Times New Roman', serif; font-size: 15px; color: #fff; }
+.knob output { font-weight: 800; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knob input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: #9fb8f0; }
+.knob__hint { font-size: 11.5px; color: var(--st-muted); margin-top: 1px; line-height: 1.3; }
+.presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.op-btn { font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: transparent; color: var(--st-sub); border: 1px solid #444951; }
+.op-btn:hover, .op-btn:focus-visible { border-color: #9fb8f0; color: #fff; }
+.op-btn[aria-pressed="true"] { border-color: var(--amber); color: #fff; }
+
+/* the views */
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.views + .views { margin-top: 12px; }
+.view { background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; padding: 9px 10px 8px; min-width: 0; display: flex; flex-direction: column; }
+.view__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; min-height: 28px; }
+.view__title { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--st-sub); }
+.view__title small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--st-muted); margin-left: 4px; }
+.cv { position: relative; width: 100%; aspect-ratio: 4 / 3.2; }
+.cv canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.cv--drag canvas { cursor: grab; }
+.view__note { font-size: 12px; color: var(--st-muted); line-height: 1.45; margin-top: 6px; min-height: 4.3em; }
+.view__note b { color: var(--st-sub); }
+.view__note .c1 { color: var(--d1); font-weight: 700; }
+.view__note .c2 { color: var(--d2); font-weight: 700; }
+.view__note .rec { color: #c3a8ff; font-weight: 700; }
+.view__note .amb { color: var(--amber); font-weight: 700; }
+.legend-dark { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--st-sub); }
+.legend-dark li { display: flex; align-items: center; gap: 6px; }
+.legend-dark .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: currentColor; }
+.legend-dark .line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+
+/* below the stage */
+.stats--4 .stat__value { white-space: normal; }
+.stat__value small { font-size: 14px; font-weight: 700; color: var(--muted); }
+
+@media (max-width: 1080px) {
+  .knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .knobs { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 640px) {
+  .stage { padding: 12px 10px 12px; }
+  .badge { margin-left: 0; white-space: normal; }
+  .knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .views { grid-template-columns: minmax(0, 1fr); }
+}
+.stage { --start: #f2677a; --changed: #4da3ff; --check: #ffb547; }
+.badge .cs { color: var(--start); font-weight: 700; }
+.badge .cc { color: var(--changed); font-weight: 700; }
+.view__note .cs { color: var(--start); font-weight: 700; }
+.view__note .cc { color: var(--changed); font-weight: 700; }
+.knob--off { opacity: .42; }
+.knob--off input { pointer-events: none; }
+.knobs--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.knobs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cv--click canvas { cursor: pointer; }
+.stage + .stats { margin-top: 0; }
+@media (max-width: 1080px) { .knobs--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../index.html#how">How it works</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#quantum-foundations">Quantum foundations</a></div>
+    <div class="eyebrow eyebrow--light">Quantum foundations · Live lab</div>
+    <h1>A Watched Atom</h1>
+    <p>A radio wave drives a crowd of trapped ions from one level to another in a quarter of a second. Check them with short laser pulses along the way, and the change stalls: the more often you check, the fewer ions ever change. Run the 1990 NIST experiment with your own number of checks, watch steadily instead of in pulses, and then see a decay that checking can slow down or speed up. All of it is computed live in your browser.</p>
+    <div class="lab-hero__actions">
+      <a class="btn btn--ghost" href="watched_atom.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <!-- Watch first, watch later.
+       When the Quantum Weirdness episode "A Watched Atom Never Jumps: The Quantum Zeno Effect" is public, replace the "coming soon"
+       block with its link (a video--feature link with its thumbnail, as in the other labs), and do the same on the homepage card. -->
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>Quantum Weirdness: the quantum Zeno effect. This lab runs the experiment from its fourth chapter and the model from its lecture: a check that sends the state back to the start, the same thing done by steady watching, and a decay that can go either way.</p>
+      <div class="video video--feature">
+        <span class="video__thumb video__thumb--soon" aria-hidden="true"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#17191d"/><circle cx="110" cy="90" r="56" fill="#1b1e23" stroke="#5c6470" stroke-width="2"/><line x1="110" y1="34" x2="110" y2="146" stroke="#4a515c" stroke-width="1.4" stroke-dasharray="4 4"/><circle cx="110" cy="34" r="5" fill="#f2677a"/><circle cx="110" cy="146" r="5" fill="#4da3ff"/><line x1="110" y1="90" x2="120" y2="41" stroke="#f4f4f5" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="90" r="64" fill="none" stroke="#ffb547" stroke-width="2.5" opacity=".75"/><text x="200" y="84" font-family="Inter, sans-serif" font-size="17" font-weight="800" fill="#f2677a">stare, and it</text><text x="200" y="106" font-family="Inter, sans-serif" font-size="17" font-weight="800" fill="#f2677a">can't jump</text></svg></span>
+        <span class="video__title">Quantum Weirdness: the quantum Zeno effect <span style="color:var(--muted);font-weight:500">(coming soon)</span></span>
+      </div>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>What a measurement does to a state, and what it means for a state to be pure or mixed: the two ideas this lab is built on.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=1J3z6_-8CP0" target="_blank" rel="noopener" title="The 7 postulates of quantum mechanics that connects formalism to physical reality">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/1J3z6_-8CP0/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">The 7 postulates of quantum mechanics that connects formalism to physical reality<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=TZ4FPPm-1TM" target="_blank" rel="noopener" title="Illustrating the difference between pure coherent and mixed states">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/TZ4FPPm-1TM/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Illustrating the difference between pure coherent and mixed states<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- The model -->
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">Turn, check, start again</h2>
+    <p>Each ion has two levels: <span class="k-coral">1, the start</span>, and <span class="k-blue">2, changed</span>. Its state is an arrow on a circle, up for the start and down for changed. A radio wave tuned to the gap turns the arrow at a steady rate \(\Omega\); left alone, it turns all the way down in \(T=\pi/\Omega=256\) ms, a full flip. A check, a short laser pulse, finds the ion at the start with chance \(\cos^2(\theta/2)\), where \(\theta\) is how far the arrow has turned, and the arrow is then back on the axis: up if it was found at the start, down if changed.</p>
+    <p><b>Many checks.</b> Space \(n\) checks evenly through the flip, the last one at the end. Between checks the arrow turns by only \(\pi/n\), so each check almost always finds the start and the turning begins again. For the crowd, the arrow's height is multiplied by \(\cos(\pi/n)\) at every check:</p>
+    <div class="equation">$$P_\text{changed}=\tfrac12\Big[1-\cos^n\!\big(\tfrac{\pi}{n}\big)\Big]\;\approx\;\frac{\pi^2}{4n}\quad(n\gg1)$$</div>
+    <p><b>Steady watching.</b> A check doesn't need anyone to read it: the laser scrambles the phase between the two levels, at a rate \(\gamma\). In the Bloch equations the radio wave turns the arrow at \(\Omega\) and the scrambling erases its sideways part at \(\gamma\); when \(\gamma\gg\Omega\), the height runs down at</p>
+    <div class="equation">$$\frac{\Omega^2}{\gamma},\qquad\text{and checks every }\Delta t\text{ act like }\gamma=\frac{2}{\Delta t}.$$</div>
+    <p><b>A decay.</b> An excited atom that leaks into a wide range of final states decays at Fermi's golden rule rate. Checks every \(\tau\) blur the atom's frequency, by an amount that grows as \(1/\tau\), and Kofman and Kurizki's rule gives the new rate as the coupling spectrum \(G(\omega)\) seen through that blurred line, \(F_\tau\):</p>
+    <div class="equation">$$\Gamma(\tau)=2\pi\int G(\omega)\,F_\tau(\omega-\omega_a)\,d\omega,\qquad F_\tau(\omega)=\frac{\tau}{2\pi}\,\mathrm{sinc}^2\!\Big(\frac{\omega\tau}{2}\Big).$$</div>
+    <p>On a peak of the spectrum, the blur spreads the line onto weaker coupling, and the decay slows: the Zeno effect. Off the peak, the blur reaches the peak, and the decay speeds up: the anti-Zeno effect.</p>
+  </section>
+
+  <section class="panel mode-intro" aria-labelledby="lab-title">
+    <h2 id="lab-title">Choose how often to check. Then watch the change stall.</h2>
+    <p>The stage is the 1990 NIST experiment: about 5000 beryllium ions in a trap, a radio wave that would flip every one of them in 256 ms, and \(n\) laser checks spread through that time. Each ion is drawn in its own colour, from <span class="k-coral">coral</span> (start) to <span class="k-blue">blue</span> (changed); at a check, the ions found at the start glow. Switch to <i>Steady watching</i> to replace the pulses by a scrambling rate \(\gamma\).</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> run the flip with 1 check, then with 4, 16 and 64, and watch the coral crowd refuse to turn blue. Each run's result lands as an amber diamond on Itano's table, next to what NIST measured. Then click one ion in the trap and follow its arrow: almost every check sends it straight back to the top.</div>
+  </section>
+
+  <section class="panel stage" id="stage" aria-label="The watched ions, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <button class="btn-play btn-quiet" type="button" id="run" aria-pressed="false">▶ Run the flip</button>
+        <button class="btn-quiet" type="button" id="reset">Start again</button>
+      </div>
+      <div class="stage__grp">
+        <span class="stage__label" id="mode-label">Checks</span>
+        <div class="seg" role="group" aria-labelledby="mode-label" id="mode">
+          <button type="button" data-mode="pulsed" aria-pressed="true">n laser pulses</button><button type="button" data-mode="steady" aria-pressed="false">Steady watching</button>
+        </div>
+      </div>
+      <span class="badge" id="badge" role="status" aria-live="off"></span>
+    </div>
+    <div class="knobs knobs--4">
+      <div class="knob" id="knob-n">
+        <div class="knob__row"><label for="k-n">Number of checks, <i>n</i></label><output id="o-n" for="k-n"></output></div>
+        <input id="k-n" type="range" min="0" max="15" step="1">
+        <div class="presets" role="group" aria-label="Itano's numbers of checks">
+          <button class="op-btn" type="button" data-n="1">1</button><button class="op-btn" type="button" data-n="2">2</button><button class="op-btn" type="button" data-n="4">4</button><button class="op-btn" type="button" data-n="8">8</button><button class="op-btn" type="button" data-n="16">16</button><button class="op-btn" type="button" data-n="32">32</button><button class="op-btn" type="button" data-n="64">64</button>
+        </div>
+      </div>
+      <div class="knob knob--off" id="knob-g">
+        <div class="knob__row"><label for="k-g">Watching rate, <i>γ</i></label><output id="o-g" for="k-g"></output></div>
+        <input id="k-g" type="range" min="0" max="3.5" step="0.05">
+        <div class="presets" role="group" aria-label="Watching-rate presets">
+          <button class="op-btn" type="button" data-g="10">10 / s</button><button class="op-btn" type="button" data-g="62.5">like 8 pulses</button><button class="op-btn" type="button" data-g="500">like 64 pulses</button>
+        </div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-crowd">Ions in the trap</label><output id="o-crowd" for="k-crowd"></output></div>
+        <input id="k-crowd" type="range" min="0" max="3" step="1">
+        <div class="knob__hint">NIST held about 5000</div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-speed">Playback</label><output id="o-speed" for="k-speed"></output></div>
+        <input id="k-speed" type="range" min="0" max="3" step="1">
+        <div class="knob__hint">real seconds for the 256 ms flip</div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The trap <small>click an ion to follow it</small></span></div>
+        <div class="cv cv--click"><canvas id="cv-trap" role="img" aria-label="The trap seen from above: a disc of ions, each coloured from coral (start) to blue (changed); at each check the ions found at the start glow. Click an ion, or use the left and right arrow keys, to follow another ion" tabindex="0"></canvas></div>
+        <div class="view__note" id="trap-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The arrow <small>one ion, and the crowd</small></span></div>
+        <div class="cv"><canvas id="cv-dial" role="img" aria-label="The state as an arrow on a circle, up for the start and down for changed: the followed ion's arrow, and the crowd's average arrow, which shrinks at each check"></canvas></div>
+        <div class="view__note" id="dial-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Changed, over the flip</span></div>
+        <div class="cv"><canvas id="cv-time" role="img" aria-label="The fraction changed against time: unwatched it rises to 100 percent; checked, it climbs a little between checks and the measured fraction stays low"></canvas></div>
+        <div class="view__note" id="time-note"></div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">Each ion's record <small>what every check found</small></span></div>
+        <div class="cv"><canvas id="cv-rec" role="img" aria-label="Sixteen ions, one row each, coloured by what each check found: coral for start, blue for changed"></canvas></div>
+        <div class="view__note" id="rec-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Itano's table <small>NIST, 1990</small></span></div>
+        <div class="cv cv--click"><canvas id="cv-table" role="img" aria-label="Fraction changed at the end against the number of checks: the formula, NIST's measured points with error bars, their full calculation, and your runs. Click, or use the left and right arrow keys, to choose n" tabindex="0"></canvas></div>
+        <div class="view__note" id="table-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Watching steadily <small>rate Ω²/γ</small></span></div>
+        <div class="cv cv--click"><canvas id="cv-steady" role="img" aria-label="Fraction changed at the end against the watching rate gamma: the Bloch equations, the omega squared over gamma law, and the pulsed results placed at gamma equals 2n over T. Click, or use the left and right arrow keys, to choose gamma" tabindex="0"></canvas></div>
+        <div class="view__note" id="steady-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#f2677a"><span class="dot"></span><span style="color:#d9dbe0">level 1, the start (glows when checked)</span></li>
+      <li style="color:#4da3ff"><span class="dot"></span><span style="color:#d9dbe0">level 2, changed (stays dark)</span></li>
+      <li style="color:#ffb547"><span class="line"></span><span style="color:#d9dbe0">a check</span></li>
+      <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">the model</span></li>
+      <li style="color:#8b909a"><span class="line"></span><span style="color:#d9dbe0">unwatched</span></li>
+    </ul>
+  </section>
+  <div class="stats stats--4" id="stats">
+    <div class="stat"><div class="stat__label">Checks per ion</div><div class="stat__value" id="st-n"></div><div class="stat__sub" id="st-n-sub"></div></div>
+    <div class="stat"><div class="stat__label"><span class="k-blue">Changed</span> at the end</div><div class="stat__value" id="st-ch"></div><div class="stat__sub" id="st-ch-sub"></div></div>
+    <div class="stat"><div class="stat__label"><span class="k-coral">Never left</span> the start</div><div class="stat__value" id="st-nl"></div><div class="stat__sub" id="st-nl-sub"></div></div>
+    <div class="stat"><div class="stat__label">Unwatched</div><div class="stat__value" id="st-un"></div><div class="stat__sub">no checks until the end: every ion flips</div></div>
+  </div>
+  <div class="note" id="takeaway" role="status"></div>
+
+  <!-- The decay -->
+  <section class="panel mode-intro" aria-labelledby="decay-title">
+    <h2 id="decay-title">A decay: slowed down, or sped up</h2>
+    <p>In the flip above, checks can only slow the change. A real decay is different: the atom leaks into a whole spectrum of final states. Here the spectrum is <b>made up</b>, as in the video's lecture: a single bump of width 1, so time is counted in the bump's own time, its memory. Its two knobs are how often you check, \(1/\tau\), and where the atom's frequency \(\omega_a\) sits on the bump. The unwatched rate is Fermi's golden rule, \(2\pi G(\omega_a)\).</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> put the atom on the peak and check once per bump time: the decay slows to about a third. Now move the atom off the peak, to \(\omega_a=5\): the same checks nearly double its decay. Speed the checks up further and see where even that one turns around.</div>
+  </section>
+
+  <section class="panel stage" id="decay" aria-label="A decay with checks, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <button class="btn-play btn-quiet" type="button" id="d-run" aria-pressed="false">▶ Run the decay</button>
+        <button class="btn-quiet" type="button" id="d-reset">Start again</button>
+      </div>
+      <span class="badge" id="d-badge" role="status" aria-live="off"></span>
+    </div>
+    <div class="knobs knobs--3">
+      <div class="knob">
+        <div class="knob__row"><label for="k-rate">Checks per bump time, <i>1/τ</i></label><output id="o-rate" for="k-rate"></output></div>
+        <input id="k-rate" type="range" min="-1.5" max="2" step="0.05">
+        <div class="presets" role="group" aria-label="Check-rate presets">
+          <button class="op-btn" type="button" data-r="0.1">0.1</button><button class="op-btn" type="button" data-r="1">1</button><button class="op-btn" type="button" data-r="3">3</button><button class="op-btn" type="button" data-r="30">30</button>
+        </div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-wa">The atom's place, <i>ω</i><sub>a</sub></label><output id="o-wa" for="k-wa"></output></div>
+        <input id="k-wa" type="range" min="0" max="8" step="0.1">
+        <div class="presets" role="group" aria-label="Atom presets">
+          <button class="op-btn" type="button" data-wa="0">on the peak</button><button class="op-btn" type="button" data-wa="5">off the peak, 5</button>
+        </div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k-dspeed">Playback</label><output id="o-dspeed" for="k-dspeed"></output></div>
+        <input id="k-dspeed" type="range" min="0" max="3" step="1">
+        <div class="knob__hint">real seconds for three unwatched lifetimes</div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The spectrum <small>seen through the blurred line</small></span></div>
+        <div class="cv"><canvas id="cv-spec" role="img" aria-label="The made-up coupling spectrum, one bump, with the atom's line blurred by the checks to a width that grows as one over tau; the overlap sets the decay rate"></canvas></div>
+        <div class="view__note" id="spec-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Decay rate <small>against how often you check</small></span></div>
+        <div class="cv cv--click"><canvas id="cv-rate" role="img" aria-label="The decay rate with checks divided by the unwatched rate, against checks per bump time: on the peak it falls, off the peak it first rises and then falls. Click, or use the left and right arrow keys, to choose the check rate" tabindex="0"></canvas></div>
+        <div class="view__note" id="rate-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Atoms left</span></div>
+        <div class="cv"><canvas id="cv-left" role="img" aria-label="Two crowds of excited atoms, unwatched and checked, fading as they decay, and their survival curves over time"></canvas></div>
+        <div class="view__note" id="left-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#b392f0"><span class="line"></span><span style="color:#d9dbe0">the coupling spectrum G(ω), made up</span></li>
+      <li style="color:#ffb547"><span class="line"></span><span style="color:#d9dbe0">the atom's line, blurred by the checks</span></li>
+      <li style="color:#f2677a"><span class="dot"></span><span style="color:#d9dbe0">an atom still excited</span></li>
+      <li style="color:#8b909a"><span class="line"></span><span style="color:#d9dbe0">unwatched</span></li>
+    </ul>
+  </section>
+  <div class="note" id="d-takeaway" role="status"></div>
+
+  <!-- Predict first -->
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · One check</span><button class="predict__load" type="button" data-load='{"n":1,"run":1}'>Load: 1 check</button></div>
+        <p>With only one check, at the very end of the 256 ms flip, what fraction of the ions is found changed? What did NIST measure?</p>
+        <details><summary>Show answer</summary>
+          <p>All of them: \(\tfrac12[1-\cos\pi]=1\). With no checks along the way, the radio wave turns every arrow all the way down, and the one check at the end finds every ion changed. NIST measured 99.5%.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · Two checks</span><button class="predict__load" type="button" data-load='{"n":2,"run":1}'>Load: 2 checks</button></div>
+        <p>Add one check halfway through, at 128 ms. Where is the arrow then, and what fraction is changed at the end?</p>
+        <details><summary>Show answer</summary>
+          <p>Halfway, the arrow points sideways, so the check sends half the ions up and half down. In the second half every arrow turns by another quarter-circle, to sideways again, pointing one way or the other: the final check finds each ion changed with chance \(\tfrac12\). So 50%, \(\tfrac12[1-\cos^2(\pi/2)]\), and NIST measured 50.0%.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · Sixty-four checks</span><button class="predict__load" type="button" data-load='{"n":64,"run":1}'>Load: 64 checks</button></div>
+        <p>Now 64 checks, one every 4 ms. What does the formula give, and where does NIST's measured point sit?</p>
+        <details><summary>Show answer</summary>
+          <p>The formula gives 3.7%, close to \(\pi^2/4n=3.9\%\). NIST measured −0.6%, zero within their error of about 2 percentage points. The measured points at the right dip below the formula (at 32 checks, 1.3% against 7.2%), and the team's full calculation, which allows mainly for how long each 2.4 ms pulse lasts, predicted that dip (0.6% at 64 checks).</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · Never left</span><button class="predict__load" type="button" data-load='{"n":4,"run":1}'>Load: 4 checks</button></div>
+        <p>With 4 checks, 37.5% of the ions end up changed. What fraction was found at the start at every one of the 4 checks? Watch the record rows.</p>
+        <details><summary>Show answer</summary>
+          <p>53%: \(\cos^{8}(\pi/8)=0.53\). Each check finds an ion that was at the start still there with chance \(\cos^2(\pi/8)=0.85\), and that has to happen 4 times in a row. The rest changed at some check, and some of those were found back at the start later: an ion found changed is checked again, and the radio wave turns it back up just as readily. With 64 checks, 96% never leave.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · Steady watching</span><button class="predict__load" type="button" data-load='{"mode":"steady","g":500,"run":1}'>Load: γ = 500 / s</button></div>
+        <p>Switch to steady watching at \(\gamma=500\) per second. Checks every \(\Delta t\) act like \(\gamma=2/\Delta t\): how many pulses in 256 ms is that like, and what fraction changes? What happens if you double \(\gamma\)?</p>
+        <details><summary>Show answer</summary>
+          <p>\(\Delta t=2/\gamma=4\) ms, so it is like 64 pulses, and the fraction changed is 3.7%, the same as 64 pulses (3.68% against 3.71%). Doubling \(\gamma\) to 1000 per second roughly halves it, to 1.9%: the height runs down at \(\Omega^2/\gamma\), so the harder you watch, the slower it changes.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 6 · Under one percent</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-load='{"n":256,"run":1}'>Load: 256 checks</button></div>
+        <p>How many evenly spaced checks does it take so that fewer than 1% of the ions have changed by the end of the flip? Use \(P\approx\pi^2/4n\) for a first guess, then check it.</p>
+        <details><summary>Show answer</summary>
+          <p>\(\pi^2/4n<0.01\) gives \(n>246.7\), so 247; the exact formula crosses 1% at \(n=245\) (1.00% at 244, 0.997% at 245). At 256 checks, one every millisecond, 0.95% change. The approximation is good because each check turns the arrow by only \(\pi/n\).</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 7 · On the peak</span><button class="predict__load" type="button" data-load='{"r":1,"wa":0,"drun":1}'>Load: on the peak, 1/τ = 1</button></div>
+        <p>In the decay stage, put the atom on the peak of the bump and check once per bump time. Faster or slower than unwatched, and by how much?</p>
+        <details><summary>Show answer</summary>
+          <p>Slower: the rate is \(e^{-1}=0.37\) of the golden rule, about a third. The blurred line, several bump widths wide (its first zeros at \(\pm2\pi\)), spreads the atom onto the weaker sides of the bump. Check 30 times per bump time and it falls to 1.6%: the Zeno effect, in a decay.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 8 · Off the peak</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-load='{"r":1,"wa":5,"drun":1}'>Load: ω<sub>a</sub> = 5, 1/τ = 1</button></div>
+        <p>Move the atom off the peak, to \(\omega_a=5\), with the same checks. Now what? How fast must you check before this decay, too, ends up slower than unwatched?</p>
+        <details><summary>Show answer</summary>
+          <p>Faster: 1.96 times the golden rule. The blurred line now reaches the peak, where the coupling is 26 times stronger: the anti-Zeno effect. The speed-up is largest, 3.5 times, at about 2 checks per bump time. Past about 12.5 checks per bump time the line is so wide that it is spread thin over everything, and the decay ends up slower than unwatched (1.23 times at 10, 0.43 times at 30).</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel notebook" aria-labelledby="nb-title">
+    <div class="notebook__text">
+      <div class="label-caps">Python notebook</div>
+      <h2 id="nb-title">Run the same calculation in Python</h2>
+      <p>The companion Jupyter notebook checks a crowd of ions with random outcomes, compares the result with \(\tfrac12[1-\cos^n(\pi/n)]\) and with NIST's 1990 table, solves the Bloch equations for steady watching, and works out a decay with checks from Kofman and Kurizki's rule, both by direct integration and in closed form. It checks every number in this page's answers.</p>
+    </div>
+    <a class="btn btn--brand" href="watched_atom.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+  </section>
+
+  <!-- What is computed -->
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>The flip:</strong> two levels driven on resonance at \(\Omega=\pi/T\), \(T=256\) ms, as in Itano et al. Between checks an ion's arrow turns rigidly: an ion last found at the start has turned by \(\theta=\Omega(t-t_\text{check})\), and its chance of being found changed is \(\sin^2(\theta/2)\). That chance sets each ion's colour.</li>
+          <li><strong>The checks:</strong> ideal and instant. Each check draws every ion's outcome at random, with a seeded generator, from \(\cos^2(\theta/2)\), and puts its arrow back on the axis. In the experiment each check was a 2.4 ms laser pulse during which the radio wave could not turn the ion; the measured points at large \(n\) dip below the ideal formula mainly because of that, as the team's full calculation predicted.</li>
+          <li><strong>The crowd's arrow:</strong> the average of all the ions' arrows, the Bloch vector of the crowd. A check keeps its height and removes its sideways part, so the height after \(n\) checks is \(\cos^n(\pi/n)\) and the fraction changed is \(\tfrac12(1-\text{height})\).</li>
+          <li><strong>Steady watching:</strong> each ion is checked at random times, at rate \(\gamma\) (an exponential wait between checks), and again at the end. On average this is the same as the Bloch equations with dephasing, \(\dot u=-\gamma u,\ \dot v=-\gamma v-\Omega w,\ \dot w=\Omega v\), with \(w=P_1-P_2\); the white curve integrates them (fourth-order Runge–Kutta). For \(\gamma\gg\Omega\), \(w\) runs down as \(e^{-\Omega^2t/\gamma}\), the dashed amber law. Each pulsed result is also drawn at \(\gamma=2n/T\).</li>
+          <li><strong>Itano's table:</strong> Phys. Rev. A 41, 2295 (1990), Table I, the transition from level 1 to level 2: measured values (blue bars, with their uncertainty of about 0.02), the team's full calculation (hollow squares) and the ideal formula (white dots), for \(n=1\) to 64.</li>
+          <li><strong>The decay:</strong> a made-up Lorentzian spectrum \(G(\omega)=\frac{0.05}{\pi}\frac{1}{1+\omega^2}\), width 1, as in the video's lecture, so the golden-rule rate is \(\Gamma_0=0.1/(1+\omega_a^2)\). For this bump Kofman and Kurizki's integral has a closed form, \(\Gamma(\tau)=\frac{0.1}{\tau}\,\mathrm{Re}\big[\frac{\tau}{z}-\frac{1-e^{-z\tau}}{z^2}\big]\) with \(z=1+i\omega_a\), which the notebook checks against the integral. The atoms left after time \(t\) are \(S(\tau)^k\,S(t-k\tau)\) for \(k\) checks so far, with \(S(s)=e^{-s\,\Gamma(s)}\), the weak-coupling survival between checks. Each drawn atom has a fixed random threshold, the same in both crowds, and fades when the survival falls below it.</li>
+          <li><strong>Check:</strong> this page's code (model.js, and the decay rate in lab.js) was run against the notebook's Python: the formula and the never-left fractions agree exactly, the Bloch-equation results to \(10^{-12}\), the crowd's curve between checks exactly, and the decay rate's closed form to \(10^{-15}\). The closed form agrees with the direct integral, the one in the video's lecture, to \(10^{-8}\): 0.368 on the peak and 1.96 off it, at one check per bump time.</li>
+        </ul>
+        <p class="prose-refs">R. J. Cook, "What are quantum jumps?", Phys. Scr. T21, 49 (1988). W. M. Itano, D. J. Heinzen, J. J. Bollinger and D. J. Wineland, "Quantum Zeno effect", Phys. Rev. A 41, 2295 (1990). L. E. Ballentine, Phys. Rev. A 43, 5165 (1991). E. Block and P. R. Berman, Phys. Rev. A 44, 1466 (1991). A. G. Kofman and G. Kurizki, "Acceleration of quantum decay processes by frequent observations", Nature 405, 546 (2000). M. C. Fischer, B. Gutiérrez-Medina and M. G. Raizen, "Observation of the quantum Zeno and anti-Zeno effects in an unstable system", Phys. Rev. Lett. 87, 040402 (2001). B. Misra and E. C. G. Sudarshan, "The Zeno's paradox in quantum theory", J. Math. Phys. 18, 756 (1977).</p>
+      </div>
+    </details>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="model.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
