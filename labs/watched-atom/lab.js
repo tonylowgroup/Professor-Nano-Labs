@@ -226,7 +226,7 @@
     if (S.t === 0 && !S.done) text(ctx, group(N) + ' ions, all at the start', cv.w / 2, y0, 12, C.sub, 700, 'center');
     else {
       ctx.font = font(12, 700); ctx.textBaseline = 'middle';
-      var parts = [[group(c.start + c.none), C.start], [' start · ', C.sub], [group(c.changed), C.changed], [' changed', C.sub]];
+      var parts = [[group(c.start), C.start], [' start · ', C.sub], [group(c.changed), C.changed], [' changed', C.sub]];
       if (c.none) parts.push([' · ' + group(c.none) + ' not yet checked', C.tick]);
       var w = 0; parts.forEach(function (q) { w += ctx.measureText(q[0]).width; });
       var x = cv.w / 2 - w / 2; parts.forEach(function (q) { ctx.fillStyle = q[1]; ctx.textAlign = 'left'; ctx.fillText(q[0], x, y0); x += ctx.measureText(q[0]).width; });
@@ -455,7 +455,7 @@
     disc(ctx, X(wa), B.Y(0.86 / (1 + wa * wa)), 4, C.start);
     htext(ctx, 'G(ω), made up', X(0) + 12, B.Y(0.86) + 2, 11, C.violet, 700, 'left');
     htext(ctx, 'atom, ω' + 'ₐ' + ' = ' + fmt(wa, wa % 1 ? 1 : 0), X(wa) + (wa > 6 ? -8 : 8), B.Y(0.25), 11, C.start, 700, wa > 6 ? 'right' : 'left');
-    htext(ctx, 'blur ≈ 1/τ = ' + fmtR(1 / tau), B.x1 - 4, B.y0 + 8, 11, C.check, 700, 'right');
+    htext(ctx, 'line zeros at ±2π/τ = ±' + fmtR(TAU / tau), B.x1 - 4, B.y0 + 8, 11, C.check, 700, 'right');
   }
   function fmtR(r) { return r >= 10 ? fmt(r, 0) : r >= 1 ? fmt(r, r % 1 ? 1 : 0) : r >= 0.1 ? fmt(r, 2).replace(/0$/, '') : fmt(r, 3).replace(/0$/, ''); }
   var LR0 = -1.5, LR1 = 2, LY0 = -2.3, LY1 = Math.log10(6);
@@ -526,19 +526,19 @@
     document.querySelectorAll('[data-g]').forEach(function (b) { b.setAttribute('aria-pressed', String(!pulsed && Math.abs(Math.log10(+b.dataset.g) - S.lg) < 0.026)); });
     var tms = fmt(S.t * 1000, 0) + ' ms';
     setHTML('badge', (S.t === 0 && !S.done ? '<b>ready</b> · ' : '<b>' + tms + '</b> of 256 · ') +
-      (pulsed ? 'check ' + S.k + ' of ' + n : 'γ = ' + gWord(g) + ' / s') + ' · <span class="cs">' + group(c.start + c.none) + '</span> · <span class="cc">' + group(c.changed) + '</span>');
+      (pulsed ? 'check ' + S.k + ' of ' + n : 'γ = ' + gWord(g) + ' / s') + ' · <span class="cs">' + group(S.t === 0 && !S.done ? I.N : c.start) + '</span> · <span class="cc">' + group(c.changed) + '</span>' + (c.none && S.t > 0 ? ' · ' + group(c.none) + ' unchecked' : ''));
     var follower = vec(S.follow, S.t), pf = 0.5 * (1 - follower[1]), lastF = I.last[S.follow];
     var mf = pulsed ? WA.formula(n) : WA.blochEnd(g);
     setHTML('trap-note', pulsed
       ? 'At each check the laser makes the ions at the <span class="cs">start</span> glow; <span class="cc">changed</span> ions stay dark. Between checks each ion drifts a little toward blue, then a check snaps it back to one colour.'
       : 'Steady watching: the laser is always on, and each ion is checked at random times, about ' + num(g * T) + ' times in the flip. Each check snaps it back to <span class="cs">coral</span> or <span class="cc">blue</span>.');
-    setHTML('dial-note', '<b>The crowd\'s arrow</b> is the average of all ' + group(I.N) + ' arrows. ' + (pulsed ? 'Between checks it turns; each check keeps its height and removes its sideways part, so its height shrinks by cos(π/n) = ' + fmt(Math.cos(PI / n), 3) + ' per check.' : 'The steady scrambling keeps its sideways part small, so it creeps down slowly.') +
+    setHTML('dial-note', '<b>The crowd\'s arrow</b> is the average of all ' + group(I.N) + ' arrows. ' + (pulsed ? (n === 1 ? 'With one check, at the end, it turns all the way down first.' : n === 2 ? 'Halfway, it points sideways; the check removes that sideways part, so the crowd\'s arrow shrinks to nothing.' : 'Between checks it turns; each check keeps its height and removes its sideways part, so its height is multiplied by cos(π/n) = ' + fmt(Math.cos(PI / n), 3) + ' at every check.') : g < 2 * OM ? 'The scrambling is gentle here, so it still swings round, shrinking as it goes.' : 'The steady scrambling keeps its sideways part small, so it creeps down slowly.') +
       ' <b>The followed ion</b> ' + (lastF < 0 ? 'has not been checked yet: ' + pct(pf) + ' chance to be found changed now.' : 'was last found at ' + (lastF ? '<span class="cc">changed</span>' : '<span class="cs">the start</span>') + '.'));
     setHTML('time-note', '<span class="cc">Blue</span>: the crowd so far' + (pulsed ? ', with a dot for what each check found' : '') + '. White: the model, ' + (pulsed ? '½[1 − cos<sup>k</sup>(π/n) cos Ω(t − t<sub>k</sub>)]' : 'the Bloch equations') + '. Grey: unwatched, sin²(Ωt/2), which reaches 100% at 256 ms.');
     var nr = rowList(); var jumps = 0; nr.forEach(function (i) { var rc = recs[i] || []; for (var k = 1; k < rc.length; k += 2) if (rc[k]) { jumps++; break; } });
     setHTML('rec-note', 'Sixteen of the ions, one row each: <span class="cs">coral</span> from a check that found the start, <span class="cc">blue</span> from one that found it changed. ' + (S.t > 0 ? jumps + ' of these 16 have been found changed at least once.' : 'Run the flip to fill them in.'));
-    setHTML('table-note', 'NIST\'s measured values sit on the formula, and dip a little below it at the right, where the team\'s full calculation (hollow squares), allowing for the 2.4 ms each pulse lasts, predicted the dip. ' + (pulsed ? 'Formula at n = ' + n + ': <b>' + pct(WA.formula(n)) + '</b>.' : '') + ' Click to choose n.');
-    setHTML('steady-note', 'Watching at a steady rate γ does what many pulses do: each pulsed result (rings, from 4 pulses up) sits on the curve at γ = 2n/T. ' + (pulsed ? '' : 'At γ = ' + gWord(g) + ' / s: <b>' + pct(WA.blochEnd(g)) + '</b>, like ' + num(g * T / 2) + ' pulses.') + ' Click to choose γ.');
+    setHTML('table-note', 'NIST\'s measured values (blue bars) follow the formula (white dots), and dip below it at the right: at 32 checks, 1.3% against 7.2%. The team\'s full calculation (hollow squares), which allows mainly for the 2.4 ms each pulse lasts, predicted the dip. ' + (pulsed ? 'Formula at n = ' + n + ': <b>' + pct(WA.formula(n)) + '</b>.' : '') + ' Click to choose n.');
+    setHTML('steady-note', 'Watching at a steady rate γ does what many pulses do: each pulsed result (rings, from 4 pulses up) sits close to the curve at γ = 2n/T. ' + (pulsed ? '' : 'At γ = ' + gWord(g) + ' / s: <b>' + pct(WA.blochEnd(g)) + '</b>, like ' + num(g * T / 2) + ' pulses.') + ' Click to choose γ.');
     // tiles
     setHTML('st-n', pulsed ? String(n) : '≈ ' + num(g * T));
     setHTML('st-n-sub', pulsed ? 'one every ' + fmt(T / n * 1000, n > 32 ? 1 : 0) + ' ms, the last at the end' : 'at random times, plus one at the end; like ' + num(g * T / 2) + ' pulses');
@@ -549,10 +549,11 @@
     setHTML('st-un', '100%');
     var t;
     if (pulsed && n === 1) t = '<b>Unwatched until the end.</b> With one check, at 256 ms, the radio wave has turned every arrow all the way down: every ion is found changed (NIST: 99.5%). Add checks along the way and see what they do.';
-    else if (pulsed && n <= 3) t = '<b>A few checks, a big effect.</b> Each check catches the arrows partway round and puts them back on the axis, most of them at the start. With ' + n + ' checks, ' + pct(mf) + ' change instead of 100%.';
-    else if (pulsed) t = '<b>Checked ' + n + ' times, the change stalls.</b> Between checks the arrow turns by only π/' + n + ', and a change starts slowly, as the square of the time, so each check almost always finds the start, and the turning begins again: ' + pct(mf) + ' change, about π²/4n = ' + pct(PI * PI / (4 * n)) + '. Nobody has to read the checks: the light the ions scatter is the record.';
-    else if (g < 2 * OM) t = '<b>Watching gently.</b> At γ = ' + gWord(g) + ' / s the scrambling is no faster than the turning (Ω = ' + fmt(OM, 1) + ' / s), so most ions still change: ' + pct(mf) + '.';
-    else t = '<b>Watched steadily, the change crawls.</b> The scrambling, at γ = ' + gWord(g) + ' / s, erases the sideways part of the arrow before it can grow, and the height runs down at Ω²/γ = ' + fmt(OM * OM / g, 2) + ' / s instead of flipping: ' + pct(mf) + ' change. Double γ and it changes about half as much.';
+    else if (pulsed && n <= 3) t = n === 2 ? '<b>One check halfway.</b> At 128 ms every arrow points sideways, so the check finds half the ions at the start and half changed, and puts each back on the axis. In the second half each arrow turns sideways again, so the final check finds half of them changed: 50% instead of 100%.'
+      : '<b>A few checks, a big effect.</b> Each check catches the arrows partway round and puts them back on the axis, most of them at the start. With ' + n + ' checks, ' + pct(mf) + ' change instead of 100%.';
+    else if (pulsed) t = '<b>Checked ' + n + ' times, the change stalls.</b> Between checks the arrow turns by only π/' + n + ', and a change starts slowly, as the square of the time, so each check almost always finds the start, and the turning begins again: ' + pct(mf) + ' change' + (n >= 16 ? ', close to π²/4n = ' + pct(PI * PI / (4 * n)) : '') + '. Nobody has to read the checks: the light the ions scatter is the record.';
+    else if (g < 2 * OM) t = '<b>Watching gently.</b> At γ = ' + gWord(g) + ' / s the scrambling is slower than twice the turning rate (2Ω = ' + fmt(2 * OM, 1) + ' / s), so the arrow still swings round, shrinking as it goes: ' + pct(mf) + ' change.';
+    else t = '<b>Watched steadily, the change crawls.</b> The scrambling, at γ = ' + gWord(g) + ' / s, erases the sideways part of the arrow before it can grow, and the height runs down at Ω²/γ = ' + fmt(OM * OM / g, 2) + ' / s instead of flipping: ' + pct(mf) + ' change.' + (g > 100 ? ' Double γ and it changes about half as much.' : ' Double γ and that rate halves.');
     setHTML('takeaway', t);
   }
   var ITANO_BY = {}; WA.ITANO.forEach(function (r) { ITANO_BY[r[0]] = r; });
@@ -564,12 +565,12 @@
     document.querySelectorAll('[data-wa]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.wa === S.wa)); });
     var su = survUnwatched(S.dt), sw = survWatched(S.dt, tau);
     setHTML('d-badge', '<b>' + fmt(S.dt * golden(S.wa), 2) + '</b> of 3 lifetimes · left: ' + pct(su, 0) + ' unwatched, <span style="color:#ffb547;font-weight:700">' + pct(sw, 0) + ' checked</span>');
-    setHTML('spec-note', 'Unwatched, the atom reads the spectrum only at its own frequency (<span class="cs">coral</span>): the golden rule. Checks every τ blur its line (<span style="color:#ffb547;font-weight:700">amber</span>) to about 1/τ, and the decay rate is the shaded overlap.');
+    setHTML('spec-note', 'Unwatched, the atom reads the spectrum only at its own frequency (<span class="cs">coral</span>): the golden rule. Checks every τ blur its line (<span style="color:#ffb547;font-weight:700">amber</span>): its width grows as 1/τ, with its first zeros at ±2π/τ. The decay rate is the shaded overlap.');
     setHTML('rate-note', 'With checks ' + fmtR(r) + ' times per bump time, this atom decays at <b>' + fmt(rv, rv < 0.1 ? 3 : 2) + '×</b> its unwatched rate' + (rv < 0.995 ? ': slower, the Zeno effect.' : rv > 1.005 ? ': faster, the anti-Zeno effect.' : '.') + ' Click to choose 1/τ.');
     setHTML('left-note', 'The same ' + DA + ' atoms, each with the same random moment to decay, unwatched and checked. ' + (Math.floor(te / tau) > 60 ? 'The checks come too often to draw.' : 'Amber ticks: the checks.') + ' Between checks the decay starts over with its flat start.');
     var t;
     if (r < 0.15) t = '<b>Checks this slow change little.</b> The blurred line is narrower than the bump, so the atom still reads almost the same coupling: ' + fmt(rv, 2) + '× the unwatched rate.';
-    else if (rv < 0.995) t = '<b>Slower: the Zeno effect, in a decay.</b> ' + (S.wa < 1 ? 'The atom sits on the peak, so the blur spreads its line onto weaker coupling' : 'The blur is so wide that it spreads thin over the whole spectrum') + ', and it decays at ' + fmt(rv, rv < 0.1 ? 3 : 2) + '× its unwatched rate.';
+    else if (rv < 0.995) t = '<b>Slower: the Zeno effect, in a decay.</b> ' + (S.wa < 1 ? 'The atom sits ' + (S.wa === 0 ? 'on' : 'near') + ' the peak, so the blur spreads its line onto weaker coupling' : 'The blur is so wide that it spreads thin over the whole spectrum') + ', and it decays at ' + fmt(rv, rv < 0.1 ? 3 : 2) + '× its unwatched rate.';
     else if (rv > 1.005) t = '<b>Faster: the anti-Zeno effect.</b> The atom sits off the peak, and the blurred line reaches the peak, where the coupling is ' + fmt(1 + S.wa * S.wa, 0) + ' times stronger: it decays at ' + fmt(rv, 2) + '× its unwatched rate. A watched quantum pot may boil faster.';
     else t = '<b>No change.</b> Here the checks happen to cancel out: faster at some frequencies, slower at others.';
     setHTML('d-takeaway', t);
@@ -587,12 +588,16 @@
     var dt = last ? Math.min(100, now - last) : 16; last = now;
     if (S.running && !document.hidden && seen) advance(S.t + dt / 1000 * T / SPEEDS[S.speed], now);
     if (S.drun && !document.hidden && dseen) { S.dt = Math.min(tEnd(), S.dt + dt / 1000 * tEnd() / DSPEEDS[S.dspeed]); if (S.dt >= tEnd()) { S.drun = false; S.ddone = true; syncDRun(); } }
-    drawAll(now);
-    if (busy(now) || S.drun) kick(); else last = 0;
+    var mainBusy = busy(now), decayBusy = S.drun;
+    if (mainBusy && seen) drawMain(now);
+    if (decayBusy && dseen) { drawLeft(); }
+    if (now - lastWords > 120) { if (mainBusy) updateWords(); if (decayBusy) updateDWords(); lastWords = now; }
+    if (mainBusy || decayBusy) kick(); else { last = 0; drawAll(now); }
   }
+  function drawMain(now) { drawTrap(now); drawDial(now); drawTime(); drawRec(); }
   function drawAll(now) {
     now = now || performance.now();
-    drawTrap(now); drawDial(now); drawTime(); drawRec();
+    drawMain(now);
     var key = S.mode + '|' + S.ni + '|' + S.lg + '|' + JSON.stringify(runsP).length + '|' + runsS.length;
     if (key !== stillKey) { drawTable(); drawSteady(); stillKey = key; }
     var dk = S.lr + '|' + S.wa;
@@ -682,12 +687,12 @@
       if ('n' in o) { var n = +o.n, best = 0; NLIST.forEach(function (m, k) { if (Math.abs(m - n) < Math.abs(NLIST[best] - n)) best = k; }); S.ni = best; }
       if ('g' in o) S.lg = clamp(Math.log10(Math.max(1, +o.g)), 0, 3.5);
       if ('crowd' in o) { var c = +o.crowd, bc = 0; CROWDS.forEach(function (m, k) { if (Math.abs(m - c) < Math.abs(CROWDS[bc] - c)) bc = k; }); S.crowd = bc; }
-      if ('speed' in o) S.speed = clamp(+o.speed | 0, 0, 3);
+      if ('speed' in o) { var sp = +o.speed; S.speed = sp > 3 ? SPEEDS.reduce(function (b, v, k) { return Math.abs(v - sp) < Math.abs(SPEEDS[b] - sp) ? k : b; }, 0) : clamp(sp | 0, 0, 3); }
       if ('seed' in o) S.seed = +o.seed | 0;
       setupIons(); S.running = false; resetRun(); modelKey = '';
       if (+o.run) startRun();
     }
-    if ('r' in o) S.lr = clamp(Math.log10(+o.r), LR0, LR1);
+    if ('r' in o && +o.r > 0) S.lr = clamp(Math.log10(+o.r), LR0, LR1);
     if ('wa' in o) S.wa = clamp(+o.wa, 0, 8);
     if ('r' in o || 'wa' in o) { S.drun = false; S.dt = 0; S.ddone = false; if (+o.drun) startDecay(); }
     syncKnobs(); redraw();

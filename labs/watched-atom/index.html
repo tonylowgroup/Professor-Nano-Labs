@@ -190,11 +190,11 @@
   <section class="panel" aria-labelledby="idea-title">
     <h2 id="idea-title">Turn, check, start again</h2>
     <p>Each ion has two levels: <span class="k-coral">1, the start</span>, and <span class="k-blue">2, changed</span>. Its state is an arrow on a circle, up for the start and down for changed. A radio wave tuned to the gap turns the arrow at a steady rate \(\Omega\); left alone, it turns all the way down in \(T=\pi/\Omega=256\) ms, a full flip. A check, a short laser pulse, finds the ion at the start with chance \(\cos^2(\theta/2)\), where \(\theta\) is how far the arrow has turned, and the arrow is then back on the axis: up if it was found at the start, down if changed.</p>
-    <p><b>Many checks.</b> Space \(n\) checks evenly through the flip, the last one at the end. Between checks the arrow turns by only \(\pi/n\), so each check almost always finds the start and the turning begins again. For the crowd, the arrow's height shrinks by \(\cos(\pi/n)\) at every check:</p>
+    <p><b>Many checks.</b> Space \(n\) checks evenly through the flip, the last one at the end. Between checks the arrow turns by only \(\pi/n\), so each check almost always finds the start and the turning begins again. For the crowd, the arrow's height is multiplied by \(\cos(\pi/n)\) at every check:</p>
     <div class="equation">$$P_\text{changed}=\tfrac12\Big[1-\cos^n\!\big(\tfrac{\pi}{n}\big)\Big]\;\approx\;\frac{\pi^2}{4n}\quad(n\gg1)$$</div>
     <p><b>Steady watching.</b> A check doesn't need anyone to read it: the laser scrambles the phase between the two levels, at a rate \(\gamma\). In the Bloch equations the radio wave turns the arrow at \(\Omega\) and the scrambling erases its sideways part at \(\gamma\); when \(\gamma\gg\Omega\), the height runs down at</p>
     <div class="equation">$$\frac{\Omega^2}{\gamma},\qquad\text{and checks every }\Delta t\text{ act like }\gamma=\frac{2}{\Delta t}.$$</div>
-    <p><b>A decay.</b> An excited atom that leaks into a wide range of final states decays at Fermi's golden rule rate. Checks every \(\tau\) blur the atom's frequency by about \(1/\tau\), and Kofman and Kurizki's rule gives the new rate as the coupling spectrum \(G(\omega)\) seen through that blurred line, \(F_\tau\):</p>
+    <p><b>A decay.</b> An excited atom that leaks into a wide range of final states decays at Fermi's golden rule rate. Checks every \(\tau\) blur the atom's frequency, by an amount that grows as \(1/\tau\), and Kofman and Kurizki's rule gives the new rate as the coupling spectrum \(G(\omega)\) seen through that blurred line, \(F_\tau\):</p>
     <div class="equation">$$\Gamma(\tau)=2\pi\int G(\omega)\,F_\tau(\omega-\omega_a)\,d\omega,\qquad F_\tau(\omega)=\frac{\tau}{2\pi}\,\mathrm{sinc}^2\!\Big(\frac{\omega\tau}{2}\Big).$$</div>
     <p>On a peak of the spectrum, the blur spreads the line onto weaker coupling, and the decay slows: the Zeno effect. Off the peak, the blur reaches the peak, and the decay speeds up: the anti-Zeno effect.</p>
   </section>
@@ -202,7 +202,7 @@
   <section class="panel mode-intro" aria-labelledby="lab-title">
     <h2 id="lab-title">Choose how often to check. Then watch the change stall.</h2>
     <p>The stage is the 1990 NIST experiment: about 5000 beryllium ions in a trap, a radio wave that would flip every one of them in 256 ms, and \(n\) laser checks spread through that time. Each ion is drawn in its own colour, from <span class="k-coral">coral</span> (start) to <span class="k-blue">blue</span> (changed); at a check, the ions found at the start glow. Switch to <i>Steady watching</i> to replace the pulses by a scrambling rate \(\gamma\).</p>
-    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> run the flip with 1 check, then with 4, 16 and 64, and watch the coral crowd refuse to turn blue. Each run's result lands as a blue dot on Itano's table, next to what NIST measured. Then click one ion in the trap and follow its arrow: almost every check sends it straight back to the top.</div>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> run the flip with 1 check, then with 4, 16 and 64, and watch the coral crowd refuse to turn blue. Each run's result lands as an amber diamond on Itano's table, next to what NIST measured. Then click one ion in the trap and follow its arrow: almost every check sends it straight back to the top.</div>
   </section>
 
   <section class="panel stage" id="stage" aria-label="The watched ions, computed live">
@@ -248,7 +248,7 @@
     <div class="views">
       <div class="view">
         <div class="view__head"><span class="view__title">The trap <small>click an ion to follow it</small></span></div>
-        <div class="cv cv--click"><canvas id="cv-trap" role="img" aria-label="The trap seen from above: a disc of ions, each coloured from coral (start) to blue (changed); at each check the ions found at the start glow" tabindex="0"></canvas></div>
+        <div class="cv cv--click"><canvas id="cv-trap" role="img" aria-label="The trap seen from above: a disc of ions, each coloured from coral (start) to blue (changed); at each check the ions found at the start glow. Click an ion, or use the left and right arrow keys, to follow another ion" tabindex="0"></canvas></div>
         <div class="view__note" id="trap-note"></div>
       </div>
       <div class="view">
@@ -270,12 +270,12 @@
       </div>
       <div class="view">
         <div class="view__head"><span class="view__title">Itano's table <small>NIST, 1990</small></span></div>
-        <div class="cv cv--click"><canvas id="cv-table" role="img" aria-label="Fraction changed at the end against the number of checks: the formula, NIST's measured points with error bars, their full calculation, and your runs" tabindex="0"></canvas></div>
+        <div class="cv cv--click"><canvas id="cv-table" role="img" aria-label="Fraction changed at the end against the number of checks: the formula, NIST's measured points with error bars, their full calculation, and your runs. Click, or use the left and right arrow keys, to choose n" tabindex="0"></canvas></div>
         <div class="view__note" id="table-note"></div>
       </div>
       <div class="view">
         <div class="view__head"><span class="view__title">Watching steadily <small>rate Ω²/γ</small></span></div>
-        <div class="cv cv--click"><canvas id="cv-steady" role="img" aria-label="Fraction changed at the end against the watching rate gamma: the Bloch equations, the omega squared over gamma law, and the pulsed results placed at gamma equals 2n over T" tabindex="0"></canvas></div>
+        <div class="cv cv--click"><canvas id="cv-steady" role="img" aria-label="Fraction changed at the end against the watching rate gamma: the Bloch equations, the omega squared over gamma law, and the pulsed results placed at gamma equals 2n over T. Click, or use the left and right arrow keys, to choose gamma" tabindex="0"></canvas></div>
         <div class="view__note" id="steady-note"></div>
       </div>
     </div>
@@ -298,7 +298,7 @@
   <!-- The decay -->
   <section class="panel mode-intro" aria-labelledby="decay-title">
     <h2 id="decay-title">A decay: slowed down, or sped up</h2>
-    <p>An ion driven between two levels can only be slowed by checking. A real decay is different: the atom leaks into a whole spectrum of final states. Here the spectrum is <b>made up</b>, as in the video's lecture: a single bump of width 1, so time is counted in the bump's own time, its memory. Its two knobs are how often you check, \(1/\tau\), and where the atom's frequency \(\omega_a\) sits on the bump. The unwatched rate is Fermi's golden rule, \(2\pi G(\omega_a)\).</p>
+    <p>In the flip above, checks can only slow the change. A real decay is different: the atom leaks into a whole spectrum of final states. Here the spectrum is <b>made up</b>, as in the video's lecture: a single bump of width 1, so time is counted in the bump's own time, its memory. Its two knobs are how often you check, \(1/\tau\), and where the atom's frequency \(\omega_a\) sits on the bump. The unwatched rate is Fermi's golden rule, \(2\pi G(\omega_a)\).</p>
     <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> put the atom on the peak and check once per bump time: the decay slows to about a third. Now move the atom off the peak, to \(\omega_a=5\): the same checks nearly double its decay. Speed the checks up further and see where even that one turns around.</div>
   </section>
 
@@ -334,12 +334,12 @@
     <div class="views">
       <div class="view">
         <div class="view__head"><span class="view__title">The spectrum <small>seen through the blurred line</small></span></div>
-        <div class="cv"><canvas id="cv-spec" role="img" aria-label="The made-up coupling spectrum, one bump, with the atom's line blurred by the checks to a width of about one over tau; the overlap sets the decay rate"></canvas></div>
+        <div class="cv"><canvas id="cv-spec" role="img" aria-label="The made-up coupling spectrum, one bump, with the atom's line blurred by the checks to a width that grows as one over tau; the overlap sets the decay rate"></canvas></div>
         <div class="view__note" id="spec-note"></div>
       </div>
       <div class="view">
         <div class="view__head"><span class="view__title">Decay rate <small>against how often you check</small></span></div>
-        <div class="cv cv--click"><canvas id="cv-rate" role="img" aria-label="The decay rate with checks divided by the unwatched rate, against checks per bump time: on the peak it falls, off the peak it first rises and then falls" tabindex="0"></canvas></div>
+        <div class="cv cv--click"><canvas id="cv-rate" role="img" aria-label="The decay rate with checks divided by the unwatched rate, against checks per bump time: on the peak it falls, off the peak it first rises and then falls. Click, or use the left and right arrow keys, to choose the check rate" tabindex="0"></canvas></div>
         <div class="view__note" id="rate-note"></div>
       </div>
       <div class="view">
@@ -381,7 +381,7 @@
         <div class="predict__head"><span class="predict__tag">Question 3 · Sixty-four checks</span><button class="predict__load" type="button" data-load='{"n":64,"run":1}'>Load: 64 checks</button></div>
         <p>Now 64 checks, one every 4 ms. What does the formula give, and where does NIST's measured point sit?</p>
         <details><summary>Show answer</summary>
-          <p>The formula gives 3.7%, close to \(\pi^2/4n=3.9\%\). NIST measured −0.6%, zero within their error of about 2 percentage points. The measured points at the right dip a little below the formula, and the team's full calculation, which allows for how long each 2.4 ms pulse lasts, predicted that dip (0.6% at 64 checks).</p>
+          <p>The formula gives 3.7%, close to \(\pi^2/4n=3.9\%\). NIST measured −0.6%, zero within their error of about 2 percentage points. The measured points at the right dip below the formula (at 32 checks, 1.3% against 7.2%), and the team's full calculation, which allows mainly for how long each 2.4 ms pulse lasts, predicted that dip (0.6% at 64 checks).</p>
         </details>
       </div>
       <div class="predict">
@@ -400,7 +400,7 @@
       </div>
       <div class="predict">
         <div class="predict__head"><span class="predict__tag">Question 6 · Under one percent</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-load='{"n":256,"run":1}'>Load: 256 checks</button></div>
-        <p>How many evenly spaced checks does it take to keep fewer than 1% of the ions from changing by the end of the flip? Use \(P\approx\pi^2/4n\) for a first guess, then check it.</p>
+        <p>How many evenly spaced checks does it take so that fewer than 1% of the ions have changed by the end of the flip? Use \(P\approx\pi^2/4n\) for a first guess, then check it.</p>
         <details><summary>Show answer</summary>
           <p>\(\pi^2/4n<0.01\) gives \(n>246.7\), so 247; the exact formula crosses 1% at \(n=245\) (1.00% at 244, 0.997% at 245). At 256 checks, one every millisecond, 0.95% change. The approximation is good because each check turns the arrow by only \(\pi/n\).</p>
         </details>
@@ -409,7 +409,7 @@
         <div class="predict__head"><span class="predict__tag">Question 7 · On the peak</span><button class="predict__load" type="button" data-load='{"r":1,"wa":0,"drun":1}'>Load: on the peak, 1/τ = 1</button></div>
         <p>In the decay stage, put the atom on the peak of the bump and check once per bump time. Faster or slower than unwatched, and by how much?</p>
         <details><summary>Show answer</summary>
-          <p>Slower: the rate is \(e^{-1}=0.37\) of the golden rule, about a third. The blurred line, about 1 wide, spreads the atom onto the weaker sides of the bump. Check 30 times per bump time and it falls to 1.7%: the Zeno effect, in a decay.</p>
+          <p>Slower: the rate is \(e^{-1}=0.37\) of the golden rule, about a third. The blurred line, several bump widths wide (its first zeros at \(\pm2\pi\)), spreads the atom onto the weaker sides of the bump. Check 30 times per bump time and it falls to 1.6%: the Zeno effect, in a decay.</p>
         </details>
       </div>
       <div class="predict">
@@ -438,12 +438,12 @@
       <div class="prose">
         <ul>
           <li><strong>The flip:</strong> two levels driven on resonance at \(\Omega=\pi/T\), \(T=256\) ms, as in Itano et al. Between checks an ion's arrow turns rigidly: an ion last found at the start has turned by \(\theta=\Omega(t-t_\text{check})\), and its chance of being found changed is \(\sin^2(\theta/2)\). That chance sets each ion's colour.</li>
-          <li><strong>The checks:</strong> ideal and instant. Each check draws every ion's outcome at random, with a seeded generator, from \(\cos^2(\theta/2)\), and puts its arrow back on the axis. In the experiment each check was a 2.4 ms laser pulse during which the radio wave could not turn the ion; the measured points at large \(n\) dip a little below the ideal formula because of that, as the team's full calculation predicted.</li>
+          <li><strong>The checks:</strong> ideal and instant. Each check draws every ion's outcome at random, with a seeded generator, from \(\cos^2(\theta/2)\), and puts its arrow back on the axis. In the experiment each check was a 2.4 ms laser pulse during which the radio wave could not turn the ion; the measured points at large \(n\) dip below the ideal formula mainly because of that, as the team's full calculation predicted.</li>
           <li><strong>The crowd's arrow:</strong> the average of all the ions' arrows, the Bloch vector of the crowd. A check keeps its height and removes its sideways part, so the height after \(n\) checks is \(\cos^n(\pi/n)\) and the fraction changed is \(\tfrac12(1-\text{height})\).</li>
           <li><strong>Steady watching:</strong> each ion is checked at random times, at rate \(\gamma\) (an exponential wait between checks), and again at the end. On average this is the same as the Bloch equations with dephasing, \(\dot u=-\gamma u,\ \dot v=-\gamma v-\Omega w,\ \dot w=\Omega v\), with \(w=P_1-P_2\); the white curve integrates them (fourth-order Runge–Kutta). For \(\gamma\gg\Omega\), \(w\) runs down as \(e^{-\Omega^2t/\gamma}\), the dashed amber law. Each pulsed result is also drawn at \(\gamma=2n/T\).</li>
-          <li><strong>Itano's table:</strong> Phys. Rev. A 41, 2295 (1990), Table I, the transition from level 1 to level 2: measured values (white dots, with their uncertainty of about 0.02) and the team's full calculation (hollow squares), for \(n=1\) to 64.</li>
+          <li><strong>Itano's table:</strong> Phys. Rev. A 41, 2295 (1990), Table I, the transition from level 1 to level 2: measured values (blue bars, with their uncertainty of about 0.02), the team's full calculation (hollow squares) and the ideal formula (white dots), for \(n=1\) to 64.</li>
           <li><strong>The decay:</strong> a made-up Lorentzian spectrum \(G(\omega)=\frac{0.05}{\pi}\frac{1}{1+\omega^2}\), width 1, as in the video's lecture, so the golden-rule rate is \(\Gamma_0=0.1/(1+\omega_a^2)\). For this bump Kofman and Kurizki's integral has a closed form, \(\Gamma(\tau)=\frac{0.1}{\tau}\,\mathrm{Re}\big[\frac{\tau}{z}-\frac{1-e^{-z\tau}}{z^2}\big]\) with \(z=1+i\omega_a\), which the notebook checks against the integral. The atoms left after time \(t\) are \(S(\tau)^k\,S(t-k\tau)\) for \(k\) checks so far, with \(S(s)=e^{-s\,\Gamma(s)}\), the weak-coupling survival between checks. Each drawn atom has a fixed random threshold, the same in both crowds, and fades when the survival falls below it.</li>
-          <li><strong>Check:</strong> this page's model file was run against the notebook's Python: the formula and the never-left fractions agree exactly, the Bloch-equation results to \(10^{-12}\), the crowd's curve between checks exactly, and the decay rate's closed form to \(10^{-15}\). The closed form agrees with the direct integral, the one in the video's lecture, to \(10^{-8}\): 0.368 on the peak and 1.96 off it, at one check per bump time.</li>
+          <li><strong>Check:</strong> this page's code (model.js, and the decay rate in lab.js) was run against the notebook's Python: the formula and the never-left fractions agree exactly, the Bloch-equation results to \(10^{-12}\), the crowd's curve between checks exactly, and the decay rate's closed form to \(10^{-15}\). The closed form agrees with the direct integral, the one in the video's lecture, to \(10^{-8}\): 0.368 on the peak and 1.96 off it, at one check per bump time.</li>
         </ul>
         <p class="prose-refs">R. J. Cook, "What are quantum jumps?", Phys. Scr. T21, 49 (1988). W. M. Itano, D. J. Heinzen, J. J. Bollinger and D. J. Wineland, "Quantum Zeno effect", Phys. Rev. A 41, 2295 (1990). L. E. Ballentine, Phys. Rev. A 43, 5165 (1991). E. Block and P. R. Berman, Phys. Rev. A 44, 1466 (1991). A. G. Kofman and G. Kurizki, "Acceleration of quantum decay processes by frequent observations", Nature 405, 546 (2000). M. C. Fischer, B. Gutiérrez-Medina and M. G. Raizen, "Observation of the quantum Zeno and anti-Zeno effects in an unstable system", Phys. Rev. Lett. 87, 040402 (2001). B. Misra and E. C. G. Sudarshan, "The Zeno's paradox in quantum theory", J. Math. Phys. 18, 756 (1977).</p>
       </div>

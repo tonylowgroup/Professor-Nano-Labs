@@ -3,13 +3,13 @@
    ("changed") by a radio pulse that would flip every ion in T = 256 ms (a pi pulse, Omega = pi / T), checked by short
    laser pulses. A check finds an ion at the start with chance cos^2(theta/2), theta = how far its state arrow has turned
    since the last check, and puts the arrow back on the axis (up or down).
-   - n evenly spaced checks, the last at the end: the crowd's Bloch height shrinks by cos(pi/n) per check, so the fraction
+   - n evenly spaced checks, the last at the end: the crowd's Bloch height is multiplied by cos(pi/n) at each check, so the fraction
      found changed at the end is 1/2 [1 - cos^n(pi/n)].
    - Steady watching at rate gamma: the phase between the levels is lost at rate gamma (the Bloch equations
      du/dt = -gamma u, dv/dt = -gamma v - Omega w, dw/dt = Omega v, w = P1 - P2). For gamma >> Omega the height runs down at
      Omega^2 / gamma. Unravelled, it is the same as ideal checks at random times, at rate gamma per ion, which is how the
      crowd is drawn. Checks every dt act like gamma = 2 / dt.
-   The same functions are written in Python in watched_atom.ipynb, and checked against the episode's ch05_lecture_check.py. */
+   The same functions are written in Python in watched_atom.ipynb, and this file was checked against it. */
 (function () {
   'use strict';
   var PI = Math.PI;
