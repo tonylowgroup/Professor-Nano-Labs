@@ -33,6 +33,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Quantum foundations | Perturbation Theory: Small Pushes, Order by Order | `labs/perturbation-theory/` |
 | Quantum foundations | The Double Slit, One Particle at a Time | `labs/double-slit/` |
 | Quantum foundations | The Quantum Eraser | `labs/quantum-eraser/` |
+| Quantum foundations | A Watched Atom: The Quantum Zeno Effect | `labs/watched-atom/` |
 | Quantum computing | Qubits on the Bloch Sphere | `labs/qubits-bloch-sphere/` |
 | Quantum computing | Entanglement: Correlations No Coin Can Fake | `labs/entanglement-bell-test/` |
 | Quantum computing | Three Qubits: Toffoli Gates and Teleportation | `labs/three-qubits-teleportation/` |
