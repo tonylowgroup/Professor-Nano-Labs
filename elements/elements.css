@@ -246,6 +246,11 @@ a.el-episodes__item:hover { border-color: var(--brand); }
   .el-facts { grid-template-columns: 1fr; }
   .el-props > div { grid-template-columns: 8.6em 1fr; }
 }
+/* top bar: on this page "Elements" lights up in amber, the colour of lit elements, in the menu and in the logo */
+.site-nav .brand__sub { color: var(--amber); font-weight: 700; }
+.site-nav__links a[aria-current="page"],
+.site-nav__links a[aria-current="page"]:hover { color: var(--amber); }
+
 /* the intro's how-to line: on a touch screen with no mouse, only the tap hint */
 .el-hint-touch { display: none; }
 @media (hover: none) {
