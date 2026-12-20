@@ -246,6 +246,13 @@ a.el-episodes__item:hover { border-color: var(--brand); }
   .el-facts { grid-template-columns: 1fr; }
   .el-props > div { grid-template-columns: 8.6em 1fr; }
 }
+/* the intro's how-to line: on a touch screen with no mouse, only the tap hint */
+.el-hint-touch { display: none; }
+@media (hover: none) {
+  .el-hint-pointer { display: none; }
+  .el-hint-touch { display: inline; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .el-tile, .el-video__play::after { transition: none; }
   .el-tile:hover { transform: none; }

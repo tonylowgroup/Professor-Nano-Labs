@@ -205,7 +205,11 @@
       y = Math.min(Math.max(m, r.top), Math.max(m, vh - m - ch));
     } else {
       x = Math.min(Math.max(m, r.left + r.width / 2 - cw / 2), Math.max(m, vw - m - cw));
-      y = r.bottom + m + ch <= vh - m || r.top - m - ch < m ? r.bottom + m : r.top - m - ch;
+      if (r.bottom + m + ch <= vh - m) y = r.bottom + m;   // below
+      else if (r.top - m - ch >= m) y = r.top - m - ch;    // above
+      // no room either side (a tall card on a phone): a tapped card slides up to stay on screen, its Open button
+      // included, even if it covers the tile; a hover card stays below so it never sits under the mouse
+      else y = pinned ? Math.max(m, vh - m - ch) : r.bottom + m;
     }
     hover.style.left = Math.round(x + window.scrollX) + 'px';
     hover.style.top = Math.round(y + window.scrollY) + 'px';
