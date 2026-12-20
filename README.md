@@ -32,6 +32,8 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Quantum foundations | Blackbody Radiation | `labs/blackbody-radiation/` |
 | Quantum foundations | Perturbation Theory: Small Pushes, Order by Order | `labs/perturbation-theory/` |
 | Quantum foundations | The Double Slit, One Particle at a Time | `labs/double-slit/` |
+| Quantum foundations | The Quantum Eraser | `labs/quantum-eraser/` |
+| Quantum foundations | A Watched Atom: The Quantum Zeno Effect | `labs/watched-atom/` |
 | Quantum computing | Qubits on the Bloch Sphere | `labs/qubits-bloch-sphere/` |
 | Quantum computing | Entanglement: Correlations No Coin Can Fake | `labs/entanglement-bell-test/` |
 | Quantum computing | Three Qubits: Toffoli Gates and Teleportation | `labs/three-qubits-teleportation/` |
@@ -45,6 +47,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Crystals & energy bands | The Lattice Wake | `labs/lattice-wake/` |
 | Quantum geometry | Berry Phase, Connection and Curvature | `labs/berry-phase/` |
 | Quantum geometry | The Quantum Metric | `labs/quantum-metric/` |
+| Quantum geometry | Pairs in a Flat Band | `labs/flat-band-pairs/` |
 | Nanoscale transport | Graphene Ballistic Transport | `labs/graphene-ballistic-transport/` |
 | Nanoscale transport | Physics of the Nanoscale Transistor | `labs/nanoscale-transistor/` |
 | Spintronics | Magnetization Dynamics and the LLG Equation | `labs/magnetization-dynamics/` |

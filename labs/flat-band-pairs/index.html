@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en" data-track="geometry">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pairs in a Flat Band · Professor Nano Labs</title>
+<meta name="description" content="In a flat band one electron cannot move, yet a pair can. Follow the lecture step by step on a made-up chain with exactly flat bands: the shape of its waves on a sphere, one electron that only breathes, the pair's mass set by the quantum metric, a pair that walks away computed exactly, the stiffness of many pairs, and the dimer chain whose pairs stay frozen. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<style>
+/* This lab; the shared rules are in assets/css/site.css and lab.css */
+.watch__first { display: grid; gap: 12px; align-content: start; }
+.watch__first p, .watch__first h2 { margin-bottom: 0; }
+.video__thumb--soon { display: grid; place-items: center; background: #17191d; color: #d9dbe0; }
+.video__thumb--soon svg { width: 100%; height: 100%; }
+.video__thumb--soon::after { display: none; }
+.prose-refs { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 10px 0 0; max-width: 860px; }
+.k-teal { color: #13897a; font-weight: 700; }
+.k-amber { color: #b5770f; font-weight: 700; }
+.k-t { color: #b07a1c; font-weight: 700; }
+.k-tp { color: #2f6fd0; font-weight: 700; }
+.part-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #262a31; color: #ffd08a; font-weight: 800; font-size: 15px; margin-right: 8px; vertical-align: 2px; }
+
+/* The stages: dark panels, drawn like the video (white: one electron; teal: the pair; amber: cursors; light orange: hop t; light blue: hop t') */
+.stage {
+  --st-bg: #17191d; --st-panel: #1d2025; --st-edge: #2e3238; --st-ink: #f4f4f5; --st-sub: #d9dbe0; --st-muted: #8b909a;
+  --amber: #ffb547; --teal: #3ccfb8; --tcol: #ffd08a; --tpcol: #9dccff;
+  background: var(--st-bg); border-color: var(--st-edge); color: var(--st-sub); padding: 14px 16px 14px; scroll-margin-top: 72px;
+}
+.stage__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.stage .btn-quiet { background: transparent; color: var(--st-sub); border: 1px solid #444951; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.stage .btn-quiet:hover { border-color: #9fb8f0; color: #fff; }
+.stage .btn-play { min-width: 140px; }
+.stage .seg { display: inline-flex; width: auto; margin-top: 0; border: 1px solid #444951; border-radius: 999px; overflow: hidden; }
+.stage .seg button { background: transparent; color: var(--st-sub); padding: 7px 11px; font: inherit; font-size: 13px; font-weight: 600; border: 0; cursor: pointer; }
+.stage .seg button + button { border-left: 1px solid #444951; }
+.stage .seg button[aria-pressed="true"] { background: #33383f; color: #fff; }
+.stage__grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stage__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--st-muted); margin-left: 4px; }
+.badge { display: inline-flex; align-items: baseline; gap: 8px; box-sizing: border-box; padding: 5px 12px; border-radius: 999px; background: #262a31; border: 1px solid #3a3f47; font-size: 13px; color: var(--st-sub); white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums; }
+.badge b { color: #fff; font-size: 14px; }
+.stage :focus-visible { outline: 2px solid #9fb8f0; outline-offset: 2px; }
+
+/* the knobs */
+.knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; padding: 10px 12px 12px; background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; margin-bottom: 12px; }
+.knobs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.knobs--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.knob { min-width: 0; }
+.knob__row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.knob label { font-size: 12.5px; font-weight: 600; color: var(--st-sub); }
+.knob label i { font-family: 'Times New Roman', serif; font-size: 15px; color: #fff; }
+.knob output { font-weight: 800; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knob input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: #9fb8f0; }
+.knob--t input[type="range"] { accent-color: #ffd08a; }
+.knob--tp input[type="range"] { accent-color: #9dccff; }
+.knob--u input[type="range"] { accent-color: #3ccfb8; }
+.knob__hint { font-size: 11.5px; color: var(--st-muted); margin-top: 1px; line-height: 1.3; }
+.presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.op-btn { font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: transparent; color: var(--st-sub); border: 1px solid #444951; }
+.op-btn:hover, .op-btn:focus-visible { border-color: #9fb8f0; color: #fff; }
+.op-btn[aria-pressed="true"] { border-color: var(--amber); color: #fff; }
+
+/* the views */
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.views--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.view { background: var(--st-panel); border: 1px solid var(--st-edge); border-radius: 12px; padding: 9px 10px 8px; min-width: 0; display: flex; flex-direction: column; }
+.view__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; min-height: 28px; }
+.view__title { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--st-sub); }
+.view__title small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--st-muted); margin-left: 4px; }
+.cv { position: relative; width: 100%; aspect-ratio: 4 / 3.2; }
+.cv--wide { aspect-ratio: 16 / 7; }
+.cv canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.cv--click canvas { cursor: pointer; }
+.view__note { font-size: 12px; color: var(--st-muted); line-height: 1.45; margin-top: 6px; min-height: 4.3em; }
+.view__note b { color: var(--st-sub); }
+.view__note .teal { color: var(--teal); font-weight: 700; }
+.view__note .amb { color: var(--amber); font-weight: 700; }
+.view__note .tc { color: var(--tcol); font-weight: 700; }
+.view__note .tpc { color: var(--tpcol); font-weight: 700; }
+.legend-dark { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--st-sub); }
+.legend-dark li { display: flex; align-items: center; gap: 6px; }
+.legend-dark .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: currentColor; }
+.legend-dark .line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+.legend-dark .dash { width: 22px; height: 0; border-top: 2px dashed currentColor; display: inline-block; }
+.stage + .stats { margin-top: 0; }
+.stat__value small { font-size: 14px; font-weight: 700; color: var(--muted); }
+
+@media (max-width: 1080px) { .knobs, .knobs--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 980px) { .views { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .stage { padding: 12px 10px 12px; }
+  .badge { margin-left: 0; white-space: normal; }
+  .knobs, .knobs--3, .knobs--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .views, .views--2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) { .knobs, .knobs--3, .knobs--5 { grid-template-columns: minmax(0, 1fr) !important; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../index.html#how">How it works</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#quantum-geometry">Quantum geometry</a></div>
+    <div class="eyebrow eyebrow--light">Quantum geometry · Live lab</div>
+    <h1>Pairs in a Flat Band</h1>
+    <p>In a perfectly flat band an electron has no speed, so the textbook says a superconductor made from it should have no stiffness at all. Yet magic-angle graphene's flat bands superconduct, with a large stiffness. This lab follows the lecture step by step on a made-up chain whose bands are exactly flat: the shape of its waves, one electron that only breathes, a pair whose mass is set by the quantum metric, a pair that walks away while a lone electron stays, the stiffness of many pairs, and the chain whose pairs stay frozen. Every number and every motion is computed live in your browser.</p>
+    <div class="lab-hero__actions">
+      <a class="btn btn--ghost" href="flat_band_pairs.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <!-- Watch first, watch later.
+       When the Big Ideas episode on the quantum geometry of magic-angle graphene is public, replace the "coming soon"
+       block with its link (a video--feature link with its thumbnail, as in the other labs), and do the same on the homepage card. -->
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>Big Ideas in Physics: the quantum geometry of magic-angle graphene, part 2 of the twisted-graphene story. This lab runs the model of its lecture, "Why geometry gives stiffness", in the lecture's own order.</p>
+      <div class="video video--feature">
+        <span class="video__thumb video__thumb--soon" aria-hidden="true"><svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#17191d"/><g fill="none" stroke="#5c6470" stroke-width="1.6"><rect x="24" y="96" width="30" height="40" rx="5"/><rect x="62" y="96" width="30" height="40" rx="5"/><rect x="100" y="96" width="30" height="40" rx="5"/><rect x="138" y="96" width="30" height="40" rx="5"/><rect x="176" y="96" width="30" height="40" rx="5"/></g><circle cx="47" cy="110" r="7" fill="#f4f4f5"/><circle cx="148" cy="122" r="7" fill="#3ccfb8"/><circle cx="160" cy="122" r="7" fill="#3ccfb8"/><path d="M128 76 Q154 58 182 76" fill="none" stroke="#ffb547" stroke-width="2.5"/><path d="M178 70 l6 7 -9 2" fill="none" stroke="#ffb547" stroke-width="2.5"/><text x="214" y="96" font-family="Inter, sans-serif" font-size="17" font-weight="800" fill="#3ccfb8">shape,</text><text x="214" y="118" font-family="Inter, sans-serif" font-size="17" font-weight="800" fill="#f4f4f5">not speed</text></svg></span>
+        <span class="video__title">Big Ideas in Physics: the quantum geometry of magic-angle graphene <span style="color:var(--muted);font-weight:500">(coming soon)</span></span>
+      </div>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>Part 1, where twisted graphene's bands go flat; the geometry of Bloch states; and the Berry phase, the quantum metric's partner.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=RBdS5oRSLKc" target="_blank" rel="noopener" title="Twist Graphene by 1.1° and It Superconducts. Why That Angle?">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/RBdS5oRSLKc/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Twist Graphene by 1.1° and It Superconducts. Why That Angle?<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=FrfRj9YWfaE" target="_blank" rel="noopener" title="Quantum Geometry; Differential geometry meets Bloch states">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/FrfRj9YWfaE/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Quantum Geometry; Differential geometry meets Bloch states<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=6xctcmwR8wo" target="_blank" rel="noopener" title="Deriving Berry phase, Berry connection &amp; Berry curvature">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/6xctcmwR8wo/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Deriving Berry phase, Berry connection &amp; Berry curvature<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- The model -->
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">The made-up chain</h2>
+    <p>Each cell of the chain has two orbitals, a and b, at the same place. An electron can hop between them inside a cell, with amplitude <span class="k-t">\(t\)</span>, and to the next cell, with amplitude <span class="k-tp">\(t'\)</span>, the signs set so that the routes onward cancel: \(-t'\) from a to a, \(+t'\) from b to b, and \(\pm t'\) across. At each momentum \(k\) the Hamiltonian is one arrow, \(\mathbf d\), dotted into the Pauli matrices:</p>
+    <div class="equation">$$H(k)=\mathbf d(k)\cdot\boldsymbol\sigma,\qquad \mathbf d(k)=\big(t,\;2t'\sin k,\;-2t'\cos k\big),\qquad E=\pm|\mathbf d|=\pm\sqrt{t^2+4t'^2}.$$</div>
+    <p>There is no \(k\) in the energy, so both bands are flat. Momentum only turns \(\mathbf d\), and with it the shape of the flat band's wave, \(u_k\): an arrow on a sphere, pointing against \(\mathbf d\). How fast the shape changes with momentum is the quantum metric, \(1-|\langle u_k|u_{k+\Delta k}\rangle|^2\approx g\,(\Delta k)^2\), and for this chain it is the same at every \(k\):</p>
+    <div class="equation">$$g=\frac{t'^2}{t^2+4t'^2}.$$</div>
+    <p><b>Two electrons</b>, with opposite spins, attract with strength \(U\) when they sit on the same orbital of the same cell. When \(U\) is much smaller than the gap \(2|\mathbf d|\), both stay in the flat band, and a pair with total momentum \(K\) is bound by \(U/2\) times the squared overlap, \(|\langle u|u'\rangle|^2\), of two shapes a momentum \(K\) apart. That overlap falls as the shape changes, so the pair has a band, and a mass, set by the metric (Törmä, Liang &amp; Peotta, 2018):</p>
+    <div class="equation">$$E_\text{pair}(K)=-\frac U2+U\,g\,(1-\cos K),\qquad \frac{\hbar^2}{m_\text{pair}}=U\,g\quad(\text{cell}=1).$$</div>
+    <p><b>Many pairs.</b> Fill a fraction \(\nu\) of the flat band with pairs, and the stiffness, how much energy a twist of the pairs' shared phase costs, is the pairs' charge squared, times how many there are, times the room left to move, over the pair's mass:</p>
+    <div class="equation">$$D_s=\frac{(2e)^2\,n_\text{pair}\,(1-\nu)}{m_\text{pair}}=\frac{4e^2}{\hbar^2}\,\nu(1-\nu)\,U\,g .$$</div>
+    <p>The stiffness from motion, \(e^2n/m^*\), is zero here: a flat band's electrons have no speed. What gives stiffness is the shape. Energies are in units of a fixed energy \(\varepsilon\), times in \(\hbar/\varepsilon\), and lengths in cells.</p>
+  </section>
+
+  <!-- ===================== 1 · the chain ===================== -->
+  <section class="panel mode-intro" aria-labelledby="s1-title">
+    <h2 id="s1-title"><span class="part-num">1</span>Two hops, two flat bands, and a shape that turns</h2>
+    <p>The chain with its hops: <span class="k-t">\(t\)</span> inside a cell, <span class="k-tp">\(\pm t'\)</span> to the next. The animation follows an electron from orbital a along routes of two hops: the routes that would take it somewhere new cancel, and the ones that bring it home add up to \(t^2+4t'^2\) from every orbital. That is why no momentum appears in the energy. On the right, the flat band's shape as momentum runs: the arrow circles a ring, and the ring's size sets the metric.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> start at the lecture's chain, \(t'=2t/3\), where \(g=0.16\). Turn the hop to the next cell down to zero: the ring shrinks to a point and the metric vanishes. Then take away the hop inside the cell instead: the ring grows to a great circle, the arrow winds once all the way round, and \(g=\tfrac14\), the least a shape that winds once round a great circle can have.</div>
+  </section>
+
+  <section class="panel stage" id="stage1" aria-label="The chain, its bands and its shape, computed live">
+    <div class="knobs knobs--3">
+      <div class="knob knob--t">
+        <div class="knob__row"><label for="k1-t">Hop inside a cell, <i>t</i></label><output data-out="t"></output></div>
+        <input id="k1-t" data-key="t" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--tp">
+        <div class="knob__row"><label for="k1-tp">Hop to the next cell, <i>t′</i></label><output data-out="tp"></output></div>
+        <input id="k1-tp" data-key="tp" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob">
+        <div class="knob__row"><span class="stage__label" style="margin:0">Presets</span></div>
+        <div class="presets" role="group" aria-label="Chain presets">
+          <button class="op-btn" type="button" data-set='{"t":1,"tp":0.67}'>the lecture: t′ = 2t/3</button>
+          <button class="op-btn" type="button" data-set='{"t":1,"tp":0}'>no hop to the next cell</button>
+          <button class="op-btn" type="button" data-set='{"t":0,"tp":0.67}'>no hop inside the cell</button>
+        </div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The chain <small>routes of two hops</small></span></div>
+        <div class="cv"><canvas id="cv-chain" role="img" aria-label="Five cells of the chain, orbital a on top and b below, with the hops drawn. An amber dot follows routes of two hops from one orbital: the routes to a new place cancel, and the routes home add up to the same number from every orbital"></canvas></div>
+        <div class="view__note" id="chain-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The two bands</span></div>
+        <div class="cv"><canvas id="cv-bands" role="img" aria-label="The energy of the two bands against momentum: two flat lines at plus and minus the length of d, with a cursor sweeping the momentum"></canvas></div>
+        <div class="view__note" id="bands-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The flat band's shape <small>an arrow on a sphere</small></span></div>
+        <div class="cv"><canvas id="cv-sphere" role="img" aria-label="A sphere, all on orbital a at the top and all on b at the bottom. The flat band's shape is an arrow from the centre; as the momentum runs it circles a ring. The ring's radius sets the metric"></canvas></div>
+        <div class="view__note" id="sphere-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#ffd08a"><span class="line"></span><span style="color:#d9dbe0">hop inside a cell, t</span></li>
+      <li style="color:#9dccff"><span class="line"></span><span style="color:#d9dbe0">hop to the next cell, t′ (dashed: −t′)</span></li>
+      <li style="color:#ffb547"><span class="dot"></span><span style="color:#d9dbe0">a route of two hops; the momentum cursor</span></li>
+      <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">the flat band, and its shape</span></li>
+    </ul>
+  </section>
+
+  <!-- ===================== 2 · one electron ===================== -->
+  <section class="panel mode-intro" aria-labelledby="s2-title">
+    <h2 id="s2-title"><span class="part-num">2</span>Put one electron in, and it goes nowhere</h2>
+    <p>Start one electron on orbital a of the middle cell and let it go. Because two hops always bring it back, \(h^2=t^2+4t'^2\), its wave is exactly \(\psi(\tau)=\cos(|\mathbf d|\tau)\,\psi_0-i\sin(|\mathbf d|\tau)\,h\psi_0/|\mathbf d|\): it swings between its first orbital and its nearest neighbours, and never spreads. For comparison, the grey curve is an electron in an ordinary band with a hop the size of \(t'\), which spreads at its speed.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> make the hops as large as you like. The electron breathes faster, but its spread never passes about one cell. No speed, no motion.</div>
+  </section>
+
+  <section class="panel stage" id="stage2" aria-label="One electron in the flat band, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <button class="btn-play btn-quiet" type="button" id="run2" aria-pressed="true">❚❚ Pause</button>
+        <button class="btn-quiet" type="button" id="reset2">Start again</button>
+      </div>
+      <span class="badge" id="badge2" role="status" aria-live="off"></span>
+    </div>
+    <div class="knobs knobs--3">
+      <div class="knob knob--t">
+        <div class="knob__row"><label for="k2-t">Hop inside a cell, <i>t</i></label><output data-out="t"></output></div>
+        <input id="k2-t" data-key="t" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--tp">
+        <div class="knob__row"><label for="k2-tp">Hop to the next cell, <i>t′</i></label><output data-out="tp"></output></div>
+        <input id="k2-tp" data-key="tp" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k2-sp">Playback</label><output data-out="sp"></output></div>
+        <input id="k2-sp" data-key="sp" type="range" min="0" max="3" step="1">
+        <div class="knob__hint">time units ħ/ε per second</div>
+      </div>
+    </div>
+    <div class="views views--2">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The chain, one electron</span></div>
+        <div class="cv cv--wide"><canvas id="cv-one" role="img" aria-label="Eleven cells of the chain; the electron's probability on each orbital, drawn as a glowing disc, swings between its first orbital and its neighbours and never spreads"></canvas></div>
+        <div class="view__note" id="one-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">How far it spreads</span></div>
+        <div class="cv cv--wide"><canvas id="cv-onespread" role="img" aria-label="The electron's spread in cells against time: in the flat band it swings below about one cell; in an ordinary band it grows steadily"></canvas></div>
+        <div class="view__note" id="onespread-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 3 · a pair's mass ===================== -->
+  <section class="panel mode-intro" aria-labelledby="s3-title">
+    <h2 id="s3-title"><span class="part-num">3</span>A pair's mass comes from the metric</h2>
+    <p>Now two electrons, with opposite spins, that attract with strength \(U\) on the same orbital. A pair that moves carries a total momentum \(K\), shared between its two electrons. Its binding is \(U/2\) times the squared overlap of two shapes a momentum \(K\) apart: at rest the shapes match and the pair is bound by the full \(U/2\); to move, the shapes differ by an amount set by the metric, and the binding it loses is the energy of its motion. The middle view is the pair's band computed exactly, with both bands kept; the dashed curve is the lecture's formula.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> move \(K\) and watch the two arrows separate and the overlap fall. Then turn the hop to the next cell to zero: the shapes never change, the overlap stays at one, and the pair's band goes flat. Turn \(U\) up towards the gap and see the exact band leave the formula.</div>
+  </section>
+
+  <section class="panel stage" id="stage3" aria-label="The pair's band and mass, computed live">
+    <div class="stage__bar"><span class="badge" id="badge3" role="status" aria-live="off"></span></div>
+    <div class="knobs">
+      <div class="knob knob--t">
+        <div class="knob__row"><label for="k3-t">Hop inside a cell, <i>t</i></label><output data-out="t"></output></div>
+        <input id="k3-t" data-key="t" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--tp">
+        <div class="knob__row"><label for="k3-tp">Hop to the next cell, <i>t′</i></label><output data-out="tp"></output></div>
+        <input id="k3-tp" data-key="tp" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--u">
+        <div class="knob__row"><label for="k3-u">Attraction, <i>U</i></label><output data-out="U"></output></div>
+        <input id="k3-u" data-key="U" type="range" min="0.01" max="1.5" step="0.01">
+        <div class="knob__hint" data-out="Uhint"></div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k3-k">The pair's momentum, <i>K</i></label><output data-out="K"></output></div>
+        <input id="k3-k" data-key="K" type="range" min="-3.1416" max="3.1416" step="0.01">
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">Two shapes, K apart</span></div>
+        <div class="cv"><canvas id="cv-overlap" role="img" aria-label="The sphere with two arrows, the shapes at k plus K over 2 and k minus K over 2, as k runs round the ring, and a meter for their overlap"></canvas></div>
+        <div class="view__note" id="overlap-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The pair's band <small>exact, and the formula</small></span></div>
+        <div class="cv cv--click"><canvas id="cv-pband" role="img" aria-label="The pair's energy against its momentum K, measured from twice the flat band's energy, in units of U: the exact bound states and the formula minus one half plus g times one minus cos K. Click to choose K" tabindex="0"></canvas></div>
+        <div class="view__note" id="pband-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The pair's mass, against the metric</span></div>
+        <div class="cv"><canvas id="cv-mass" role="img" aria-label="One over the pair's mass, in units of U, against the metric g: the line g, and exact points at the present gap and attraction"></canvas></div>
+        <div class="view__note" id="mass-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#f4f4f5"><span class="line"></span><span style="color:#d9dbe0">the shape at k + K/2</span></li>
+      <li style="color:#9dccff"><span class="line"></span><span style="color:#d9dbe0">its partner's, at k − K/2</span></li>
+      <li style="color:#3ccfb8"><span class="dot"></span><span style="color:#d9dbe0">exact (both bands kept)</span></li>
+      <li style="color:#ffb547"><span class="dash"></span><span style="color:#d9dbe0">the formula</span></li>
+    </ul>
+  </section>
+
+  <!-- ===================== 4 · the pair walks ===================== -->
+  <section class="panel mode-intro" aria-labelledby="s4-title">
+    <h2 id="s4-title"><span class="part-num">4</span>No metric, no motion</h2>
+    <p>Put both electrons on orbital a of the middle cell of a ring of 31 cells and let them go: the two-electron wave, about 3,800 numbers, is evolved exactly. A lone electron, started the same way, is drawn above for comparison. With a hop to the next cell, and so a metric, the pair walks off together while the lone electron stays put; with none, the pair sits still. That pairs can move where every single particle is caged was first shown by Vidal and colleagues in 2000. (Starting both electrons on one orbital puts only a quarter of the wave in the lower flat band; a quarter is in the upper band, which is just as flat and has the same metric, and half has one electron in each. So the formula is a guide to the spread, not an exact fit.)</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> run it at the lecture's chain, then with no hop to the next cell. Then double \(U\), or raise \(t'\), and watch the pair spread faster: its hop is \(Ug/2\), so its spread grows as \(\sqrt2\,(Ug/2)\,\tau\) until it reaches round the ring.</div>
+  </section>
+
+  <section class="panel stage" id="stage4" aria-label="The pair's walk, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <button class="btn-play btn-quiet" type="button" id="run4" aria-pressed="false">▶ Let them go</button>
+        <button class="btn-quiet" type="button" id="reset4">Start again</button>
+      </div>
+      <span class="badge" id="badge4" role="status" aria-live="off"></span>
+    </div>
+    <div class="knobs">
+      <div class="knob knob--t">
+        <div class="knob__row"><label for="k4-t">Hop inside a cell, <i>t</i></label><output data-out="t"></output></div>
+        <input id="k4-t" data-key="t" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--tp">
+        <div class="knob__row"><label for="k4-tp">Hop to the next cell, <i>t′</i></label><output data-out="tp"></output></div>
+        <input id="k4-tp" data-key="tp" type="range" min="0" max="1.5" step="0.01">
+        <div class="presets"><button class="op-btn" type="button" data-set='{"tp":0}'>none</button><button class="op-btn" type="button" data-set='{"t":1,"tp":0.67}'>the lecture</button></div>
+      </div>
+      <div class="knob knob--u">
+        <div class="knob__row"><label for="k4-u">Attraction, <i>U</i></label><output data-out="U"></output></div>
+        <input id="k4-u" data-key="U" type="range" min="0.01" max="1.5" step="0.01">
+        <div class="knob__hint" data-out="Uhint"></div>
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k4-sp">Playback</label><output data-out="wsp"></output></div>
+        <input id="k4-sp" data-key="wsp" type="range" min="0" max="3" step="1">
+        <div class="knob__hint">time units ħ/ε per second</div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The ring <small>a lone electron, and the pair</small></span></div>
+        <div class="cv"><canvas id="cv-walk" role="img" aria-label="The 31 cells of the ring, twice: above, a lone electron's probability, which stays in the middle; below, where the pair's electrons are, which spreads along the ring when there is a metric"></canvas></div>
+        <div class="view__note" id="walk-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Where the two electrons are</span></div>
+        <div class="cv"><canvas id="cv-joint" role="img" aria-label="The chance of finding the spin-up electron in one cell and the spin-down electron in another, as a map: it spreads along the diagonal, where the two are together, and stays narrow across it"></canvas></div>
+        <div class="view__note" id="joint-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Spread over time</span></div>
+        <div class="cv"><canvas id="cv-spread" role="img" aria-label="Against time: the spread of the pair's centre, the distance between its two electrons, the lone electron's spread, and the formula for a pair that hops with U g over 2"></canvas></div>
+        <div class="view__note" id="spread-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#f4f4f5"><span class="dot"></span><span style="color:#d9dbe0">a lone electron</span></li>
+      <li style="color:#3ccfb8"><span class="dot"></span><span style="color:#d9dbe0">the pair: its centre</span></li>
+      <li style="color:#3ccfb8"><span class="dash"></span><span style="color:#d9dbe0">the distance between its two electrons</span></li>
+      <li style="color:#ffb547"><span class="dash"></span><span style="color:#d9dbe0">a pair hopping with Ug/2</span></li>
+    </ul>
+  </section>
+
+  <!-- ===================== 5 · many pairs ===================== -->
+  <section class="panel mode-intro" aria-labelledby="s5-title">
+    <h2 id="s5-title"><span class="part-num">5</span>Many pairs: the stiffness</h2>
+    <p>In a superconductor all the pairs share one wave. Twist its phase along the chain and a current flows, but the twist costs energy: how much is the stiffness. Here it is the lecture's formula, with the pair's mass taken from the exact band of part 3. The stiffness from motion, the textbook's \(e^2n/m^*\), is zero for a flat band. Kopnin found in 2011 that a flat band can still carry a supercurrent; Peotta and Törmä tied its stiffness to the quantum metric in 2015. Like the lecture, this is mean-field theory: each pair feels only the average of all the others.</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> twist the phase and watch the energy grow as the square of the twist. Change the filling: the stiffness is largest at half filling, where there are many pairs and room to move. Then turn the hop to the next cell to zero: the clocks still twist, but nothing resists.</div>
+  </section>
+
+  <section class="panel stage" id="stage5" aria-label="The stiffness of many pairs">
+    <div class="stage__bar"><span class="badge" id="badge5" role="status" aria-live="off"></span></div>
+    <div class="knobs knobs--5">
+      <div class="knob knob--t">
+        <div class="knob__row"><label for="k5-t">Hop inside a cell, <i>t</i></label><output data-out="t"></output></div>
+        <input id="k5-t" data-key="t" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--tp">
+        <div class="knob__row"><label for="k5-tp">Hop to the next cell, <i>t′</i></label><output data-out="tp"></output></div>
+        <input id="k5-tp" data-key="tp" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--u">
+        <div class="knob__row"><label for="k5-u">Attraction, <i>U</i></label><output data-out="U"></output></div>
+        <input id="k5-u" data-key="U" type="range" min="0.01" max="1.5" step="0.01">
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k5-nu">Filling, <i>ν</i></label><output data-out="nu"></output></div>
+        <input id="k5-nu" data-key="nu" type="range" min="0" max="1" step="0.01">
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k5-ph">Twist across the chain, <i>φ</i></label><output data-out="ph"></output></div>
+        <input id="k5-ph" data-key="ph" type="range" min="0" max="12.566" step="0.01">
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">The pairs' shared phase</span></div>
+        <div class="cv"><canvas id="cv-twist" role="img" aria-label="A clock in each cell for the pairs' shared phase; with a twist, the clock hands turn a little from cell to cell, and an arrow shows the current that flows"></canvas></div>
+        <div class="view__note" id="twist-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Stiffness: motion, or shape</span></div>
+        <div class="cv"><canvas id="cv-stiff" role="img" aria-label="Two bars: the stiffness from motion, zero for a flat band, and the stiffness from the shape, nu times one minus nu times one over the pair's mass"></canvas></div>
+        <div class="view__note" id="stiff-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">Stiffness against filling</span></div>
+        <div class="cv cv--click"><canvas id="cv-dome" role="img" aria-label="The stiffness against the filling: a dome, largest at half filling, with a cursor at the present filling. Click to choose the filling" tabindex="0"></canvas></div>
+        <div class="view__note" id="dome-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 6 · the limits ===================== -->
+  <section class="panel mode-intro" aria-labelledby="s6-title">
+    <h2 id="s6-title"><span class="part-num">6</span>An honest limit: the metric that counts</h2>
+    <p>Rebuild the chain as separate dimers: each a bonded only to one b in the next cell, with a and b at different energies so the gap is the same. Its flat band's shape changes with momentum at the same rate, so the usual formula gives the same metric. Yet the pair is frozen: a pair on a dimer has nowhere to go. The metric that counts is the one you can't remove by moving the orbitals around: slide each b onto the a it's bonded to, and the dimers' metric left is zero, while the chain's can't be lowered at all (Huhtinen and colleagues, 2022).</p>
+    <div class="note note--warn" style="margin-top:12px"><b>Try this:</b> run both rings side by side. Then slide orbital b with the slider and watch each metric: the chain's is lowest where b sits on a, the dimers' falls to zero one cell over. The other limits are in the lecture: real flat bands aren't perfectly flat, and beyond mean field the stiffness can fall below what the metric predicts.</div>
+  </section>
+
+  <section class="panel stage" id="stage6" aria-label="The dimer chain, computed live">
+    <div class="stage__bar">
+      <div class="stage__grp">
+        <button class="btn-play btn-quiet" type="button" id="run6" aria-pressed="false">▶ Let them go</button>
+        <button class="btn-quiet" type="button" id="reset6">Start again</button>
+      </div>
+      <span class="badge" id="badge6" role="status" aria-live="off"></span>
+    </div>
+    <div class="knobs">
+      <div class="knob knob--t">
+        <div class="knob__row"><label for="k6-t">Hop inside a cell, <i>t</i></label><output data-out="t"></output></div>
+        <input id="k6-t" data-key="t" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--tp">
+        <div class="knob__row"><label for="k6-tp">Hop to the next cell, <i>t′</i></label><output data-out="tp"></output></div>
+        <input id="k6-tp" data-key="tp" type="range" min="0" max="1.5" step="0.01">
+      </div>
+      <div class="knob knob--u">
+        <div class="knob__row"><label for="k6-u">Attraction, <i>U</i></label><output data-out="U"></output></div>
+        <input id="k6-u" data-key="U" type="range" min="0.01" max="1.5" step="0.01">
+      </div>
+      <div class="knob">
+        <div class="knob__row"><label for="k6-dl">Slide orbital b by</label><output data-out="dl"></output></div>
+        <input id="k6-dl" data-key="dl" type="range" min="-1" max="1" step="0.01">
+        <div class="knob__hint">cells, for the metric only</div>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="view__head"><span class="view__title">Chain, and dimers</span></div>
+        <div class="cv"><canvas id="cv-dimer" role="img" aria-label="Above, the chain with its hops; below, the dimers, each a bonded to one b in the next cell. The pair's probability on each, drawn per cell"></canvas></div>
+        <div class="view__note" id="dimer-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The metric as b slides</span></div>
+        <div class="cv cv--click"><canvas id="cv-slide" role="img" aria-label="The metric from the usual formula against how far orbital b is placed from a: for the chain, lowest at zero; for the dimers, the same at zero but falling to zero one cell over. Click to choose the slide" tabindex="0"></canvas></div>
+        <div class="view__note" id="slide-note"></div>
+      </div>
+      <div class="view">
+        <div class="view__head"><span class="view__title">The pair's spread</span></div>
+        <div class="cv"><canvas id="cv-dspread" role="img" aria-label="The spread of the pair's centre against time on the chain, which grows, and on the dimers, which stays at zero"></canvas></div>
+        <div class="view__note" id="dspread-note"></div>
+      </div>
+    </div>
+    <ul class="legend-dark" aria-label="Colour key">
+      <li style="color:#3ccfb8"><span class="line"></span><span style="color:#d9dbe0">the chain</span></li>
+      <li style="color:#c4a7ff"><span class="line"></span><span style="color:#d9dbe0">the dimers</span></li>
+      <li style="color:#ffb547"><span class="dash"></span><span style="color:#d9dbe0">where b is placed</span></li>
+    </ul>
+  </section>
+
+  <!-- Predict first -->
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · The lecture's chain</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0.67,"go":"stage1"}'>Load: t′ = 2t/3</button></div>
+        <p>With \(t=1\) and \(t'=0.67\), how far apart are the two flat bands, and what is the metric?</p>
+        <details><summary>Show answer</summary>
+          <p>\(|\mathbf d|=\sqrt{1+4(0.67)^2}=1.67\), so the gap is \(2|\mathbf d|=3.34\). The metric is \(g=0.4489/2.796=0.161\) (exactly 0.16 at \(t'=2t/3\)): the ring's radius is \(r=2t'/|\mathbf d|=0.80\), and \(g=r^2/4\).</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · One full winding</span><button class="predict__load" type="button" data-load='{"t":0,"tp":0.67,"go":"stage1"}'>Load: no hop inside the cell</button></div>
+        <p>Take away the hop inside the cell. What happens to the ring, and to the metric? Does it depend on \(t'\)?</p>
+        <details><summary>Show answer</summary>
+          <p>The ring becomes a great circle, \(r=1\): the arrow winds once all the way round, and \(g=\tfrac14\) for any \(t'\). That is the least a shape that winds once round a great circle can have.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · How far one electron goes</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0.67,"go":"stage2"}'>Load: one electron</button></div>
+        <p>One electron starts on orbital a of the middle cell. What is the largest spread it ever reaches, and how often does it come back?</p>
+        <details><summary>Show answer</summary>
+          <p>Its spread swings between 0 and 0.8 cells, exactly \(r=2t'/|\mathbf d|\), and it is back on its first orbital every \(\pi/|\mathbf d|=1.88\) time units. With no hop inside the cell the swing reaches one cell.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · The pair's mass</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0.67,"U":0.33,"K":0,"go":"stage3"}'>Load: U = 0.33</button></div>
+        <p>With \(U=0.33\), a tenth of the gap, what does the formula give for \(\hbar^2/m_\text{pair}\)? How close is the exact band?</p>
+        <details><summary>Show answer</summary>
+          <p>\(Ug=0.33\times0.161=0.053\). The exact value is about 5% lower, 0.050: \(U\) is a tenth of the gap, so the electrons borrow a little from the upper band. At \(U=0.07\), a fiftieth of the gap, the two agree to about 1%.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · No hop to the next cell</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0,"U":0.33,"go":"stage4","run":4}'>Load: t′ = 0</button></div>
+        <p>With no hop to the next cell, can the pair move? Is it still bound?</p>
+        <details><summary>Show answer</summary>
+          <p>It is bound, by about \(U/2\), but it can't move: each cell is cut off from the next, the metric is zero, and the pair's band is flat. The map of the two electrons stays a single dot.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 6 · Twice the attraction</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0.67,"U":0.66,"go":"stage4","run":4}'>Load: U = 0.66</button></div>
+        <p>Double \(U\). Does the pair walk off faster or slower? By how much?</p>
+        <details><summary>Show answer</summary>
+          <p>Faster, nearly twice as fast: the pair hops with \(Ug/2\). In the exact walk its spread at \(\tau=50\) grows from about 1.9 to 3.6 cells, a few per cent short of double because \(U\) is now a fifth of the gap. By \(\tau\approx100\) the faster pair has spread far enough that the ring of 31 cells starts to hold it back. Stronger glue makes a lighter pair, the opposite of an ordinary bound pair, which gets heavier.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 7 · Half filling</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0.67,"U":0.33,"nu":0.5,"go":"stage5"}'>Load: ν = 0.5</button></div>
+        <p>At what filling is the stiffness largest, and what is it there, in units of \(4e^2\varepsilon a/\hbar^2\) (\(a\) = one cell)?</p>
+        <details><summary>Show answer</summary>
+          <p>At half filling, where \(\nu(1-\nu)=\tfrac14\): \(D_s=\tfrac14\times0.050=0.0126\). The textbook's stiffness from motion is zero at every filling.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 8 · Same metric, no motion</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-load='{"t":1,"tp":0.67,"U":0.33,"dl":0,"go":"stage6","run":6}'>Load: chain and dimers</button></div>
+        <p>The chain and the dimers have the same gap and the same metric from the usual formula. Why does only the chain's pair move? What do you get when you slide the dimers' b one cell back?</p>
+        <details><summary>Show answer</summary>
+          <p>The usual formula depends on where you place the orbitals inside a cell. Slide the dimers' b onto the a it is bonded to and their metric falls to 0: all of it came from the placement. The chain's metric is lowest, 0.16, with b on a, so it can't be removed. The minimal metric sets the pair's mass, and for the dimers it is zero.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel notebook" aria-labelledby="nb-title">
+    <div class="notebook__text">
+      <div class="label-caps">Python notebook</div>
+      <h2 id="nb-title">Run the same calculation in Python</h2>
+      <p>The companion Jupyter notebook builds the chain, checks that both bands are flat and that two hops always bring an electron back, computes the metric three ways, finds the pair's band exactly with both bands kept and compares it with \(-U/2+Ug(1-\cos K)\), runs the two-electron walk on a ring of 31 cells by full diagonalization, and shows the dimer chain's frozen pair. It checks every number in this page's answers.</p>
+    </div>
+    <a class="btn btn--brand" href="flat_band_pairs.ipynb" download><svg class="btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14.5V16h12v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Download the notebook</a>
+  </section>
+
+  <!-- What is computed -->
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>The chain:</strong> two orbitals per cell at the same place, \(H(k)=\mathbf d\cdot\boldsymbol\sigma\) with \(\mathbf d=(t,2t'\sin k,-2t'\cos k)\). In real space, a hop \(t\) inside each cell, \(-t'\) from a to the next a, \(+t'\) from b to the next b, and \(\mp t'\) across (a to the next b, b to the next a). It is the Creutz ladder (M. Creutz, 1999) with a hop inside the cell that keeps both bands flat and tunes the metric (Creutz's own rung would bend the bands). On a ring, \(h^2=(t^2+4t'^2)\,\mathbb 1\) exactly.</li>
+          <li><strong>The shape:</strong> the flat band's arrow on the sphere is \(\mathbf n=\langle u|\boldsymbol\sigma|u\rangle=-\hat{\mathbf d}\): a ring at fixed \(n_x=-t/|\mathbf d|\), radius \(r=2t'/|\mathbf d|\), and \(g=r^2/4\). The metric from the usual formula is also computed numerically, \(1-|\langle u_k|u_{k+\Delta k}\rangle|^2\) over \((\Delta k)^2\), averaged over the zone, with orbital b placed \(\delta\) cells from a (\(u_b\to u_b\,e^{ik\delta}\)).</li>
+          <li><strong>One electron:</strong> exact, \(\psi(\tau)=\cos(|\mathbf d|\tau)\psi_0-i\sin(|\mathbf d|\tau)h\psi_0/|\mathbf d|\), on 41 cells. The grey comparison is one orbital per cell with hop \(t'\), whose spread is exactly \(\sqrt2\,t'\tau\).</li>
+          <li><strong>The pair's band:</strong> two electrons, spin up and spin down, with \(-U\) when both are on the same orbital of the same cell, and both bands kept. For each total momentum \(K\), a bound state has \(\det[\mathbb 1+U\chi(K,E)]=0\), where \(\chi_{\alpha\beta}=\frac1N\sum_k\sum_{n,m}w_\alpha\bar w_\beta/(E-\varepsilon_n-\varepsilon_m)\) and \(w_\alpha=\psi^n_\alpha(k)\,\psi^m_\alpha(K-k)\); since both bands are flat, \(\varepsilon_n+\varepsilon_m\) takes only three values. The roots below \(-2|\mathbf d|\) are found by bisection, with 96 momenta. Energies are measured from \(-2|\mathbf d|\), twice the flat band's energy. \(\hbar^2/m_\text{pair}\) is the curvature of the lowest root at \(K=0\).</li>
+          <li><strong>The walk:</strong> the two-electron wave on a ring of 31 cells (62 orbitals, \(62^2=3844\) amplitudes), started with both electrons on orbital a of the middle cell, and evolved by a Chebyshev expansion of \(e^{-iH\Delta\tau}\), accurate to machine precision; the norm stays 1 to 12 digits. The distance between the two is measured the shorter way round the ring, and the pair's centre, the midpoint along it, from the starting cell. Only a quarter of this starting wave is in the lower flat band (a quarter is in the upper band, flat with the same metric, and half has one electron in each), so the line \(\sqrt2\,(Ug/2)\,\tau\) is a guide, not an exact fit.</li>
+          <li><strong>The stiffness:</strong> the lecture's mean-field formula \(D_s=(2e)^2n_\text{pair}(1-\nu)/m_\text{pair}\) with \(n_\text{pair}=\nu\) per cell and the exact \(\hbar^2/m_\text{pair}\), shown in units of \(4e^2\varepsilon a/\hbar^2\), with \(a\) one cell. The twist energy is \(\tfrac12(\hbar/2e)^2D_s(\varphi/L)^2L\) for a twist \(\varphi\) across a chain of \(L=31\) cells, shown in units of \(\varepsilon\). This is the step the lecture calls mean-field theory, where each pair feels only the average of all the others: exact simulations can give less.</li>
+          <li><strong>The dimers:</strong> the same flat-band shape as a chain of isolated dimers, \(u(k)=(1,\lambda e^{-ik})/\sqrt{1+\lambda^2}\), with \(\lambda\) chosen so the usual formula gives the chain's metric, and the same gap: \(H=|\mathbf d|\,(1-2|u\rangle\langle u|)\), each a bonded to one b in the next cell.</li>
+          <li><strong>Check:</strong> this page's model.js was run against the Python model the video was built on: with \(t=0.3\), \(t'=0.2\) (gap 1) and \(U=0.1\), the pair's energy at rest agrees to six digits (\(-0.051249\)); one electron's largest spread is 0.800 cells; and the dimers' pair band is flat to \(10^{-7}\). The walk agrees with the notebook's full diagonalization to four decimals: at \(t=1\), \(t'=0.67\), \(U=0.33\) the pair's centre has spread 1.8924, 3.7204 and 6.1047 cells at \(\tau=50\), 100 and 200.</li>
+        </ul>
+        <p class="prose-refs">M. Creutz, "End states, ladder compounds, and domain-wall fermions", Phys. Rev. Lett. 83, 2636 (1999). J. Vidal, B. Douçot, R. Mosseri and P. Butaud, "Interaction induced delocalization for two particles in a periodic potential", Phys. Rev. Lett. 85, 3906 (2000). N. B. Kopnin, "Surface superconductivity in multilayered rhombohedral graphene: Supercurrent", JETP Lett. 94, 81 (2011). S. Peotta and P. Törmä, "Superfluidity in topologically nontrivial flat bands", Nat. Commun. 6, 8944 (2015). P. Törmä, L. Liang and S. Peotta, "Quantum metric and effective mass of a two-body bound state in a flat band", Phys. Rev. B 98, 220511(R) (2018). K.-E. Huhtinen, J. Herzog-Arbeitman, A. Chew, B. A. Bernevig and P. Törmä, "Revisiting flat band superconductivity: dependence on minimal quantum metric and band touchings", Phys. Rev. B 106, 014518 (2022). J. S. Hofmann, E. Berg and D. Chowdhury, "Superconductivity, charge density wave, and supersolidity in flat bands with a tunable quantum metric", Phys. Rev. Lett. 130, 226001 (2023).</p>
+      </div>
+    </details>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="model.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
