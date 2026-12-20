@@ -16,6 +16,8 @@ assets/js/plot.js     Small canvas plotting helper used by the labs
 assets/js/bloch-sphere.js
                       Sphere drawing shared by the quantum computing, magnetization and quantum geometry labs
 assets/img/           Favicon and images
+elements/             The Elements page (elements/#he opens helium): an interactive periodic table for the
+                      Critical Elements videos. See "Elements page" below.
 labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some add views.js);
                       the quantum metric lab has metric.js, and also loads the Berry phase
                       lab's physics.js and views.js; the space groups lab has data.js (all 230
@@ -59,6 +61,23 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 
 Each lab folder holds its page, its JavaScript and its companion Jupyter
 notebook (saved without outputs).
+
+## Elements page
+
+`elements/` holds an interactive periodic table for the Critical Elements series, one element per video.
+Hovering over a tile shows the element's properties; elements with an episode are lit (▶) and open a panel
+with the video (click to play, from youtube-nocookie.com), the summary card to download, and the key facts
+as text. Each element has its own link, for example `professornano.me/elements/#he`, for the video description.
+
+| File | What it holds |
+|---|---|
+| `elements/data/elements.json` | Properties of all 118 elements, from PubChem's periodic table (public domain), reduced and corrected by `elements/data/build_elements_json.py`; see `elements/data/README.md` |
+| `elements/data/episodes.json` | One entry per episode: symbol, title, YouTube id (`null` shows "Video coming soon"), thumbnail, card, facts file, links, related labs |
+| `elements/cards/<symbol>.png`, `<symbol>_facts.json` | The episode's summary card and the same lines as text, both written by the episode's `make_summary_card.py` |
+
+To add an episode: copy its card and facts file into `elements/cards/`, add its entry to `episodes.json`, and
+add it to the plain episode list in `elements/index.html` (shown without JavaScript). When the video is public,
+set `youtube` to its id and `thumbnail` to a copy of its thumbnail in `elements/cards/`.
 
 ## Track colours
 
