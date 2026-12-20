@@ -47,6 +47,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Crystals & energy bands | The Lattice Wake | `labs/lattice-wake/` |
 | Quantum geometry | Berry Phase, Connection and Curvature | `labs/berry-phase/` |
 | Quantum geometry | The Quantum Metric | `labs/quantum-metric/` |
+| Quantum geometry | Pairs in a Flat Band | `labs/flat-band-pairs/` |
 | Nanoscale transport | Graphene Ballistic Transport | `labs/graphene-ballistic-transport/` |
 | Nanoscale transport | Physics of the Nanoscale Transistor | `labs/nanoscale-transistor/` |
 | Spintronics | Magnetization Dynamics and the LLG Equation | `labs/magnetization-dynamics/` |
