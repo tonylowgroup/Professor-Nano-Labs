@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elements · Professor Nano Labs</title>
+<meta name="description" content="An interactive periodic table from the Professor Nano YouTube channel. Hover over any element for its properties. Elements with a Critical Elements episode open their key facts, summary card and video.">
+<meta property="og:title" content="Elements · Professor Nano Labs">
+<meta property="og:description" content="The periodic table of the Critical Elements series: one element per video, with its key facts, summary card and video.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Carlito:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="elements.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ============ Top bar (shared by every page) ============ -->
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../index.html">Home</a>
+      <a href="../index.html#labs">Labs</a>
+      <a href="index.html" aria-current="page">Elements</a>
+      <a href="../index.html#how">How it works</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano" data-youtube>YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="el-hero">
+  <div class="shell">
+    <div class="eyebrow eyebrow--light">Critical Elements · Professor Nano</div>
+    <h1>The elements</h1>
+    <p>One element per video: the physics that makes it special, the technology that needs it, where it comes from and what it costs. <span class="el-js-only">Hover over any element or tap it for its properties; from the keyboard, tab to the table and use the arrow keys. Lit elements <span class="el-hero__badge" aria-hidden="true">&#x25B6;&#xFE0E;</span> have an episode: open one for its key facts, its summary card and the video.</span></p>
+  </div>
+</header>
+
+<main id="main" class="el-main">
+
+  <!-- The episodes as a plain list. It works without JavaScript; with JavaScript it is rebuilt from data/episodes.json
+       and shown on phones, above the table. Keep this copy in step with data/episodes.json. -->
+  <section class="shell el-episodes" id="el-episodes" aria-labelledby="el-episodes-title">
+    <h2 class="el-episodes__title" id="el-episodes-title">Episodes</h2>
+    <ul class="el-episodes__list" id="el-episodes-list">
+      <li class="el-episodes__item">
+        <span class="el-chip" aria-hidden="true">He</span>
+        <span><strong>Helium, the Liquid That Never Freezes</strong> · Critical Elements, episode 1 ·
+          <a href="cards/he.png">key-facts card (PNG)</a> · video coming soon</span>
+      </li>
+    </ul>
+    <noscript><p class="el-note">The interactive periodic table needs JavaScript. Each episode above has its key-facts card.</p></noscript>
+  </section>
+
+  <section class="el-wide el-table-section el-js-only" aria-labelledby="el-table-title">
+    <h2 class="visually-hidden" id="el-table-title">Periodic table</h2>
+    <p class="el-status" id="el-status" role="status">Loading the periodic table…</p>
+    <p class="el-swipe">Swipe the table sideways to see all of it.</p>
+    <div class="ptable-scroll" id="ptable-scroll">
+      <div class="ptable" id="ptable" role="group" aria-label="Periodic table of the 118 elements. The arrow keys move between elements."></div>
+    </div>
+    <p class="el-credit">
+      Element properties: the <a href="https://pubchem.ncbi.nlm.nih.gov/periodic-table/">PubChem Periodic Table</a>
+      (National Center for Biotechnology Information, NIH; public domain), spot-checked against NIST. Where they differ we follow NIST:
+      helium never freezes at 1 atm, arsenic sublimes instead of melting, neon and mercury boil at 27.10 K and 629.81 K, and the
+      ionization energies of osmium, iridium, platinum, astatine and francium are NIST's. From fermium (100) on, no weighable sample
+      has ever been made, so states, melting points and densities there are estimates.
+    </p>
+  </section>
+
+  <section class="shell el-panel el-js-only" id="el-panel" aria-labelledby="el-panel-title" hidden></section>
+
+</main>
+
+<!-- ============ Footer (shared by every page) ============ -->
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="https://www.youtube.com/@professornano" data-youtube>YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<div class="el-hover" id="el-hover" role="tooltip" hidden></div>
+<script src="elements.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>
