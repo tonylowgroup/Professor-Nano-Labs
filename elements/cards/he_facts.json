@@ -1,0 +1,374 @@
+{
+ "element": "He",
+ "atom": [
+  [
+   [
+    "atomic number ",
+    ""
+   ],
+   [
+    "2",
+    "num"
+   ]
+  ],
+  [
+   [
+    "mass ",
+    ""
+   ],
+   [
+    "4.0026 u",
+    "num"
+   ]
+  ],
+  [
+   [
+    "electrons ",
+    ""
+   ],
+   [
+    "1s²",
+    "num"
+   ],
+   [
+    ", a full shell",
+    ""
+   ]
+  ],
+  [
+   [
+    "24.6 eV",
+    "num"
+   ],
+   [
+    " to remove one:",
+    ""
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "the most of any element",
+    ""
+   ]
+  ],
+  [
+   [
+    "the least polarizable atom:",
+    ""
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "0.205 Å³",
+    "num"
+   ]
+  ],
+  [
+   [
+    "5.2",
+    "num"
+   ],
+   [
+    " parts per million",
+    ""
+   ],
+   [
+    " ",
+    ""
+   ],
+   [
+    "of the air",
+    ""
+   ]
+  ]
+ ],
+ "panels": [
+  {
+   "title": "Too light to freeze",
+   "colour": "#8fd0ff",
+   "lines": [
+    [
+     [
+      "boils at ",
+      ""
+     ],
+     [
+      "4.2 K",
+      "num"
+     ],
+     [
+      " and never freezes at 1 atm",
+      ""
+     ]
+    ],
+    [
+     [
+      "it turns solid only above ",
+      ""
+     ],
+     [
+      "≈ 25 atm",
+      "num"
+     ]
+    ],
+    [
+     [
+      "why: ",
+      ""
+     ],
+     [
+      "zero-point motion",
+      "term"
+     ],
+     [
+      " beats a ",
+      ""
+     ],
+     [
+      "10 K",
+      "num"
+     ],
+     [
+      " pull",
+      ""
+     ]
+    ],
+    [
+     [
+      "helium-4 is a superfluid below ",
+      ""
+     ],
+     [
+      "2.17 K",
+      "num"
+     ]
+    ],
+    [
+     [
+      "helium-3 (a fermion): superfluid below ",
+      ""
+     ],
+     [
+      "≈ 1 mK",
+      "num"
+     ]
+    ],
+    [
+     [
+      "6.6 %",
+      "num"
+     ],
+     [
+      " helium-3 dissolves in helium-4, even at 0 K",
+      ""
+     ]
+    ]
+   ]
+  },
+  {
+   "title": "Who needs it",
+   "colour": "#ffb547",
+   "lines": [
+    [
+     [
+      "the only liquid below ",
+      ""
+     ],
+     [
+      "13.8 K",
+      "num"
+     ]
+    ],
+    [
+     [
+      "MRI: ",
+      ""
+     ],
+     [
+      "≈ 1,500 litres",
+      "num"
+     ],
+     [
+      " in a standard magnet",
+      ""
+     ]
+    ],
+    [
+     [
+      "chip fabs, rocket launches, physics labs",
+      ""
+     ]
+    ],
+    [
+     [
+      "quantum computers: fridges at ",
+      ""
+     ],
+     [
+      "≈ 0.01 K",
+      "num"
+     ]
+    ],
+    [
+     [
+      "dilution fridges run on that ",
+      ""
+     ],
+     [
+      "6.6 %",
+      "num"
+     ]
+    ]
+   ]
+  },
+  {
+   "title": "Where it comes from",
+   "colour": "#2ed3b7",
+   "lines": [
+    [
+     [
+      "made by alpha decay in rock, very slowly",
+      ""
+     ]
+    ],
+    [
+     [
+      "caught only in natural gas",
+      ""
+     ]
+    ],
+    [
+     [
+      "in the air, it escapes to space",
+      ""
+     ]
+    ],
+    [
+     [
+      "2025 output: ",
+      ""
+     ],
+     [
+      "190 million m³",
+      "num"
+     ],
+     [
+      "; US + Qatar make ",
+      ""
+     ],
+     [
+      "¾",
+      "num"
+     ]
+    ]
+   ],
+   "bar": {
+    "pieces": [
+     {
+      "label": "US 81",
+      "value": 81,
+      "colour": "#8fd0ff"
+     },
+     {
+      "label": "Qatar 63",
+      "value": 63,
+      "colour": "#6fb4e0"
+     },
+     {
+      "label": "",
+      "value": 18,
+      "colour": "#5a8fb3"
+     },
+     {
+      "label": "",
+      "value": 11,
+      "colour": "#4c7896"
+     },
+     {
+      "label": "",
+      "value": 17,
+      "colour": "#3d4f60"
+     }
+    ],
+    "note": "Russia, Algeria and others"
+   }
+  },
+  {
+   "title": "Price, shocks, substitutes",
+   "colour": "#f2677a",
+   "lines": [
+    [
+     [
+      "Grade-A price, 2025: ",
+      ""
+     ],
+     [
+      "≈ $12",
+      "num"
+     ],
+     [
+      " per m³",
+      ""
+     ]
+    ],
+    [
+     [
+      "March 2026: Qatar's halt cut ",
+      ""
+     ],
+     [
+      "≈ a third",
+      "num"
+     ],
+     [
+      " of supply",
+      ""
+     ]
+    ],
+    [
+     [
+      "balloons → hydrogen; welding → argon",
+      ""
+     ]
+    ],
+    [
+     [
+      "below ",
+      ""
+     ],
+     [
+      "13.8 K",
+      "num"
+     ],
+     [
+      ": no substitute, only recycling",
+      ""
+     ]
+    ],
+    [
+     [
+      "known resources: ",
+      ""
+     ],
+     [
+      "≈ 200 years",
+      "num"
+     ],
+     [
+      " at today's use",
+      ""
+     ]
+    ]
+   ]
+  }
+ ],
+ "title": "Helium: the key facts",
+ "subtitle": "Critical Elements, episode 1  ·  Professor Nano",
+ "sources": "Sources: USGS Mineral Commodity Summaries 2026 (output, price, resources; the 200 years is our estimate from them); NIST; QatarEnergy and AP (2026); Watson, Reppy & Richardson 1969.",
+ "card": "summary_card_draft.png",
+ "draft": true
+}
