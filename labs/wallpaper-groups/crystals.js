@@ -1,4 +1,4 @@
-/* Wallpaper groups lab: the crystals of tab 2, each with the distortions that lower its symmetry.
+/* Wallpaper groups lab: the crystals of the tab that breaks the symmetry, each with the distortions that lower its symmetry.
    build(v) returns the cell M (columns a and b, in the plane) and the atoms in cell coordinates.
    Nothing here states a group: physics.js finds it from the atoms. */
 (function (root) {
