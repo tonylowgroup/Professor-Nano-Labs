@@ -123,6 +123,28 @@
     return { els, cells, abelian: cells.every((r, i) => r.every((c, j) => c.i === cells[j][i].i)) };
   }
 
+  // ---------- subgroups of the point operations; every lattice slide is kept ----------
+  // sets are lists of positions in table(g).els, which starts with E
+  function closure(t, set) {   // the smallest subgroup that contains the set
+    const s = new Set([0, ...set]); let n;
+    do { n = s.size; for (const i of [...s]) for (const j of [...s]) s.add(t.cells[i][j].i); } while (s.size > n);
+    return [...s].sort((a, b) => a - b);
+  }
+  function subgroups(g, t) {   // start from E and keep adding one more move
+    const out = new Map(), todo = [[0]];
+    while (todo.length) { const s = todo.pop(), k = s.join(); if (out.has(k)) continue; out.set(k, s); t.els.forEach((e, i) => { if (!s.includes(i)) todo.push(closure(t, [...s, i])); }); }
+    const list = [...out.values()].sort((a, b) => a.length - b.length || a.reduce((d, v, i) => d || v - b[i], 0)).map(els => ({ els, key: els.join(), sch: pointName(els.map(i => t.els[i].op.W)).sch, sym: groupOf(g, els.map(i => t.els[i].op)) }));
+    const inside = (a, b) => a.els.length < b.els.length && a.els.every(i => b.els.includes(i));
+    list.forEach(b => { b.below = list.filter(a => inside(a, b) && !list.some(c => inside(a, c) && inside(c, b))).map(a => a.key); });   // the next ones down
+    return list;
+  }
+  function groupOf(g, ops) {   // the wallpaper group made of these operations and all of g's lattice slides
+    const C = g.lat === 'crect' ? [[0.5, -0.5], [0.5, 0.5]] : I, Ci = inv(C);
+    return identify(ops.map(o => ({ W: mm(mm(Ci, o.W), C), w: mv(Ci, o.w) })), mm(g.M, C));
+  }
+  // the copies g x of a general point split into teams that the subgroup moves among themselves: H g for each g
+  function teams(t, set) { const team = Array(t.els.length).fill(-1); let n = 0; t.els.forEach((e, i) => { if (team[i] < 0) { set.forEach(h => { team[t.cells[h][i].i] = n; }); n++; } }); return team; }
+
   // every rotation centre, mirror and glide line passing near a window |x|,|y| < half (cartesian)
   function elements(ops, cv, M, half) {
     const pts = new Map(), lines = new Map(), Mi = inv(M);
@@ -211,6 +233,6 @@
     if (g.lat === 'rect') return [K('Γ', 0, 0), K('X', 0.5, 0), K('S', 0.5, 0.5), K('Y', 0, 0.5)];
     return [K('Γ', 0, 0)];
   }
-  const api = { opName, nameIn, table, add, sub, scl, dot, norm, mv, mm, det, inv, tr, isInt, mod1, sameM, near, shape, LATTICES, GROUPS, group, bySym, parse, classify, moved, elements, identify, detect, stabiliser, pointName, primitive, recip, zone, equivK, pointOps, little, namedK };
+  const api = { opName, nameIn, table, closure, subgroups, teams, add, sub, scl, dot, norm, mv, mm, det, inv, tr, isInt, mod1, sameM, near, shape, LATTICES, GROUPS, group, bySym, parse, classify, moved, elements, identify, detect, stabiliser, pointName, primitive, recip, zone, equivK, pointOps, little, namedK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WP = api;
 })(typeof window === 'undefined' ? globalThis : window);
