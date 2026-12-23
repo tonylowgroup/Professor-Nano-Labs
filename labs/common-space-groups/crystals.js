@@ -38,7 +38,7 @@
     { n: 187, set: 'Hexagonal', ids: ['wc'], why: 'A horizontal mirror and no inversion. A single layer of MoS₂ has this same point group, D₃ₕ.' },
     { n: 166, set: 'Trigonal', ids: ['bi2se3'], why: 'Bi₂Se₃ and Bi₂Te₃, the best-known topological insulators, and rhombohedral graphite.' },
     { n: 164, set: 'Trigonal', ids: ['tis2'], why: 'The 1T layered crystals: TiS₂, TiSe₂, and the hydroxides such as Mg(OH)₂.' },
-    { n: 167, set: 'Trigonal', ids: ['al2o3'], why: 'Sapphire, ruby and calcite. Its upright reflections all need a slide by half of c.' },
+    { n: 167, set: 'Trigonal', ids: ['al2o3'], why: 'Sapphire, ruby and calcite. Its upright reflections work only with a slide, here by half of c.' },
     { n: 152, set: 'Trigonal', ids: ['quartz'], why: 'Quartz, and tellurium. Its atoms wind round 3₁ screw axes, so the crystal is chiral.' },
     { n: 123, set: 'Tetragonal', ids: ['cuau'], why: 'A cube stretched along one axis. CuAu and FePt order this way, and FePt stores the bits in the newest hard disks.' },
     { n: 139, set: 'Tetragonal', ids: ['bafe2as2'], why: 'BaFe₂As₂, the parent of an iron superconductor, and the ideal structure of many layered copper oxides.' },
