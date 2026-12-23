@@ -18,38 +18,37 @@
 <style>
   :root { color-scheme: light; }
   .plot-box.plot-box--stage { height: 480px; }
-  .stage { touch-action: none; border-radius: 10px; border: 1px solid var(--line); }
+  .stage { border-radius: 10px; border: 1px solid var(--line); }
   .stage:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
-  .op-panel { height: 480px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--surface); }
+  .op-panel { height: 480px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--surface); display: grid; grid-template-columns: minmax(34px, max-content) minmax(0, 1fr); column-gap: 12px; align-content: start; }
+  .op-panel h4 { grid-column: 1 / -1; }
   .op-panel h4 { font-size: 13px; color: var(--muted); margin: 10px 8px 4px; }
   .op-panel h4:first-child { margin-top: 4px; }
-  .op-btn { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 40px; text-align: left; border: 0; background: transparent; padding: 5px 8px; border-radius: 7px; font: inherit; color: var(--ink-2); cursor: pointer; }
-  .has-shifts .op-btn { grid-template-columns: 94px minmax(0, 1fr) auto; }
+  .op-btn { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; width: 100%; min-height: 40px; text-align: left; border: 0; background: transparent; padding: 5px 8px; border-radius: 7px; font: inherit; color: var(--ink-2); cursor: pointer; }
   .op-btn b { white-space: nowrap; }
-  sub { font-size: .72em; line-height: 0; }
+  sub, sup { font-size: .72em; line-height: 0; }
   .mag-view.mag-view--mult { grid-template-columns: minmax(0, 1fr) auto; }
-  .mag-view--mult .op-panel { height: auto; max-height: none; overflow-x: auto; }
+  .mag-view--mult .op-panel { display: block; height: auto; max-height: none; overflow-x: auto; }
   .mult { border-collapse: separate; border-spacing: 2px; margin: 0 auto; --c: 40px; }
   .mult--big { --c: 30px; }
-  .mult caption { font-size: 13px; color: var(--muted); padding: 4px 0 8px; }
+  .mult-cap { font-size: 13px; color: var(--muted); margin: 4px 4px 8px; min-width: 200px; }
   .mult th { width: var(--c); height: var(--c); font-size: 15px; font-weight: 700; color: #7a4d08; background: #fdf1dc; border-radius: 5px; padding: 0; text-align: center; white-space: nowrap; }
   .mult th:empty { background: none; }
-  .mult th[data-on] { background: #c98a1e; color: #fff; }
+  .mult th[data-on] { background: #946000; color: #fff; }
   .mult td { padding: 0; }
   .mult button { position: relative; width: var(--c); height: var(--c); border: 0; border-radius: 5px; padding: 0; font: inherit; font-size: 15px; color: var(--ink); background: var(--tint); cursor: pointer; white-space: nowrap; }
   .mult button.flip { background: #f7ead0; }
   .mult--big th, .mult--big button { font-size: 13px; }
   .mult button:hover { box-shadow: inset 0 0 0 2px var(--brand); }
   .mult button[aria-pressed="true"] { background: var(--brand); color: #fff; }
-  .mult button i { position: absolute; top: 0; right: 3px; font-style: normal; font-size: 13px; line-height: 1; }
-  .mult .has-t { border-bottom: 2px dashed #2e7d32; }
+  .mult button i { position: absolute; top: 0; left: 3px; font-style: normal; font-size: 13px; line-height: 1; }
+  .mult .has-t { display: inline-block; line-height: 1.15; padding-bottom: 5px; border-bottom: 2px dashed #2e7d32; }
   .mult th[data-on] .has-t { border-color: #fff; }
   .mult.mult--pick th { background: none; }
-  .mult--pick caption { text-align: left; }
   .mult--pick button { font-weight: 700; color: #7a4d08; background: #fdf1dc; }
   .mult--pick button[aria-pressed="true"] { background: #0c8375; }
   .mult--pick button:disabled { cursor: default; box-shadow: none; }
-  .mult--pick td span { display: block; text-align: center; line-height: var(--c); width: var(--c); height: var(--c); border-radius: 5px; font-size: 15px; color: #6d7f8a; background: #f1f5f7; }
+  .mult--pick td span { display: block; text-align: center; line-height: var(--c); width: var(--c); height: var(--c); border-radius: 5px; font-size: 15px; color: #546673; background: #f1f5f7; }
   .mult--pick.mult--big td span { font-size: 13px; }
   .mult--pick td .in { background: #cdebe6; color: #0a4f48; font-weight: 600; }
   .mult--pick td .out { background: #cf4436; color: #fff; font-weight: 700; }
@@ -79,10 +78,6 @@
   .op-btn[aria-pressed="true"] { background: var(--brand); color: #fff; }
   .op-btn b { font-size: 16px; }
   .op-btn span { font-size: 13px; line-height: 1.35; }
-  .op-btn em { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
-  .is-kept em { background: #dcf1ee; color: #0a6257; }
-  .is-changed em { background: #fdf1dc; color: #7a4d08; }
-  .is-lost em { background: #fbe5e2; color: #a5372c; }
   .is-lost:not([aria-pressed="true"]) b, .is-lost:not([aria-pressed="true"]) span { opacity: .8; }
   .lat-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 8px; align-items: center; margin-top: 8px; }
   .lat-row > span { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
@@ -91,20 +86,32 @@
   .presets.presets--two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
   .scrub { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
   .scrub input { flex: 1; accent-color: var(--brand); }
-  .op-card { min-height: 300px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+  .op-card { margin-top: 10px; min-height: 300px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
   .op-card p { margin: 0 0 10px; }
   .op-card .mat { display: inline-grid; grid-template-columns: repeat(2, 2em) 1.4em 2.6em; gap: 2px 6px; font-variant-numeric: tabular-nums; font-size: 16px; padding: 8px 12px; border-left: 2px solid var(--ink-2); border-right: 2px solid var(--ink-2); border-radius: 4px; margin: 4px 0 10px; }
   .op-card .mat span { text-align: right; }
   .op-card code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
   .op-card .mat span:nth-child(4n) { border-left: 1px solid var(--line); }
   .swatch--ring { width: 11px; height: 11px; border: 2.5px solid currentColor; border-radius: 50%; background: #fff; box-sizing: border-box; }
-  .tree { display: block; width: 100%; height: 300px; }
+  .tree { display: block; width: 100%; height: 100%; }
   .tree rect { fill: #fff; stroke: #c9d7de; stroke-width: 1.5; }
   .tree .on rect { fill: var(--brand); stroke: var(--brand); }
   .tree text { font: 700 16px var(--font); fill: var(--ink-2); text-anchor: middle; }
   .tree .on text { fill: #fff; }
+  .tree g { cursor: pointer; }
+  .tree g:hover rect { stroke: var(--brand); }
+  .tree g:focus { outline: none; }
+  .tree g:focus-visible rect { stroke: var(--ink); stroke-width: 3; }
   .tree line { stroke: #b4c4cc; stroke-width: 1.5; }
   .tree .lab { font: 500 13px var(--font); fill: var(--muted); paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+  .stage { touch-action: pan-y; }
+  #lab, .plot-card { scroll-margin-top: 84px; }
+  #info { min-height: 76px; }
+  .plots .plot-card__cap { margin-top: 6px; }
+  .st-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .st-tools > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .st-tools [hidden] { display: none; }
+  @container (max-width: 460px) { .mag-view--mult .op-panel { padding: 4px 2px; } .mult { --c: 29px; } .mult.mult--big { --c: 22px; border-spacing: 1px; } .mult th, .mult button, .mult--pick td span { font-size: 13px; } .mult--big th, .mult--big button, .mult--pick.mult--big td span { font-size: 10.5px; } .map .sym { font-size: 11px; } }
   @container (max-width: 640px) { .mag-view.mag-view--mult { grid-template-columns: minmax(0, 1fr); } .plot-box.plot-box--stage { height: 360px; } .mag-view:not(.mag-view--mult) .op-panel { height: 280px; } }
 </style>
 </head>
@@ -138,6 +145,7 @@
     <div class="eyebrow eyebrow--light">Symmetry · Live lab</div>
     <h1>The 17 Wallpaper Groups</h1>
     <p>A flat pattern can repeat in exactly 17 ways. Start with the two that matter most for this course, the square lattice and the honeycomb. Drag an atom and watch its copies follow, turn and reflect the whole crystal, then distort it and see which symmetries break. Finish in k-space, where every point has a symmetry of its own.</p>
+    <div class="lab-hero__actions"><a class="btn" href="#experiments">Go to the lab</a></div>
   </div>
 </header>
 
@@ -178,15 +186,15 @@
     <h2 id="idea-title">Four kinds of move, 17 ways to combine them</h2>
     <p>A symmetry of a crystal is a move that puts every atom on top of an atom of the same kind. In a plane there are only four kinds: slide, turn, reflect, and reflect with a slide. A repeating pattern allows turns of 180°, 120°, 90° and 60° and no others. Put together in every possible way, these moves make 17 groups, and every flat periodic pattern belongs to one of them.</p>
     <dl class="gloss" aria-label="Words you'll meet">
-      <div><dt>Turns: C₂, C₃, C₄, C₆</dt><dd>Cₙ turns the crystal by 1/n of a full turn, anticlockwise. C₄³ is three quarter-turns. E is the identity.</dd></div>
+      <div><dt>Turns: C<sub>2</sub>, C<sub>3</sub>, C<sub>4</sub>, C<sub>6</sub></dt><dd>C<sub>n</sub> turns the crystal by 1/n of a full turn, anticlockwise. C<sub>4</sub><sup>3</sup> is three quarter-turns. E is the identity.</dd></div>
       <div><dt>Mirrors: σ<sub>v</sub> and σ<sub>d</sub></dt><dd>σ<sub>v</sub> are the mirrors along the axes and σ<sub>d</sub> the diagonal ones. In a honeycomb, σ<sub>v</sub> run through the middles of bonds and swap the two kinds of site, and σ<sub>d</sub> run through the atoms.</dd></div>
-      <div><dt>Glides: {σ|t}</dt><dd>Reflect, then slide by t, half a repeat along the line. Footprints in sand have a glide.</dd></div>
-      <div><dt>Point group</dt><dd>The turns and reflections with their slides forgotten. It is C₄ᵥ for the square lattice and C₆ᵥ for the honeycomb.</dd></div>
+      <div><dt>Glides: {σ|t}</dt><dd>Reflect, then slide half a repeat along the line, as footprints in sand do. {σ|t} means reflect, then shift by t. Only the part of t along the line is a slide. The part across it just moves the line, so with nothing along the line the move is still a mirror.</dd></div>
+      <div><dt>Point group</dt><dd>The turns and reflections with their slides forgotten. It is C<sub>4v</sub> for the square lattice and C<sub>6v</sub> for the honeycomb.</dd></div>
       <div><dt>Subgroup</dt><dd>Some of a group's moves that are a group by themselves: multiply any two and you stay inside. Breaking a symmetry leaves one.</dd></div>
-      <div><dt>General position</dt><dd>A spot on no symmetry element. An atom there has the most copies, one for every operation.</dd></div>
+      <div><dt>General position</dt><dd>A spot on no rotation centre and no mirror. Glide lines don't count, because a glide moves every point. An atom there has the most copies, one for every operation.</dd></div>
       <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They form a subgroup, which decides which bands may be degenerate at k.</dd></div>
     </dl>
-    <p><b>Two sets of names.</b> The moves have the names used in the lectures (Schoenflies): C₄, σ<sub>v</sub>, C₄ᵥ. The 17 groups keep their international names, such as p4mm (p4m for short) and p6mm (p6m), because Schoenflies has none for them. In those, 4 means a four-fold turn, m a mirror and g a glide.</p>
+    <p><b>Two sets of names.</b> The moves have the names used in the lectures (Schoenflies): C<sub>4</sub>, σ<sub>v</sub>, C<sub>4v</sub>. The 17 groups keep their international names, such as p4mm (p4m for short) and p6mm (p6m), because Schoenflies has none for them. In those, 4 means a four-fold turn, m a mirror and g a glide.</p>
     <details class="math"><summary>The math</summary>
       <p>An operation \((W,w)\) sends \(x\) to \(Wx+w\) in cell coordinates. \(W\) must send lattice points to lattice points, so its entries, and its trace, are whole numbers. A rotation by \(2\pi/n\) has trace \(2\cos(2\pi/n)\), which is whole only for \(n=1,2,3,4,6\). For a reflection, averaging the shift over two applications gives the glide part:</p>
       <div class="equation">$$w_{\rm glide}=\tfrac12\,(w+Ww),\qquad (W-1)\,x_0=-(w-w_{\rm glide})$$</div>
@@ -194,13 +202,13 @@
     </details>
   </section>
 
-  <section class="panel lab-tabs" aria-label="Experiments">
+  <section class="panel lab-tabs" id="experiments" aria-label="Experiments">
     <div class="tabs" role="tablist" aria-label="Experiments">
       <button class="tab" role="tab" id="tab-ops" aria-controls="lab" aria-selected="true" data-mode="ops">1 · Move the crystal</button>
       <button class="tab" role="tab" id="tab-mult" aria-controls="lab" aria-selected="false" data-mode="mult" tabindex="-1">2 · Multiply two moves</button>
       <button class="tab" role="tab" id="tab-sub" aria-controls="lab" aria-selected="false" data-mode="sub" tabindex="-1">3 · Find the subgroups</button>
       <button class="tab" role="tab" id="tab-break" aria-controls="lab" aria-selected="false" data-mode="break" tabindex="-1">4 · Break the symmetry</button>
-      <button class="tab" role="tab" id="tab-k" aria-controls="lab" aria-selected="false" data-mode="k" tabindex="-1">5 · Every k has its own symmetry</button>
+      <button class="tab" role="tab" id="tab-k" aria-controls="lab" aria-selected="false" data-mode="k" tabindex="-1">5 · Symmetry at each k</button>
     </div>
     <div class="mode-intro" data-for="ops">
       <h2>Drag an atom. The group moves the rest.</h2>
@@ -210,7 +218,7 @@
     <div class="mode-intro" data-for="mult" hidden>
       <h2>Two moves in a row are always one move.</h2>
       <p>Each cell of the table holds the single move that does both: first the move at the top of the column, then the one at the start of the row. The flag shows where the crystal has gone. The square lattice gives the 8 × 8 table of episode 1.</p>
-      <p class="notice"><b>What to notice:</b> each move appears once in every row and every column. For the square, C₄ σ<sub>v</sub> and σ<sub>v</sub> C₄ are different diagonal mirrors, so the order matters.</p>
+      <p class="notice"><b>What to notice:</b> each move appears once in every row and every column. For the square, C<sub>4</sub> σ<sub>v</sub> and σ<sub>v</sub> C<sub>4</sub> are different diagonal mirrors, so the order matters.</p>
       <details class="math"><summary>What is left out, and what the dots mean</summary>
         <p>Slides by whole cells are symmetries too, so a wallpaper group has infinitely many moves. The table treats two moves as the same if they differ by such a slide. In most groups, no slide is ever needed. In the four groups with shifts, pg, p2mg, p2gg and p4gm, two moves can add up to a listed move plus a whole-cell slide. A dot marks those cells. A glide made twice, for example, is a slide by one cell.</p>
         <p>Two groups with the same point group, such as p2mm and p2gg, have the same table once the dots are ignored:</p>
@@ -219,8 +227,8 @@
     </div>
     <div class="mode-intro" data-for="sub" hidden>
       <h2>A smaller group inside the group.</h2>
-      <p>Pick some moves from the table. If every product of two of them is one you have already picked, they are a group on their own: a subgroup. Red cells mark the products that escape. The square's turns, {E, C₄, C₂, C₄³}, and the rectangle's moves, {E, C₂, σ<sub>v</sub>, σ<sub>v</sub>′}, are the two subgroups in episode 1.</p>
-      <p class="notice"><b>What to notice:</b> breaking a symmetry always leaves a subgroup. So the map of subgroups lists everything that C₄ᵥ can fall to while the crystal keeps all its slides by whole cells.</p>
+      <p>Pick some moves from the table. If every product of two of them is one you have already picked, they are a group on their own: a subgroup. Red cells mark the products that escape. The square's turns, {E, C<sub>4</sub>, C<sub>2</sub>, C<sub>4</sub><sup>3</sup>}, and the rectangle's moves, {E, C<sub>2</sub>, σ<sub>v</sub>, σ<sub>v</sub>′}, are the two subgroups in episode 1.</p>
+      <p class="notice"><b>What to notice:</b> breaking a symmetry always leaves a subgroup. So the map of subgroups lists everything that C<sub>4v</sub> can fall to while the crystal keeps all its slides by whole cells.</p>
       <details class="math"><summary>Which subgroups are counted here</summary>
         <p>The lab counts subgroups of the turns and reflections, and keeps every slide by a whole cell. Each one gives a wallpaper group, named on the map. Crystallographers call these the translationengleiche subgroups, meaning "with the same translations".</p>
         <p>A crystal can also lose some of its slides, so that its cell grows, as the turning squares do in tab 4. Those subgroups are not on the map, and there are infinitely many of them.</p>
@@ -283,13 +291,6 @@
         </div>
       </div>
       <div class="ctrl-group">
-        <div data-modes="ops break">
-          <div class="label-caps">Centres and lines</div>
-          <div class="seg" role="group" aria-label="Centres and lines">
-            <button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="main" aria-pressed="true">Main</button><button type="button" data-show="all" aria-pressed="false">All</button>
-          </div>
-          <div class="ctrl__hint">All adds the glide lines that run midway between parallel mirrors.</div>
-        </div>
         <button class="chip-btn" type="button" id="reset">Back to the starting values</button>
       </div>
     </aside>
@@ -298,7 +299,7 @@
       <div class="stats stats--4 stats--steady stats--wrap" id="stats"></div>
 
       <section class="panel plot-card">
-        <div class="plot-card__head"><h3 id="st-title"></h3><div class="head-btns" data-modes="ops mult break"><button class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
+        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Centres and lines <span class="seg seg--inline" role="group" aria-label="Centres and lines"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="main" aria-pressed="true">Main</button><button type="button" data-show="all" aria-pressed="false" title="Adds the glide lines that run midway between parallel mirrors">All</button></span></span><button data-modes="ops mult break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
         <p class="plot-card__cap" id="st-cap"></p>
         <ul class="legend" id="st-legend"></ul>
         <div class="mag-view mag-view--wide" id="mag">
@@ -333,28 +334,28 @@
         <div class="predict__head"><span class="predict__tag">Question 1 · Operations</span><button class="predict__load" type="button" data-q="q1">Load the square lattice</button></div>
         <p>In p4mm, an atom at a corner of the cell has one copy per cell. Drag it to a spot with no special symmetry. How many copies will there be?</p>
         <details><summary>Show answer</summary>
-          <p>Eight, one for each operation of the point group C₄ᵥ: four turns and four reflections. On a mirror there are four, because each copy is counted twice there. The number of copies times the number of moves that leave the atom in place is always eight.</p>
+          <p>Eight, one for each operation of the point group C<sub>4v</sub>: four turns and four reflections. On a mirror there are four, because each copy is counted twice there. The number of copies times the number of moves that leave the atom in place is always eight.</p>
         </details>
       </div>
       <div class="predict">
         <div class="predict__head"><span class="predict__tag">Question 2 · Operations</span><button class="predict__load" type="button" data-q="q2">Load the honeycomb</button></div>
         <p>The honeycomb has two atoms per cell, yet its group, p6mm, makes twelve copies of a general point. Which moves leave one atom of the honeycomb where it is?</p>
         <details><summary>Show answer</summary>
-          <p>Six of them: the identity, two three-fold turns and three mirrors, the point group C₃ᵥ. Twelve copies shared among six moves leaves two atoms, 12/6 = 2. The six-fold centre is not on an atom at all. It is in the empty middle of a hexagon.</p>
+          <p>Six of them: the identity, two three-fold turns and three mirrors, the point group C<sub>3v</sub>. Twelve copies shared among six moves leaves two atoms, 12/6 = 2. The six-fold centre is not on an atom at all. It is in the empty middle of a hexagon.</p>
         </details>
       </div>
       <div class="predict">
         <div class="predict__head"><span class="predict__tag">Question 3 · Operations</span><button class="predict__load" type="button" data-q="q3">Load p2gg</button></div>
         <p>The group p2gg has reflections in its point group. Can you find a mirror line in the pattern?</p>
         <details><summary>Show answer</summary>
-          <p>No. Every reflection in p2gg comes with a slide of half a cell: it is a glide. The point group forgets the slides, so it is C₂ᵥ, the same as for p2mm, which does have mirrors. Two crystals can have the same point group and different wallpaper groups.</p>
+          <p>No. Every reflection in p2gg comes with a slide of half a cell: it is a glide. The point group forgets the slides, so it is C<sub>2v</sub>, the same as for p2mm, which does have mirrors. Two crystals can have the same point group and different wallpaper groups.</p>
         </details>
       </div>
       <div class="predict">
         <div class="predict__head"><span class="predict__tag">Question 4 · Multiplying</span><button class="predict__load" type="button" data-q="m1">Load the table of p4mm</button></div>
         <p>Turn the square by a quarter, then reflect it in the vertical mirror. Which single move does both? What if you reflect first?</p>
         <details><summary>Show answer</summary>
-          <p>Turn first: σ<sub>v</sub> C₄ = σ<sub>d</sub>, the rising diagonal mirror. Reflect first: C₄ σ<sub>v</sub> = σ<sub>d</sub>′, the falling one. The move on the right happens first. Two reflections, or two turns, always make a turn, and one of each makes a reflection. That is why the table splits into four blocks.</p>
+          <p>Turn first: σ<sub>v</sub> C<sub>4</sub> = σ<sub>d</sub>, the rising diagonal mirror. Reflect first: C<sub>4</sub> σ<sub>v</sub> = σ<sub>d</sub>′, the falling one. The move on the right happens first. Two reflections, or two turns, always make a turn, and one of each makes a reflection. That is why the table splits into four blocks.</p>
         </details>
       </div>
       <div class="predict">
@@ -365,15 +366,15 @@
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 6 · Subgroups</span><button class="predict__load" type="button" data-q="s1">Load E and C₄</button></div>
-        <p>Start with just E and C₄. Which moves must you add to get a subgroup? What if you start with σ<sub>v</sub> and σ<sub>d</sub> instead?</p>
+        <div class="predict__head"><span class="predict__tag">Question 6 · Subgroups</span><button class="predict__load" type="button" data-q="s1">Load E and C<sub>4</sub></button></div>
+        <p>Start with just E and C<sub>4</sub>. Which moves must you add to get a subgroup? What if you start with σ<sub>v</sub> and σ<sub>d</sub> instead?</p>
         <details><summary>Show answer</summary>
-          <p>C₄ made twice is C₂, and three times is C₄³. With those two added, the set is closed: the four turns. Two mirrors at 45° do much more. Their product is a quarter-turn, and from there you reach all eight moves. Two moves build everything, as in episode 1.</p>
+          <p>C<sub>4</sub> made twice is C<sub>2</sub>, and three times is C<sub>4</sub><sup>3</sup>. With those two added, the set is closed: the four turns. Two mirrors at 45° do much more. Their product is a quarter-turn, and from there you reach all eight moves. Two moves build everything, as in episode 1.</p>
         </details>
       </div>
       <div class="predict">
         <div class="predict__head"><span class="predict__tag">Question 7 · Subgroups</span><button class="predict__load" type="button" data-q="s2">Load the map of p4mm</button></div>
-        <p>How many subgroups of C₄ᵥ have exactly three moves?</p>
+        <p>How many subgroups of C<sub>4v</sub> have exactly three moves?</p>
         <details><summary>Show answer</summary>
           <p>None. The size of a subgroup must divide the size of the group, and 3 does not divide 8. The sizes on the map are 8, 4, 2 and 1. That is why no distortion of the square can leave three operations, or six.</p>
         </details>
@@ -401,7 +402,7 @@
       </div>
       <div class="predict">
         <div class="predict__head"><span class="predict__tag">Question 11 · k-space</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="q7">Load p3m1, k at K</button></div>
-        <p>The groups p3m1 and p31m have the same point group, C₃ᵥ, and the same hexagonal zone. Compare the K point in the two.</p>
+        <p>The groups p3m1 and p31m have the same point group, C<sub>3v</sub>, and the same hexagonal zone. Compare the K point in the two.</p>
         <details><summary>Show answer</summary>
           <p>In p31m, K keeps all six operations. In p3m1, it keeps only the three turns. The mirrors run in directions 30° apart in the two groups, so in one they pass through the corners of the zone and in the other through the middles of its edges. A bare point group is not enough: you need to know how it sits on the lattice.</p>
         </details>
@@ -417,12 +418,12 @@
           <li><strong>The groups:</strong> the general positions of all 17 plane groups, in the standard settings of the International Tables. They were checked against the matching space groups in the gemmi crystallography library. The International Tables draw a down the page and b across it. Here a points right, as in the videos.</li>
           <li><strong>The cells:</strong> a group fixes what kind of cell is allowed, not the lengths of its sides. The oblique and rectangular cells drawn here are examples.</li>
           <li><strong>Finding a group from atoms (tab 4):</strong> the lab first looks for slides that map the crystal onto itself, to get the smallest cell. It then tries every whole-number matrix that keeps lengths and angles, with every shift that could carry an atom to one of its own kind. The surviving moves give the group: its highest rotation, its mirrors and glides, and whether the rotation centres sit on mirrors.</li>
-          <li><strong>Kept, changed or broken:</strong> a move is kept if the distorted crystal still has it. It is changed if it survives only with an extra slide, which turns a mirror into a glide. Otherwise it is broken.</li>
+          <li><strong>Kept, changed or broken:</strong> a move is kept if the distorted crystal still has it, or has a parallel copy of it, shifted by one of the original slides. It is changed if it survives only with an extra slide, which turns a mirror into a glide. Otherwise it is broken.</li>
           <li><strong>Names of the moves:</strong> as in the lectures, turns are anticlockwise, σ<sub>v</sub> is the mirror line that runs vertically and σ<sub>v</sub>′ the horizontal one, σ<sub>d</sub> rises at 45° and σ<sub>d</sub>′ falls. For the honeycomb, σ<sub>v</sub> are the mirrors through the bond middles, which are the three that K keeps, and σ<sub>d</sub> are the ones through the atoms. Books differ on this choice. The groups p3m1 and p31m have one set of three mirrors each, so theirs are all σ<sub>v</sub>.</li>
           <li><strong>The multiplication tables (tab 2):</strong> computed from the matrices and shifts, not typed in. The move on the right acts first, the order in which operators act on a wavefunction.</li>
-          <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set, then checked by testing every possible set of moves. C₄ᵥ has 10 subgroups and C₆ᵥ has 16, counting E alone and the whole group. The wallpaper group of each one is found from its operations.</li>
+          <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set, then checked by testing every possible set of moves. C<sub>4v</sub> has 10 subgroups and C<sub>6v</sub> has 16, counting E alone and the whole group. The wallpaper group of each one is found from its operations.</li>
           <li><strong>The Brillouin zone (tab 5):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named only for square, rectangular and hexagonal lattices, where the names are standard. K′ is the corner opposite K.</li>
-          <li><strong>A flat world:</strong> these groups count moves within the plane only. A real sheet can also be flipped over, which gives the 80 layer groups. That is why graphene is C₆ᵥ here and D₆ₕ in a table of real materials.</li>
+          <li><strong>A flat world:</strong> these groups count moves within the plane only. A real sheet can also be flipped over, which gives the 80 layer groups. That is why graphene is C<sub>6v</sub> here and D<sub>6h</sub> in a table of real materials.</li>
         </ul>
       </div>
     </details>
@@ -444,8 +445,8 @@
   </div>
 </footer>
 
-<script src="physics.js?v=3"></script>
-<script src="crystals.js?v=3"></script>
-<script src="lab.js?v=3"></script>
+<script src="physics.js?v=4"></script>
+<script src="crystals.js?v=4"></script>
+<script src="lab.js?v=4"></script>
 </body>
 </html>
