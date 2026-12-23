@@ -7,7 +7,7 @@
   const rad = d => d * Math.PI / 180, rot = d => [[Math.cos(rad(d)), -Math.sin(rad(d))], [Math.sin(rad(d)), Math.cos(rad(d))]];
   // stretch by s along the direction at angle deg, with a small squeeze across it
   const strain = (s, deg) => { const c = Math.cos(rad(deg)), n = Math.sin(rad(deg)), t = -0.15 * s, d = s - t; return [[1 + t + d * c * c, d * c * n], [d * c * n, 1 + t + d * n * n]]; };
-  const SLATE = '#4d6475', GOLD = '#d9932b', BLUE = '#3b7fc0', RED = '#d0533f';
+  const SLATE = '#4d6475', GOLD = '#d9932b', BLUE = '#3b7fc0', OXY = '#3b8f8a';
   const CRYSTALS = [
     {
       id: 'square', name: 'Square lattice', sub: 'one atom per cell',
@@ -15,8 +15,8 @@
       build: v => ({ M: W.shape(1, 1 + v.stretch / 100, 90 - v.lean), atoms: [{ x: [0, 0], kind: 'A', col: SLATE, r: 0.15 }], bonds: [[0, 0, [1, 0]], [0, 0, [0, 1]]] }),
       tree: { nodes: { p4mm: [1, 0], p2mm: [0, 1], c2mm: [2, 1], p2: [1, 2] }, edges: [['p4mm', 'p2mm', 'stretch'], ['p4mm', 'c2mm', 'lean'], ['p2mm', 'p2', 'lean'], ['c2mm', 'p2', 'stretch']] },
       say: {
-        p4mm: 'The square has four quarter-turns and four mirrors: the point group C₄ᵥ of the course. A pₓ orbital turned by 90° becomes p_y, so the two must have the same energy.',
-        p2mm: 'The quarter-turns and the two diagonal mirrors are gone. Nothing turns pₓ into p_y any more, so the pair is free to split: C₄ᵥ has a two-dimensional irrep, E, and C₂ᵥ has none.',
+        p4mm: 'The square has four quarter-turns and four mirrors: the point group C₄ᵥ of the course. A p<sub>x</sub> orbital turned by 90° becomes p<sub>y</sub>, so the two must have the same energy.',
+        p2mm: 'The quarter-turns and the two diagonal mirrors are gone. Nothing turns p<sub>x</sub> into p<sub>y</sub> any more, so the pair is free to split: C₄ᵥ has a two-dimensional irrep, E, and C₂ᵥ has none.',
         c2mm: 'All four sides are still equal, but the corners are not square: a rhombus. It keeps the mirrors along its diagonals and loses the two along its sides, the opposite of stretching.',
         p2: 'Stretched and leaning, the lattice keeps only its half-turns. Every 2D lattice has those: turning a lattice by 180° sends each lattice vector to its negative.'
       }
@@ -33,7 +33,7 @@
       say: {
         p6mm: 'Graphene. Six-fold turns about the empty centre of a hexagon swap the two atoms of the cell, which is allowed because both are carbon.',
         p3m1: 'Two different atoms, as in a sheet of boron nitride. Every move that swapped the two is gone: the six-fold and two-fold turns, and three of the six mirrors. At the K point the symmetry falls from C₃ᵥ to C₃, which has no two-dimensional irrep, so the two bands that touch in graphene can separate.',
-        c2mm: 'A stretched sheet of graphene keeps its half-turns, which still swap the two atoms. That is why a small stretch moves graphene\'s Dirac points away from K but does not open a gap.',
+        c2mm: 'A stretched sheet of graphene keeps its half-turns, which still swap the two atoms. Together with time reversal, that is why a small stretch moves graphene\'s Dirac points away from K but does not open a gap.',
         cm: 'Two kinds of atom and a stretch along or across a bond: one family of mirrors is all that survives, with glide lines midway between them.',
         p2: 'Stretched in a slanted direction, the sheet loses every mirror. The half-turns stay, because any uniform stretch keeps them.',
         p1: 'Only the lattice translations are left. The other sixteen groups all have something more.'
@@ -43,7 +43,7 @@
       id: 'rotating', name: 'Turning squares', sub: 'as in perovskite layers',
       sliders: [{ id: 'turn', label: 'Turn the squares', min: 0, max: 20, step: 2, unit: '°' }, { id: 'stretch', label: 'Stretch along the big cell', min: 0, max: 20, step: 2, unit: '%' }],
       build: v => {
-        const d = 0.25 * Math.tan(rad(v.turn)), x = 0.25 + d, O = p => ({ x: p, kind: 'O', col: RED, r: 0.085 }), q = Math.SQRT1_2 * 1.7;
+        const d = 0.25 * Math.tan(rad(v.turn)), x = 0.25 + d, O = p => ({ x: p, kind: 'O', col: OXY, r: 0.085 }), q = Math.SQRT1_2 * 1.7;
         return {
           M: W.mm(rot(-45), W.shape(q * (1 + v.stretch / 100), q, 90)),
           atoms: [{ x: [0, 0], kind: 'M', col: SLATE, r: 0.13 }, { x: [0.5, 0.5], kind: 'M', col: SLATE, r: 0.13 }, O([x, x + 0.5]), O([1 - x, 0.5 - x]), O([0.5 - x, x]), O([x + 0.5, 1 - x])],
@@ -66,7 +66,7 @@
       tree: { nodes: { p4mm: [1, 0], pm: [0, 1], cm: [2, 1], p1: [1, 2] }, edges: [['p4mm', 'pm', 'along a side'], ['p4mm', 'cm', 'diagonal'], ['pm', 'p1', 'slanted'], ['cm', 'p1', 'slanted']] },
       say: {
         p4mm: 'An atom at the exact centre of the square leaves every symmetry of the square lattice in place.',
-        pm: 'Pushed towards a side, the atom gives the crystal a direction. Every rotation is gone, and only the mirrors that contain the push survive. Without a half-turn, the crystal can hold an electric polarization in the plane.',
+        pm: 'Pushed towards a side, the atom gives the crystal a direction. Every rotation is gone, and only the mirrors that contain the push survive. With no rotation left, the crystal can hold an electric polarization in the plane.',
         cm: 'Pushed towards a corner, the atom keeps the diagonal mirrors that contain the push. The lattice is still a perfect square, but the crystal is not: the group is that of a centred rectangle, cm.',
         p1: 'Pushed in no special direction, the atom breaks everything except the translations.'
       }
