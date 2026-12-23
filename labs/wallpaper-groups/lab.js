@@ -1,0 +1,443 @@
+/* Wallpaper groups lab: page logic and drawing. Symmetry algebra in physics.js (window.WP), crystals in crystals.js. */
+(function () {
+  'use strict';
+  const G = window.WP, CRYSTALS = window.WP_CRYSTALS, { add, sub, scl, norm, mv, mm, inv } = G;
+  const $ = id => document.getElementById(id), all = (s, r) => [...(r || document).querySelectorAll(s)];
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const INK = '#14232c', GREY = '#5f7382', FAINT = '#dbe4e9', SLATE = '#4d6475', GOLD = '#c98a1e', ORANGE = '#b35900', BLUE = '#1f6fb4', GREEN = '#2e7d32', TEAL = '#0c8375', CORAL = '#cf4436', BRAND = '#557214';
+  const FONT = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
+
+  // ---------- state ----------
+  const PRESETS = [
+    { name: 'Square lattice', sub: 'p4mm', n: 11, x: [0, 0] }, { name: 'Honeycomb', sub: 'p6mm, as graphene', n: 17, x: [1 / 3, 2 / 3] },
+    { name: 'Triangular', sub: 'p6mm', n: 17, x: [0, 0] }, { name: 'Kagome', sub: 'p6mm', n: 17, x: [0.5, 0] }
+  ];
+  const gen = n => (n > 12 ? [0.4, 0.11] : [0.33, 0.14]);   // a general position, well clear of the symmetry elements
+  const ORDER = [['Oblique', [1, 2]], ['Rectangular', [3, 4, 6, 7, 8]], ['Centred', [5, 9]], ['Square', [10, 11, 12]], ['Hexagonal', [13, 14, 15, 16, 17]]];
+  const fresh = () => ({ n: 11, x: [0, 0], op: 1, any: null, draw: 'atoms', crystal: 'square', v: { square: { stretch: 0, lean: 0 }, honeycomb: { diff: 0, stretch: 0, dir: 0 }, rotating: { turn: 0, stretch: 0 }, polar: { shift: 0, dir: 0 } }, bop: 1, k: [0.27, 0.11], kop: 1 });
+  let S = fresh(), mode = 'ops', p = 0, raf = 0, show = 'main';   // show: which symmetry elements to draw
+
+  // ---------- words ----------
+  const UNI = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/6': '⅙', '5/6': '⅚' };
+  const nice = t => t.replace(/\d\/\d/g, m => UNI[m] || m).replace(/-/g, '−').replace(/,/g, ', ');
+  const num = x => { for (const q of [1, 2, 3, 4, 6]) { const a = Math.round(x * q); if (Math.abs(x * q - a) < 1e-4) { const s = q === 1 ? String(a) : (Math.abs(a) > q ? x.toFixed(2) : (a < 0 ? '−' : '') + (UNI[Math.abs(a) + '/' + q] || Math.abs(a) + '/' + q)); return s.replace('-', '−'); } } return x.toFixed(2).replace('-', '−'); };
+  const pt = v => `(${num(v[0])}, ${num(v[1])})`;
+  const text = o => [0, 1].map(i => { let s = ''; [['x', o.W[i][0]], ['y', o.W[i][1]]].forEach(([c, v]) => { if (v) s += (v < 0 ? '−' : s ? '+' : '') + c; }); const w = G.mod1(o.w)[i]; return s + (w ? '+' + num(w) : ''); }).join(', ');
+  const TURN = { 2: 'half-turn', 3: 'third of a turn', 4: 'quarter-turn', 6: 'sixth of a turn' };
+  const sup = e => (e.n === 2 ? '2' : e.n + (e.ang > 0 ? '⁺' : '⁻'));
+  const symbol = e => ({ 1: '1', t: 't', m: 'm', g: 'g' }[e.kind] || sup(e));
+  function heading(u) { const a = Math.round(Math.atan2(u[1], u[0]) * 180 / Math.PI); return a === 0 ? 'horizontal' : Math.abs(a) === 90 ? 'vertical' : a > 0 ? `tilted ${a}° up` : `tilted ${-a}° down`; }
+  const short = e => ({ 1: 'leave it alone', t: 'slide', m: `mirror, ${e.u ? heading(e.u) : ''}`, g: `glide, ${e.u ? heading(e.u) : ''}` }[e.kind] || `${TURN[e.n]}${e.n === 2 ? '' : e.ang > 0 ? ', left' : ', right'}`);
+  function sentence(e) {
+    if (e.kind === '1') return 'Leave the crystal alone. Every group contains this move, called the identity.';
+    if (e.kind === 't') return 'Slide the whole crystal, without turning it.';
+    if (e.kind === 'r') return `Turn the whole crystal by ${Math.round(Math.abs(e.ang) * 180 / Math.PI)}°${e.n === 2 ? '' : e.ang > 0 ? ' anticlockwise' : ' clockwise'} about the marked point.`;
+    if (e.kind === 'm') return 'Reflect the whole crystal in the marked line.';
+    return 'Reflect the whole crystal in the marked line, then slide it along that line.';
+  }
+  function setHTML(el, h) { if (el._h === h) return; el._h = h; el.innerHTML = h; }
+  const stats = items => setHTML($('stats'), items.map(([a, b, c]) => `<div class="stat"><div class="stat__label">${a}</div><div class="stat__value">${b}</div><div class="stat__sub">${c}</div></div>`).join(''));
+  const legend = items => setHTML($('st-legend'), items.map(([c, k, l]) => `<li><span class="swatch ${k}" style="color:${c}"></span><span>${l}</span></li>`).join(''));
+
+  // ---------- canvas ----------
+  function size(c) {
+    const r = c.parentElement.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3), w = Math.max(200, Math.round(r.width)), h = Math.max(160, Math.round(r.height));
+    if (c._w !== w || c._h !== h || c._d !== d) { c.width = w * d; c.height = h * d; c.style.width = w + 'px'; c.style.height = h + 'px'; c._w = w; c._h = h; c._d = d; }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return { x, w, h };
+  }
+  const cv = $('stage'), view = { w: 0, h: 0, sc: 100, o: [0, 0] };
+  const px = r => [view.o[0] + r[0] * view.sc, view.o[1] - r[1] * view.sc], un = q => [(q[0] - view.o[0]) / view.sc, (view.o[1] - q[1]) / view.sc];
+  function path(x, pts, close) { x.beginPath(); pts.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); if (close) x.closePath(); }
+  function dot(x, q, r, fill, line, lw = 1.5) { x.beginPath(); x.arc(q[0], q[1], r, 0, 7); if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = lw; x.stroke(); } }
+  // the shapes the International Tables use for rotation centres
+  function centre(x, q, n, r, col, ang = 0) {
+    x.save(); x.translate(q[0], q[1]); x.rotate(ang); x.beginPath();
+    if (n === 2) { x.ellipse(0, 0, r * 0.55, r, 0, 0, 7); } else for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n - Math.PI / 2 + (n === 4 ? Math.PI / 4 : 0); x[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)); }
+    x.closePath(); x.fillStyle = col; x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); x.fill(); x.restore();
+  }
+  // a shape with no symmetry of its own: a bent leaf
+  const LEAF = (() => { const o = []; for (let i = 0; i <= 20; i++) { const t = i / 20; o.push([t, 0.55 * t * t + 0.36 * Math.sin(Math.PI * Math.pow(t, 0.8))]); } for (let i = 20; i >= 0; i--) { const t = i / 20; o.push([t, 0.55 * t * t - 0.12 * Math.sin(Math.PI * t)]); } return o; })();
+
+  // ---------- what the stage shows ----------
+  const cache = new Map();
+  function memo(k, f) { if (!cache.has(k)) { if (cache.size > 200) cache.clear(); cache.set(k, f()); } return cache.get(k); }
+  function sceneOps() {
+    const g = G.group(S.n), r = 0.13 * (g.lat === 'crect' ? 1.1 : 1), list = [];
+    g.ops.forEach(o => g.cv.forEach(c => { const x = G.mod1(add(add(mv(o.W, S.x), o.w), c)); const R = G.classify(o, g.M).R, flip = G.det(o.W) < 0; const same = list.find(a => G.isInt(sub(a.x, x), 1e-4)); if (!same) list.push({ x, kind: 'A', col: SLATE, r: r * 0.92, R: [R], flip: [flip] }); else { same.R.push(R); same.flip.push(flip); } }));
+    const M = g.M, bonds = [];
+    let gap = 9; list.forEach((a, i) => list.forEach((b, j) => { for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) if (i !== j || u || v) gap = Math.min(gap, norm(mv(M, sub(add(b.x, [u, v]), a.x)))); }));
+    list.forEach(a => { a.r = Math.max(0.045, Math.min(a.r, 0.44 * gap)); });
+    if (list.length <= 3 && S.draw === 'atoms') {   // join nearest neighbours when there are few atoms
+      const pairs = []; list.forEach((a, i) => list.forEach((b, j) => { for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { if (i === j && !u && !v) continue; pairs.push([norm(mv(M, sub(add(b.x, [u, v]), a.x))), i, j, [u, v]]); } }));
+      const d = Math.min(...pairs.map(q => q[0])); if (d > 0.3) pairs.filter(q => q[0] < d * 1.01).forEach(q => bonds.push(q.slice(1)));
+    }
+    return { M, atoms: list, bonds, els: memo('g' + S.n, () => G.elements(g.ops, g.cv, M, [3.2, 2.6])) };
+  }
+  const crystal = () => CRYSTALS.find(c => c.id === S.crystal);
+  // the crystal of tab 2: its own symmetry, and what became of each operation of the undistorted one
+  function broken() {
+    const c = crystal(), v = S.v[c.id];
+    return memo(c.id + JSON.stringify(v), () => {
+      const zero = Object.fromEntries(Object.keys(v).map(k => [k, k === 'dir' ? v.dir : 0])), b0 = c.build(zero), b = c.build(v), d0 = G.detect(b0.M, b0.atoms), d = G.detect(b.M, b.atoms);
+      const conv = D => D.ops.map(o => ({ W: mm(mm(D.C, o.W), inv(D.C)).map(r => r.map(Math.round)), w: mv(D.C, o.w) }));
+      const parent = conv(d0), child = conv(d), C0i = inv(d0.C), dir = p => p.map(r => r.map(x => x));
+      // of the copies of an operation, animate the one with the shortest slide, nearest the middle of the picture
+      const pick = (o, C, M) => { let best = null; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const op = { W: o.W, w: add(o.w, mv(C, [i, j])) }, e = G.classify(op, M), s = 10 * norm(e.slide || [0, 0]) + norm(e.c || [0, 0]) + 1e-3 * (i + 2 * j); if (!best || s < best.s) best = { s, op, e }; } return best; };
+      const list = parent.map(o => {
+        const base = pick(o, d0.C, b0.M), mates = child.filter(q => G.sameM(q.W, o.W) && G.isInt(mv(C0i, sub(q.w, o.w)), 1e-4)).map(q => pick(q, d.C, b.M)).sort((x, y) => x.s - y.s);
+        if (mates.length) { const m = mates[0], was = base.e.kind; return { op: m.op, el: m.e, was, state: m.e.kind === was ? 'kept' : 'changed' }; }
+        const e = Object.assign({}, base.e, { c: base.e.x0 && mv(b.M, base.e.x0), slide: base.e.glide && mv(b.M, base.e.glide) });
+        return { op: base.op, el: e, was: e.kind, state: 'lost' };
+      });
+      if (d.area > d0.area + 1e-6) { const t = scl(add([0, 0], [1, 1]), 0.5); list.push({ op: { W: [[1, 0], [0, 1]], w: t }, el: { kind: 't', slide: mv(b.M, t), glide: t, R: [[1, 0], [0, 1]] }, was: 't', state: 'lost' }); }
+      list.sort((a, c2) => rank(a.el) - rank(c2.el));
+      const g = G.bySym(d.sym);
+      return { M: b.M, atoms: b.atoms.map(a => Object.assign({}, a)), bonds: b.bonds || [], polys: b.polys, sym: d.sym, from: d0.sym, grew: d.area / d0.area, list, g, els: G.elements(child, [[0, 0]].concat(subcell(d.C)), b.M, [3.6, 3]) };
+    });
+  }
+  // lattice points of the smallest cell that sit inside the drawn one
+  function subcell(C) { const out = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const v = G.mod1(mv(C, [i, j])); if (norm(v) > 1e-6 && !out.some(q => G.isInt(sub(q, v)))) out.push(v); } return out; }
+  const rank = e => ({ 1: -1, t: 50, m: 20, g: 30 }[e.kind] || 10 - e.n) + (e.ang ? (e.ang < 0 ? 0.5 : 0) + (Math.abs(e.ang) > 2.2 ? 0.2 : 0) : 0) + (e.u ? Math.atan2(e.u[1], e.u[0]) / 10 : 0);
+
+  // the list of operations in tab 1: one of each, then the slides by a cell
+  const opsList = () => memo('list' + S.n, () => {
+    const g = G.group(S.n), l = g.ops.map(o => ({ op: o, el: G.classify(o, g.M) })).sort((a, b) => rank(a.el) - rank(b.el));
+    const T = w => ({ op: { W: [[1, 0], [0, 1]], w }, el: G.classify({ W: [[1, 0], [0, 1]], w }, g.M) });
+    return l.concat(g.cv.slice(1).map(T), [T([1, 0]), T([0, 1])]);
+  });
+  function current() {
+    if (mode === 'break') { const b = broken(); return b.list[Math.min(S.bop, b.list.length - 1)]; }
+    return S.any || opsList()[Math.min(S.op, opsList().length - 1)];
+  }
+
+  // ---------- drawing the stage ----------
+  let hits = { pts: [], lines: [] };
+  function tiles(M, half) { const Mi = inv(M), r = [0, 1].map(i => Math.ceil(Math.abs(Mi[i][0]) * half[0] + Math.abs(Mi[i][1]) * half[1]) + 1), out = []; for (let i = -r[0]; i <= r[0]; i++) for (let j = -r[1]; j <= r[1]; j++) out.push([i, j]); return out; }
+  function drawAtom(x, a, r, el, q, fade) {
+    const at = px(el ? G.moved(el, r, q) : r), rad = a.r * view.sc;
+    x.globalAlpha = fade;
+    if (mode === 'ops' && S.draw === 'flags') {
+      const L = 0.3 * view.sc;
+      a.R.forEach((R, i) => { const pts = LEAF.map(l => { const o = add(r, mv(R, [l[0] * L / view.sc, l[1] * L / view.sc])); return px(el ? G.moved(el, o, q) : o); }); path(x, pts, true); x.fillStyle = a.flip[i] ? GOLD : SLATE; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); });
+    } else {
+      const g = x.createRadialGradient(at[0] - rad * 0.35, at[1] - rad * 0.4, rad * 0.1, at[0], at[1], rad); g.addColorStop(0, '#fff'); g.addColorStop(0.35, a.col); g.addColorStop(1, a.col);
+      dot(x, at, rad, a.col); x.globalAlpha = fade * 0.55; dot(x, at, rad, g); x.globalAlpha = fade;
+      if (mode === 'ops' && a.R.length === 1 && a.flip[0]) dot(x, at, rad * 0.38, '#fff');
+    }
+    x.globalAlpha = 1;
+  }
+  function drawStage() {
+    const { x, w, h } = size(cv); view.w = w; view.h = h;
+    const s = mode === 'break' ? broken() : sceneOps(), M = s.M, cur = current(), el = cur.el, area = Math.sqrt(Math.abs(G.det(M)));
+    view.sc = Math.min(w, h) / (area * (mode === 'break' ? (S.crystal === 'rotating' ? 2.15 : 3.3) : G.group(S.n).lat === 'crect' ? 2.5 : 2.9)); view.o = [w / 2, h / 2];
+    const half = [w / 2 / view.sc, h / 2 / view.sc], T = tiles(M, [half[0] + 0.4, half[1] + 0.4]), big = tiles(M, [half[0] + half[1] + 0.6, half[0] + half[1] + 0.6]), going = p > 0.001 && el.kind !== '1';
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+    // the lattice
+    x.lineWidth = 1; x.strokeStyle = FAINT;
+    T.forEach(t => { path(x, [px(mv(M, add(t, [1, 0]))), px(mv(M, t)), px(mv(M, add(t, [0, 1])))]); x.stroke(); });
+    const cell = [[0, 0], [1, 0], [1, 1], [0, 1]].map(c => mv(M, c));
+    path(x, cell.map(px), true); x.fillStyle = 'rgba(85,114,20,.07)'; x.fill(); x.strokeStyle = BRAND; x.lineWidth = 2; x.stroke();
+    const solid = (tt, e, q, fade) => {
+      const at = r => px(e ? G.moved(e, r, q) : r); x.globalAlpha = fade;
+      (s.polys || []).forEach(pl => tt.forEach(t => { path(x, pl.map(c => at(mv(M, add(c, t)))), true); x.fillStyle = 'rgba(217,147,43,.22)'; x.fill(); x.strokeStyle = 'rgba(160,100,20,.55)'; x.lineWidth = 1.5; x.stroke(); }));
+      x.strokeStyle = '#a9b8c1'; x.lineWidth = 3; s.bonds.forEach(([i, j, o]) => tt.forEach(t => { const a = mv(M, add(s.atoms[i].x, t)), b = mv(M, add(add(s.atoms[j].x, o), t)); path(x, [at(a), at(b)]); x.stroke(); }));
+      x.globalAlpha = 1;
+      s.atoms.forEach(a => tt.forEach(t => drawAtom(x, a, mv(M, add(a.x, t)), e, q, fade)));
+    };
+    // symmetry elements: lines under the atoms, centres on top
+    hits = { pts: [], lines: [] };
+    const line = (e, col, lw, dash) => { const a = px(add(e.c, scl(e.u, -9))), b = px(add(e.c, scl(e.u, 9))); x.setLineDash(dash || []); x.strokeStyle = col; x.lineWidth = lw; path(x, [a, b]); x.stroke(); x.setLineDash([]); };
+    // "main": leave out the glides that come free with a mirror of the same direction
+    const free = e => e.kind === 'g' && s.els.lines.some(m => m.kind === 'm' && Math.abs(m.u[0] * e.u[1] - m.u[1] * e.u[0]) < 1e-4);
+    if (show !== 'none') s.els.lines.forEach(e => { if (show === 'main' && free(e)) return; line(e, e.kind === 'm' ? 'rgba(31,111,180,.55)' : 'rgba(46,125,50,.7)', 1.6, e.kind === 'g' ? [8, 6] : null); hits.lines.push(e); });
+    if (going) {
+      solid(T, null, 0, 0.22);
+      solid(big, el, p, 0.95);
+      path(x, cell.map(c => px(G.moved(el, c, p))), true); x.strokeStyle = ORANGE; x.lineWidth = 2.5; x.stroke();
+    } else solid(T, null, 0, 1);
+    if (show !== 'none') s.els.pts.forEach(e => { const q = px(e.c); if (q[0] < -20 || q[1] < -20 || q[0] > w + 20 || q[1] > h + 20) return; centre(x, q, e.n, e.n === 2 ? 7 : 7.5, ORANGE); hits.pts.push(e); });
+    // the chosen one
+    const lost = cur.state === 'lost', pickCol = lost ? CORAL : INK;
+    if (el.u) { line(el, 'rgba(255,255,255,.8)', 7); line(el, pickCol, 3.5, el.kind === 'g' ? [12, 7] : null); if (el.kind === 'g') arrow(x, px(el.c), px(add(el.c, el.slide)), pickCol, 3.5); }
+    else if (el.kind === 'r') { const q = px(el.c); dot(x, q, 17, 'rgba(255,255,255,.75)', pickCol, 3); centre(x, q, el.n, 11, pickCol); const a0 = -Math.PI / 2, da = -el.ang; x.beginPath(); x.arc(q[0], q[1], 25, a0, a0 + da, da < 0); x.strokeStyle = pickCol; x.lineWidth = 3; x.stroke(); const e = a0 + da, tip = [q[0] + 25 * Math.cos(e), q[1] + 25 * Math.sin(e)], dr = da > 0 ? 1 : -1; arrow(x, [tip[0] + 6 * dr * Math.sin(e), tip[1] - 6 * dr * Math.cos(e)], [tip[0] - 5 * dr * Math.sin(e), tip[1] + 5 * dr * Math.cos(e)], pickCol, 1); }
+    else if (el.kind === 't') arrow(x, px([0, 0]), px(el.slide), pickCol, 3.5);
+    // where a broken move leaves atoms with nothing underneath
+    let miss = 0, seen = 0;
+    if (lost && p > 0.999) {
+      const Mi = inv(M);
+      s.atoms.forEach(a => big.forEach(t => { const r = G.moved(el, mv(M, add(a.x, t)), 1), q = px(r); if (q[0] < 0 || q[1] < 0 || q[0] > w || q[1] > h) return; seen++; const f = mv(Mi, r); if (!s.atoms.some(b => b.kind === a.kind && G.isInt(sub(f, b.x), 2e-3))) { miss++; dot(x, q, a.r * view.sc + 5, null, CORAL, 3); } }));
+    }
+    // cell labels
+    x.font = FONT(15, 700); x.fillStyle = BRAND; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const la = px(add(mv(M, [0.5, 0]), [0, 0])), lb = px(mv(M, [0, 0.5]));
+    [['a', [la[0], la[1] + 15]], ['b', [lb[0] - 14, lb[1]]]].forEach(([t, q]) => { x.lineWidth = 5; x.strokeStyle = '#fff'; x.strokeText(t, q[0], q[1]); x.fillText(t, q[0], q[1]); });
+    return { miss, seen };
+  }
+  function arrow(x, a, b, col, lw) {
+    const d = sub(b, a), L = norm(d) || 1, u = scl(d, 1 / L), n = [-u[1], u[0]], hd = Math.min(12, L);
+    x.strokeStyle = x.fillStyle = col; x.lineWidth = lw; path(x, [a, sub(b, scl(u, hd * 0.8))]); x.stroke();
+    path(x, [b, add(sub(b, scl(u, hd)), scl(n, hd * 0.55)), sub(sub(b, scl(u, hd)), scl(n, hd * 0.55))], true); x.fill();
+  }
+
+  // ---------- tab 3: the zone ----------
+  function kScene() {
+    const g = G.group(S.n), geo = memo('k' + S.n, () => { const P = G.primitive(g), B = G.recip(P), z = G.zone(B); return { P, B, z, named: G.namedK(g, B), top: Math.max(...z.map(norm)) }; });
+    const list = G.little(g, S.k, geo.B).sort((a, b) => rank(a.el) - rank(b.el)), keep = list.filter(o => o.keep);
+    const star = []; list.forEach(o => { if (!star.some(q => G.equivK(q, o.q, geo.B))) star.push(o.q); });
+    return Object.assign({ g, list, keep, star, little: G.pointName(keep.map(o => o.o.W)), name: kName(g, geo) }, geo);
+  }
+  function kName(g, geo) {
+    const k = S.k, B = geo.B, eq = (a, b) => G.equivK(a, b, B);
+    if (norm(k) < 1e-6) return 'Γ';
+    for (const q of geo.named.slice(1)) {
+      if (eq(k, q.k)) return q.n;
+      if (g.lat === 'hex') { for (let i = 1; i < 6; i++) { const a = i * Math.PI / 3, r = mv([[Math.cos(a), -Math.sin(a)], [Math.sin(a), Math.cos(a)]], q.k); if (eq(k, r)) return q.n === 'K' ? 'K′' : 'M'; } }
+      if (g.lat === 'square' && q.n === 'X' && eq(k, [-q.k[1], q.k[0]])) return 'X';
+    }
+    if (eq(k, scl(k, -1))) return 'Edge middle';
+    const n = geo.z.length, edge = geo.z.some((a, i) => { const b = geo.z[(i + 1) % n], d = sub(b, a), t = Math.abs(d[0] * (k[1] - a[1]) - d[1] * (k[0] - a[0])) / norm(d); return t < 1e-5 * geo.top; });
+    return geo.z.some(c => norm(sub(c, k)) < 1e-5) ? 'Corner' : edge ? 'On the edge' : 'Inside';
+  }
+  function drawZone() {
+    const { x, w, h } = size(cv), s = kScene(), sc = 0.36 * Math.min(w, h) / s.top;
+    view.sc = sc; view.o = [w / 2, h / 2]; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+    const cur = s.list[Math.min(S.kop, s.list.length - 1)];
+    // neighbouring zones and reciprocal lattice points
+    x.lineWidth = 1.2; x.strokeStyle = FAINT;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const q = mv(s.B, [i, j]); path(x, s.z.map(c => px(add(c, q))), true); x.stroke(); }
+    path(x, s.z.map(px), true); x.fillStyle = 'rgba(31,111,180,.09)'; x.fill(); x.strokeStyle = BLUE; x.lineWidth = 2.5; x.stroke();
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) dot(x, px(mv(s.B, [i, j])), 4, '#8fb2d2');
+    // mirror directions through Γ
+    x.save(); path(x, s.z.map(px), true); x.clip();
+    s.list.forEach(o => { if (!o.el.u) return; x.strokeStyle = o.keep ? TEAL : '#b9c8d0'; x.lineWidth = o.keep ? 3 : 1.5; path(x, [px(scl(o.el.u, -2 * s.top)), px(scl(o.el.u, 2 * s.top))]); x.stroke(); });
+    x.restore();
+    x.font = FONT(16, 700); x.textAlign = 'center'; x.textBaseline = 'middle';
+    s.named.forEach(q => { const u = norm(q.k) ? scl(q.k, 1 / norm(q.k)) : [-0.75, -0.75], a = px(q.k), t = [a[0] + u[0] * 21, a[1] - u[1] * 21]; dot(x, a, 4.5, INK); x.lineWidth = 5; x.strokeStyle = '#fff'; x.strokeText(q.n, t[0], t[1]); x.fillStyle = INK; x.fillText(q.n, t[0], t[1]); });
+    // the star, the chosen image and the vector that brings it home
+    s.star.forEach(q => dot(x, px(q), 8, '#fff', '#8a6bbf', 2.5));
+    const k = px(S.k), q = px(cur.q);
+    if (norm(sub(cur.q, S.k)) > 1e-6) {
+      const col = cur.keep ? TEAL : CORAL;
+      if (cur.keep) { x.setLineDash([7, 5]); path(x, [q, k]); x.strokeStyle = col; x.lineWidth = 2.5; x.stroke(); x.setLineDash([]); const m = scl(add(q, k), 0.5); x.lineWidth = 5; x.strokeStyle = '#fff'; x.fillStyle = col; x.strokeText('G', m[0] + 14, m[1] - 12); x.fillText('G', m[0] + 14, m[1] - 12); }
+      else if (cur.el.kind === 'r') { const r = norm(S.k) * sc, a = -Math.atan2(S.k[1], S.k[0]), da = -cur.el.ang; x.beginPath(); x.arc(view.o[0], view.o[1], r, a, a + da, da < 0); x.strokeStyle = col; x.lineWidth = 2.5; x.stroke(); }
+      else { x.setLineDash([4, 5]); path(x, [k, q]); x.strokeStyle = col; x.lineWidth = 2.5; x.stroke(); x.setLineDash([]); }
+      dot(x, q, 8, '#fff', col, 3.5);
+    }
+    arrow(x, px([0, 0]), k, '#6a3fa8', 3); dot(x, k, 10, '#6a3fa8', '#fff', 2.5);
+  }
+  const hue = a => `hsl(${((a / (2 * Math.PI) % 1) + 1) % 1 * 360} 62% 50%)`;
+  function drawPhase() {
+    const { x, w, h } = size($('second')), s = kScene(), sc = Math.min(w, h) / (4.6 * Math.sqrt(Math.abs(G.det(s.P))));
+    const o = [w / 2, h / 2], half = [w / 2 / sc, h / 2 / sc], r = 0.36 * sc * Math.min(norm(mv(s.P, [1, 0])), norm(mv(s.P, [0, 1])));
+    tiles(s.P, half).forEach(t => { const v = mv(s.P, t), a = S.k[0] * v[0] + S.k[1] * v[1], q = [o[0] + v[0] * sc, o[1] - v[1] * sc]; dot(x, q, r, hue(a)); path(x, [q, [q[0] + r * 0.82 * Math.cos(a), q[1] - r * 0.82 * Math.sin(a)]]); x.strokeStyle = '#fff'; x.lineWidth = 3; x.lineCap = 'round'; x.stroke(); x.lineCap = 'butt'; });
+  }
+  // tab 1, second picture: the same group acting on a leaf instead of an atom
+  function drawPattern() {
+    const { x, w, h } = size($('second')), g = G.group(S.n), M = g.M, sc = Math.min(w, h) / (3.4 * Math.sqrt(Math.abs(G.det(M)))), o = [w / 2, h / 2], P = r => [o[0] + r[0] * sc, o[1] - r[1] * sc];
+    x.fillStyle = '#f7f3e6'; x.fillRect(0, 0, w, h); const lf = 0.42 * Math.sqrt(Math.abs(G.det(M))) * (g.ops.length * g.cv.length > 4 ? 0.8 : 1);
+    const a0 = 0.5, turn = [[Math.cos(a0), -Math.sin(a0)], [Math.sin(a0), Math.cos(a0)]], T = tiles(M, [w / 2 / sc + 0.6, h / 2 / sc + 0.6]);
+    g.ops.forEach(op => { const R = G.classify(op, M).R, flip = G.det(op.W) < 0; g.cv.forEach(c => T.forEach(t => { const r = mv(M, add(add(add(mv(op.W, S.x), op.w), c), t)), L = q => P(add(r, mv(R, mv(turn, scl(q, lf))))); path(x, LEAF.map(L), true); x.fillStyle = flip ? 'rgba(201,138,30,.86)' : 'rgba(85,114,20,.86)'; x.fill(); dot(x, L([0.42, 0.24]), lf * sc * 0.06, '#f7f3e6'); })); });
+  }
+  function drawTree() {
+    const b = broken(), t = crystal().tree, svg = $('tree'), rows = Math.max(...Object.values(t.nodes).map(q => q[1])), at = n => [62 + 118 * t.nodes[n][0], 26 + (248 / rows) * t.nodes[n][1]];
+    svg.setAttribute('viewBox', '0 0 360 300'); svg.setAttribute('aria-label', `The groups this crystal can fall to. It is now ${b.sym}.`);
+    setHTML(svg, t.edges.map(([p1, q]) => { const a = at(p1), c = at(q); return `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/>`; }).join('') + t.edges.map(([p1, q, l]) => { const a = at(p1), c = at(q); return l ? `<text class="lab" x="${(a[0] + c[0]) / 2}" y="${(a[1] + c[1]) / 2 + 4}">${l}</text>` : ''; }).join('') + Object.keys(t.nodes).map(n => { const a = at(n); return `<g class="${n === b.sym ? 'on' : ''}"><rect x="${a[0] - 36}" y="${a[1] - 18}" width="72" height="36" rx="9"/><text x="${a[0]}" y="${a[1] + 5.5}">${n}</text></g>`; }).join(''));
+  }
+
+  // ---------- everything around the pictures ----------
+  const opButton = (o, i, on, cls, tag) => `<button type="button" class="op-btn ${cls || ''}" data-i="${i}" aria-pressed="${on}"><b>${symbol(o.el)}</b><span>${short(o.el)}</span>${tag ? `<em>${tag}</em>` : ''}</button>`;
+  function listOps() {
+    let h = '';
+    if (mode === 'ops') {
+      const l = opsList(), sec = [['Turns', e => e.kind === 'r' || e.kind === '1'], ['Mirrors', e => e.kind === 'm'], ['Glides', e => e.kind === 'g'], ['Slides', e => e.kind === 't']];
+      h = sec.map(([t, f]) => { const b = l.map((o, i) => (f(o.el) ? opButton(o, i, !S.any && i === S.op).replace('slide</span>', (o.op.w[0] && o.op.w[1] ? 'half the diagonal' : o.op.w[0] ? 'one cell along a' : 'one cell along b') + '</span>') : '')).join(''); return b && `<h4>${t}</h4>${b}`; }).join('');
+    } else if (mode === 'break') {
+      const b = broken(); h = [['kept', 'Still symmetries', 'kept'], ['changed', 'Now need a slide', 'glide'], ['lost', 'Broken', 'broken']].map(([k, t, tag]) => { const q = b.list.map((o, i) => (o.state === k ? opButton(o, i, i === S.bop, 'is-' + k, tag).replace('>slide<', '>half the diagonal<') : '')).join(''); return q && `<h4>${t}</h4>${q}`; }).join('');
+    } else {
+      const s = kScene(); h = [[true, 'Survive at this k'], [false, 'Move k somewhere else']].map(([k, t]) => { const q = s.list.map((o, i) => (o.keep === k ? opButton(o, i, i === S.kop, k ? 'is-kept' : 'is-lost', k ? 'survives' : 'moves k') : '')).join(''); return q && `<h4>${t}</h4>${q}`; }).join('');
+    }
+    setHTML($('oplist'), h);
+  }
+  function opCard(o, extra) {
+    const e = o.el, op = o.op;
+    $('pb-title').textContent = 'The move you picked: ' + symbol(e);
+    const W = op.W, n = v => String(v).replace('-', '−'), wr = v => num(Math.abs(v) < 1e-6 ? 0 : v);
+    const lines = [`<p>${sentence(e)}</p>`];
+    if (e.kind === 'r') lines.push(`<p>The point is at ${pt(e.x0)} in units of a and b.</p>`);
+    if (e.kind === 'g' || e.kind === 't') lines.push(`<p>The slide is ${pt(e.glide)} in units of a and b.</p>`);
+    if (extra) lines.push(`<p>${extra}</p>`);
+    lines.push(`<p style="margin-bottom:4px">As a matrix and a shift, in cell coordinates:</p><div class="mat"><span>${n(W[0][0])}</span><span>${n(W[0][1])}</span><span></span><span>${wr(op.w[0])}</span><span>${n(W[1][0])}</span><span>${n(W[1][1])}</span><span></span><span>${wr(op.w[1])}</span></div><p>It sends (x, y) to <code>${text(op)}</code>${e.kind === '1' ? '' : ', up to whole cells'}.</p>`);
+    setHTML($('opcard'), lines.join(''));
+  }
+  const KINDNAME = { m: 'mirror', g: 'glide', r: 'turn', t: 'slide', 1: 'identity' };
+  function panels(res) {
+    if (mode === 'ops') {
+      const g = G.group(S.n), st = G.stabiliser(g, S.x), sp = G.pointName(st.map(o => o.W)), tot = g.ops.length * g.cv.length, m = tot / st.length;
+      stats([['Group', g.sym, `number ${g.n} of 17`], ['Point group', g.sch, `${g.ops.length} operation${g.ops.length > 1 ? 's' : ''}, also written ${g.hm}`], ['Atoms per cell', m, m === tot ? 'one for every operation' : `${tot} copies, merged in ${st.length}s`], ['Symmetry at the atom', sp.sch, st.length === 1 ? 'nothing special here' : `${st.length} moves leave it in place`]]);
+      const pre = PRESETS.find(q => q.n === S.n && G.isInt(sub(q.x, S.x), 1e-4));
+      $('st-title').textContent = pre ? `${pre.name}, ${g.sym}` : `${g.sym}, on a ${g.lattice} lattice`;
+      $('st-cap').textContent = 'Drag any atom. Click a centre or a line to apply it to the whole crystal.';
+      const L = s => [s.pts.length, s.lines.some(e => e.kind === 'm'), g.ops.some(o => G.classify(o, g.M).kind === 'g') || (show === 'all' && s.lines.some(e => e.kind === 'g'))], q = L(memo('g' + S.n, () => G.elements(g.ops, g.cv, g.M, [3.2, 2.6])));
+      legend([].concat(q[0] ? [[ORANGE, 'swatch--stem', 'rotation centre']] : [], q[1] ? [[BLUE, '', 'mirror']] : [], q[2] ? [[GREEN, 'swatch--dash', 'glide']] : [], S.draw === 'atoms' && g.ops.some(o => G.det(o.W) < 0) && st.length === 1 ? [[SLATE, 'swatch--ring', 'white dot: mirror-image copy']] : []));
+      const c = current();
+      setHTML($('info'), p > 0.999 ? (c.el.kind === '1' ? 'Nothing moved, so nothing changed.' : '<b>Every atom has landed on an atom.</b> The crystal looks exactly as it did before, so this move is one of its symmetries.') : p > 0.001 ? 'The faint crystal is where it started. The solid one is moving.' : st.length > 1 ? `This atom sits on a special position: ${st.length} of the group's moves leave it where it is. Drag it off and its copies come apart.` : 'This atom sits at a general position. Drag it onto a centre or a mirror and copies merge.');
+      $('pa-title').textContent = 'The same group as wallpaper'; $('pa-cap').textContent = 'A leaf placed where your atom is. Drag the atom to redesign it. Mirror images are gold.';
+      $('second').setAttribute('aria-label', `A repeating leaf pattern with symmetry ${g.sym}`); cv.setAttribute('aria-label', `Crystal with symmetry ${g.sym}, ${m} atoms per cell. Arrow keys move the atom.`);
+      opCard(c, c.el.kind === 'g' && g.ops.every(o => G.classify(o, g.M).kind !== 'g') ? 'This glide is not in the list, because it is one of the listed mirrors followed by a slide by a lattice vector.' : '');
+    } else if (mode === 'break') {
+      const b = broken(), c = crystal(), n0 = b.list.filter(o => o.was !== 't').length, k = b.list.filter(o => o.state !== 'lost').length, g = b.g, same = b.sym === b.from && k === n0;
+      stats([['Group', same ? b.sym : `${b.from} → ${b.sym}`, same ? 'undistorted' : `number ${g.n} of 17`], ['Point group', g.sch, same ? 'all of it' : `was ${G.bySym(b.from).sch}`], ['Point operations left', `${k} of ${n0}`, k === n0 ? 'none lost' : `${n0 - k} broken`], ['Smallest cell', b.grew > 1.01 ? 'doubled' : 'same', b.grew > 1.01 ? 'half of the slides are lost' : 'no slides lost']]);
+      $('st-title').textContent = `${c.name}: ${b.sym}`; $('st-cap').textContent = 'The lines and centres are the ones the distorted crystal still has.';
+      legend([[ORANGE, 'swatch--stem', 'rotation centre'], [BLUE, '', 'mirror'], [GREEN, 'swatch--dash', 'glide'], [CORAL, '', 'broken move']]);
+      const cur = current(), nm = cur.el.kind === 'r' ? TURN[cur.el.n] : KINDNAME[cur.el.kind];
+      setHTML($('info'), cur.state === 'lost' && p > 0.999 ? `<b>${res.miss} of the ${res.seen} atoms in view miss.</b> The ${nm} is no longer a symmetry.` : cur.state !== 'lost' && p > 0.999 ? `<b>Every atom has landed on an atom of the same kind.</b> This ${nm} is still a symmetry.` : c.say[b.sym]);
+      $('pa-title').textContent = 'How the symmetry falls'; $('pa-cap').textContent = 'Each step down loses operations. The filled box is where your crystal is now.';
+      cv.setAttribute('aria-label', `${c.name}, symmetry ${b.sym}`);
+      opCard(cur, cur.state === 'lost' ? 'The distorted crystal does not have this move. Play it to see the atoms miss.' : cur.state === 'changed' ? 'Before the distortion this was a plain mirror. Now the reflection fits only when followed by a slide.' : '');
+    } else {
+      const s = kScene(), N = s.list.length, K = s.keep.length, cur = s.list[Math.min(S.kop, N - 1)], e = cur.el, kf = mv(inv(s.B), S.k);
+      stats([['Point', s.name, `k = ${num(kf[0])} b₁ + ${num(kf[1])} b₂`.replace('+ −', '− ')], ['Survive', `${K} of ${N}`, `${s.g.sym} has point group ${s.g.sch}`], ['Little co-group', s.little.sch, K === 1 ? 'only the identity' : `also written ${s.little.hm}`], ['Equal-energy points', s.star.length, s.star.length === 1 ? 'k stands alone' : `${N} operations ÷ ${K}`]]);
+      $('st-title').textContent = `The Brillouin zone of ${s.g.sym}`; $('st-cap').textContent = 'Drag the purple point. Pick an operation to see where it sends k.';
+      legend([['#6a3fa8', 'swatch--stem', 'k'], ['#8a6bbf', 'swatch--ring', 'same energies as k'], [TEAL, '', 'mirror that survives'], ['#b9c8d0', '', 'other mirrors']]);
+      const slid = ['pg', 'p2mg', 'p2gg', 'p4gm'].includes(s.g.sym);
+      const say = s.name === 'Γ' ? 'Γ is k = 0. Every operation leaves it alone, so the whole point group survives.' : K === N && N > 1 ? `Every operation survives at ${s.name}, just as at Γ. The images of k differ from it only by reciprocal lattice vectors.` : K === 1 ? 'Nothing survives but the identity. At a k like this, symmetry in the plane never forces two bands to meet.' : `${K} operations survive. A Bloch state here is labelled by an irrep of the little group, and the label tells you how it changes under each of them.`;
+      setHTML($('info'), say + (slid ? ` <b>${s.g.sym} has glides without mirrors to match.</b> Their half-cell slides do not change this count, but with time reversal they make bands stick together in pairs along part of the zone edge.` : ''));
+      $('pa-title').textContent = 'The Bloch phase at this k'; $('pa-cap').textContent = 'Each disc is one unit cell. Its colour and hand show the phase k·T of a Bloch state there.';
+      $('second').setAttribute('aria-label', 'Bloch phase on each lattice point'); cv.setAttribute('aria-label', `Brillouin zone, k at ${s.name}, ${K} of ${N} operations survive. Arrow keys move k.`);
+      $('pb-title').textContent = 'The operation you picked: ' + symbol(e);
+      const g = mv(inv(s.B), cur.G), one = (v, b) => (v === 1 ? '' : v === -1 ? '−' : num(v) + ' ') + b, combo = (a, b) => (!b ? one(a, 'b₁') : !a ? one(b, 'b₂') : one(a, 'b₁') + (b < 0 ? ' − ' : ' + ') + one(Math.abs(b), 'b₂'));
+      setHTML($('opcard'), `<p>${e.kind === '1' ? 'The identity leaves every k where it is.' : e.kind === 'r' ? `A ${TURN[e.n]} about Γ.` : `A reflection in the ${heading(e.u)} line through Γ.`}</p><p>${cur.keep ? (norm(cur.G) < 1e-6 ? 'It leaves k exactly where it is, so it <b>survives</b>.' : `It moves k by a reciprocal lattice vector, G = ${combo(Math.round(g[0]), Math.round(g[1]))}. That is the same k, so it <b>survives</b>.`) : 'It sends k to a different point of the zone, so it <b>does not survive</b>. The two points still have the same energies.'}</p><p>${cur.keep ? 'Apply it to the phase pattern on the left, about the middle disc, and every disc lands on one with the same phase.' : 'Apply it to the phase pattern on the left, about the middle disc, and the phases no longer match.'}</p>${s.g.ops.some(o => G.classify(o, s.g.M).kind === 'g') ? '<p>Slides are left out here: in k-space only the turning or reflecting part moves k.</p>' : ''}`);
+      setHTML($('kpoints'), s.named.map(q => `<button type="button" class="chip-btn" data-k="${q.n}" aria-pressed="${q.n === s.name}">${q.n}</button>`).join('') + `<button type="button" class="chip-btn" data-k="any" aria-pressed="${s.name === 'Inside' && K === 1}">A general k</button>`);
+    }
+  }
+  function controls() {
+    all('[data-modes]').forEach(e => { e.hidden = !e.dataset.modes.split(' ').includes(mode); });
+    all('.mode-intro').forEach(e => { e.hidden = e.dataset.for !== mode; });
+    all('.tab').forEach(t => { const on = t.dataset.mode === mode; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on) $('lab').setAttribute('aria-labelledby', t.id); });
+    setHTML($('presets'), PRESETS.map((q, i) => `<button type="button" class="preset" data-preset="${i}" aria-pressed="${q.n === S.n && G.isInt(sub(q.x, S.x), 1e-4)}"><strong>${q.name}</strong><span>${q.sub}</span></button>`).join(''));
+    setHTML($('groups'), ORDER.map(([t, l]) => `<div class="lat-row"><span>${t}</span><div class="chips">${l.map(n => `<button type="button" class="chip-btn" data-n="${n}" aria-pressed="${n === S.n}">${G.group(n).sym}</button>`).join('')}</div></div>`).join(''));
+    setHTML($('crystals'), CRYSTALS.map(c => `<button type="button" class="preset" data-c="${c.id}" aria-pressed="${c.id === S.crystal}"><strong>${c.name}</strong><span>${c.sub}</span></button>`).join(''));
+    all('[data-draw]').forEach(b => b.setAttribute('aria-pressed', b.dataset.draw === S.draw));
+    all('[data-show]').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === show));
+    const c = crystal(), v = S.v[c.id], box = $('sliders');
+    if (box.dataset.c !== c.id) {
+      box.dataset.c = c.id;
+      box.innerHTML = c.sliders.map(s => `<div class="ctrl"><div class="ctrl__row"><label for="s-${c.id}-${s.id}">${s.label}</label><output id="o-${s.id}"></output></div><input type="range" id="s-${c.id}-${s.id}" data-s="${s.id}" min="${s.min}" max="${s.max}" step="${s.step}"></div>`).join('') + (c.choice ? `<div class="ctrl"><span class="ctrl__name">${c.choice.label}</span><div class="seg" role="group" aria-label="${c.choice.label}">${c.choice.options.map(([d, l]) => `<button type="button" data-dir="${d}">${l}</button>`).join('')}</div></div>` : '');
+    }
+    c.sliders.forEach(s => { $(`s-${c.id}-${s.id}`).value = v[s.id]; $('o-' + s.id).textContent = v[s.id] + (s.unit[0] === '%' ? ' ' : '') + s.unit; });
+    all('[data-dir]', box).forEach(b => b.setAttribute('aria-pressed', +b.dataset.dir === v.dir));
+  }
+  let queued = false;
+  function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; now(); }); } }
+  function now() {
+    cv.style.touchAction = mode === 'break' ? 'pan-y' : 'none'; controls(); $('second').hidden = mode === 'break'; $('tree').toggleAttribute('hidden', mode !== 'break');
+    if (mode === 'k') { listOps(); drawZone(); drawPhase(); panels(); return; }
+    listOps(); const res = drawStage(); if (mode === 'ops') drawPattern(); else drawTree(); panels(res); $('scrub').value = Math.round(p * 100);
+  }
+  // play the chosen move once
+  function play() {
+    cancelAnimationFrame(raf); if (still) { p = 1; return render(); }
+    const t0 = performance.now(), T = 1700; p = 0;
+    const step = t => { const u = Math.min(1, Math.max(0, (t - t0) / T)); p = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; const res = drawStage(); $('scrub').value = Math.round(p * 100); if (u < 1) raf = requestAnimationFrame(step); else { p = 1; panels(res); } };
+    now(); raf = requestAnimationFrame(step);
+  }
+  const rest = () => { cancelAnimationFrame(raf); p = 0; };
+
+  // ---------- pointer and keys ----------
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  let drag = null;
+  function nearest(q) {   // which copy of the atom is under the pointer, and by which operation it got there
+    const g = G.group(S.n), Mi = inv(g.M), f = mv(Mi, un(q)); let best = null;
+    g.ops.forEach(o => g.cv.forEach(c => { const y = add(add(mv(o.W, S.x), o.w), c), t = [Math.round(f[0] - y[0]), Math.round(f[1] - y[1])]; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const w = add(add(o.w, c), add(t, [i, j])), d = norm(sub(px(mv(g.M, add(mv(o.W, S.x), w))), q)); if (!best || d < best.d - 1e-6) best = { d, W: o.W, w }; } }));
+    return best;
+  }
+  const lineDist = (e, r) => Math.abs(e.u[0] * (r[1] - e.c[1]) - e.u[1] * (r[0] - e.c[0]));
+  function snapAtom(r) {
+    const els = memo('g' + S.n, () => G.elements(G.group(S.n).ops, G.group(S.n).cv, G.group(S.n).M, [3.2, 2.6]));
+    const c = els.pts.map(e => [norm(sub(e.c, r)) * view.sc, e]).sort((a, b) => a[0] - b[0])[0]; if (c && c[0] < 11) return c[1].c;
+    const l = els.lines.filter(e => e.kind === 'm').map(e => [lineDist(e, r) * view.sc, e]).sort((a, b) => a[0] - b[0])[0]; if (l && l[0] < 7) { const e = l[1]; return add(e.c, scl(e.u, (r[0] - e.c[0]) * e.u[0] + (r[1] - e.c[1]) * e.u[1])); }
+    return r;
+  }
+  function hitElement(q) {
+    const c = hits.pts.map(e => [norm(sub(px(e.c), q)), e]).sort((a, b) => a[0] - b[0])[0]; if (c && c[0] < 16) return c[1];
+    const l = hits.lines.map(e => [lineDist(e, un(q)) * view.sc, e]).sort((a, b) => a[0] - b[0])[0]; return l && l[0] < 9 ? l[1] : null;
+  }
+  function setK(r) {
+    const s = kScene(), n = s.z.length; let k = r;
+    for (let i = 0; i < n; i++) {   // stay in the zone, and stick to its edge
+      const a = s.z[i], d = sub(s.z[(i + 1) % n], a), nrm = scl([d[1], -d[0]], 1 / norm(d)), h = a[0] * nrm[0] + a[1] * nrm[1], t = k[0] * nrm[0] + k[1] * nrm[1]; if (t > h - 7 / view.sc) k = add(k, scl(nrm, h - t));
+    }
+    const sp = [[0, 0]].concat(s.z, s.z.map((a, i) => scl(add(a, s.z[(i + 1) % n]), 0.5)), s.named.map(q => q.k)).map(q => [Math.min(norm(sub(q, r)), norm(sub(q, k))) * view.sc, q]).sort((a, b) => a[0] - b[0])[0];
+    if (sp[0] < 13) k = sp[1];
+    else for (const o of s.list) { if (!o.el.u) continue; const u = o.el.u, off = Math.abs(u[0] * k[1] - u[1] * k[0]) * view.sc; if (off < 7) { const onEdge = norm(sub(k, r)) > 1e-9; if (!onEdge) k = scl(u, k[0] * u[0] + k[1] * u[1]); break; } }
+    for (let i = 0; i < n; i++) { const a = s.z[i], d = sub(s.z[(i + 1) % n], a), nrm = scl([d[1], -d[0]], 1 / norm(d)), over = (k[0] - a[0]) * nrm[0] + (k[1] - a[1]) * nrm[1]; if (over > 1e-9) k = sub(k, scl(nrm, over)); }
+    S.k = k; render();
+  }
+  cv.addEventListener('pointerdown', e => {
+    const q = pos(e);
+    if (mode === 'k') { drag = { k: true }; cv.setPointerCapture(e.pointerId); setK(un(q)); return; }
+    drag = { q, at: mode === 'ops' ? nearest(q) : null, moved: false }; cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    const q = pos(e);
+    if (!drag) { if (mode === 'k') { cv.style.cursor = 'crosshair'; return; } const at = mode === 'ops' && nearest(q); cv.style.cursor = at && at.d < 0.15 * view.sc ? 'grab' : hitElement(q) ? 'pointer' : 'default'; return; }
+    if (drag.k) return setK(un(q));
+    if (!drag.at || drag.at.d > Math.max(18, 0.16 * view.sc)) return;
+    if (!drag.moved && norm(sub(q, drag.q)) < 4) return;
+    if (!drag.moved) { rest(); drag.moved = true; cv.style.cursor = 'grabbing'; }
+    const g = G.group(S.n), f = mv(inv(g.M), snapAtom(un(q))); S.x = G.mod1(mv(inv(drag.at.W), sub(f, drag.at.w))); render();
+  });
+  const drop = e => {
+    if (drag && !drag.k && !drag.moved && e.type === 'pointerup') {
+      const el = hitElement(drag.q);
+      if (el) {
+        if (mode === 'ops') { const i = opsList().findIndex(o => G.sameM(o.op.W, el.op.W) && norm(sub(o.op.w, el.op.w)) < 1e-6); if (i >= 0) { S.op = i; S.any = null; } else S.any = { op: el.op, el }; play(); }
+        else { const b = broken(), i = b.list.findIndex(o => o.state !== 'lost' && G.sameM(o.op.W, el.op.W)); if (i >= 0) { S.bop = i; play(); } }
+      }
+    }
+    drag = null; cv.style.cursor = '';
+  };
+  cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+  cv.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d || mode === 'break') return; e.preventDefault();
+    if (mode === 'k') { const s = kScene(); const step = scl(d, 16 / view.sc); setK(add(S.k, step)); } else { rest(); const g = G.group(S.n); S.x = G.mod1(add(S.x, mv(inv(g.M), scl(d, 0.02)))); render(); }
+  });
+
+  // ---------- controls ----------
+  const choose = n => { rest(); S.n = n; S.op = Math.min(1, G.group(n).ops.length - 1) || G.group(n).ops.length; S.any = null; S.kop = 1; S.k = genK(n); };
+  const genK = n => mv(G.recip(G.primitive(G.group(n))), [0.29, 0.12]);
+  function setMode(m) { rest(); mode = m; render(); }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.mode) return setMode(d.mode);
+    if (d.preset) { const q = PRESETS[+d.preset]; choose(q.n); S.x = q.x.slice(); return render(); }
+    if (d.n) { const s = kScene().name; choose(+d.n); if (mode === 'ops') S.x = gen(S.n); else { const q = kScene().named.find(o => o.n === s.replace('′', '')); if (q) S.k = q.k; } return render(); }
+    if (d.show) { show = d.show; return render(); }
+    if (d.draw) { S.draw = d.draw; return render(); }
+    if (d.c) { rest(); S.crystal = d.c; S.bop = 1; return render(); }
+    if (d.dir !== undefined) { rest(); S.v[S.crystal].dir = +d.dir; return render(); }
+    if (d.k) { const s = kScene(); S.k = d.k === 'any' ? genK(S.n) : s.named.find(q => q.n === d.k).k.slice(); return render(); }
+    if (d.i !== undefined) { const i = +d.i; if (mode === 'k') { S.kop = i; return render(); } if (mode === 'ops') { S.op = i; S.any = null; } else S.bop = i; play(); const n = $('oplist').querySelector(`[data-i="${i}"]`); if (n) n.focus({ preventScroll: true }); return; }
+    if (d.q) return load(d.q);
+    if (b.id === 'replay') return play();
+    if (b.id === 'reset') { rest(); const f = fresh(); if (mode === 'k') { S.n = f.n; S.k = genK(11); S.kop = 1; } else if (mode === 'break') { S.v = f.v; S.crystal = f.crystal; S.bop = 1; } else { S = Object.assign(S, { n: f.n, x: f.x, op: 1, any: null, draw: 'atoms' }); } show = 'main'; return render(); }
+  });
+  $('sliders').addEventListener('input', e => {
+    const k = e.target.dataset.s; if (!k) return; const old = broken().list[S.bop], W = old && old.op.W; rest(); S.v[S.crystal][k] = +e.target.value;
+    const i = broken().list.findIndex(o => W && o.was === old.was && G.sameM(o.op.W, W)); S.bop = i >= 0 ? i : 1; render();
+  });
+  $('scrub').addEventListener('input', e => { cancelAnimationFrame(raf); p = +e.target.value / 100; const res = drawStage(); panels(res); });
+  
+  document.querySelector('[role="tablist"]').addEventListener('keydown', e => { const t = all('.tab'), i = t.indexOf(document.activeElement), j = { ArrowRight: i + 1, ArrowLeft: i - 1 }[e.key]; if (i < 0 || j === undefined) return; const n = t[(j + t.length) % t.length]; setMode(n.dataset.mode); n.focus(); });
+  function load(q) {
+    rest(); const Bk = n => G.recip(G.primitive(G.group(n)));
+    if (q === 'q1') { mode = 'ops'; choose(11); S.x = [0, 0]; } if (q === 'q2') { mode = 'ops'; choose(17); S.x = [1 / 3, 2 / 3]; } if (q === 'q3') { mode = 'ops'; choose(8); S.x = gen(S.n); S.draw = 'flags'; }
+    if (q === 'q4') { mode = 'break'; S.crystal = 'square'; S.v.square = { stretch: 0, lean: 0 }; S.bop = 1; } if (q === 'q5') { mode = 'break'; S.crystal = 'honeycomb'; S.v.honeycomb = { diff: 0, stretch: 0, dir: 0 }; S.bop = 1; }
+    if (q === 'q6') { mode = 'k'; choose(11); S.k = [0, 0]; } if (q === 'q7') { mode = 'k'; choose(14); S.k = mv(Bk(14), [1 / 3, 1 / 3]); }
+    render(); document.querySelector('.lab-tabs').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+  }
+  S.k = genK(11);
+  const resized = new ResizeObserver(() => render()); resized.observe(cv.parentElement); resized.observe($('pa-box'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  now();
+})();

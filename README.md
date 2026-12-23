@@ -21,7 +21,8 @@ elements/             The Elements page (elements/#he opens helium): an interact
 labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some add views.js);
                       the quantum metric lab has metric.js, and also loads the Berry phase
                       lab's physics.js and views.js; the space groups lab has data.js (all 230
-                      groups, from gemmi) and crystals.js
+                      groups, from gemmi) and crystals.js; the wallpaper groups lab has crystals.js
+                      (the crystals to distort) and finds their groups in physics.js
 ```
 
 ## Labs
@@ -58,9 +59,10 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Electromagnetism | Divergence and Curl: Reading Maxwell's Equations | `labs/divergence-curl/` |
 | Electromagnetism | The Lorentz Transformation: Clocks, Trains and Light | `labs/lorentz-transformation/` |
 | Symmetry | The 230 Space Groups | `labs/space-groups/` |
+| Symmetry | The 17 Wallpaper Groups | `labs/wallpaper-groups/` |
 
 Each lab folder holds its page, its JavaScript and its companion Jupyter
-notebook (saved without outputs).
+notebook (saved without outputs). The wallpaper groups lab has no notebook yet.
 
 ## Elements page
 
