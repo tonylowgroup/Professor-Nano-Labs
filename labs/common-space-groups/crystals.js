@@ -17,7 +17,7 @@
     { id: 'bafe2as2', name: 'BaFe₂As₂', sg: 139, cell: [3.9625, 3.9625, 13.0168, 90, 90, 90], atoms: [{ el: 'Ba', f: [0, 0, 0] }, { el: 'Fe', f: [0, 0.5, 0.25] }, { el: 'As', f: [0, 0, 0.3545] }], bond: 2.5 },
     { id: 'anatase', name: 'Anatase, TiO₂', sg: 141, cell: [3.785, 3.785, 9.514, 90, 90, 90], atoms: [{ el: 'Ti', f: [0, 0.75, 0.125] }, { el: 'O', f: [0, 0.25, 0.0831] }], bond: 2.1 },
     { id: 'fese', name: 'FeSe', sg: 129, cell: [3.772, 3.772, 5.524, 90, 90, 90], atoms: [{ el: 'Fe', f: [0.75, 0.25, 0] }, { el: 'Se', f: [0.25, 0.25, 0.267] }], bond: 2.5 },
-    { id: 'pbtio3', name: 'PbTiO₃', sg: 99, cell: [3.899, 3.899, 4.150, 90, 90, 90], atoms: [{ el: 'Pb', f: [0, 0, 0] }, { el: 'Ti', f: [0.5, 0.5, 0.5377] }, { el: 'O', f: [0.5, 0.5, 0.1118] }, { el: 'O', f: [0.5, 0, 0.6174] }], bond: 2.1 },
+    { id: 'pbtio3', name: 'PbTiO₃', sg: 99, cell: [3.899, 3.899, 4.150, 90, 90, 90], atoms: [{ el: 'Pb', f: [0, 0, 0] }, { el: 'Ti', f: [0.5, 0.5, 0.54] }, { el: 'O', f: [0.5, 0.5, 0.112] }, { el: 'O', f: [0.5, 0, 0.612] }], bond: 2.1 },
     { id: 'catio3', name: 'CaTiO₃', sg: 62, cell: [5.422, 7.651, 5.404, 90, 90, 90], atoms: [{ el: 'Ca', f: [0.4877, 0.25, 0.9916] }, { el: 'Ti', f: [0, 0, 0] }, { el: 'O', f: [0.0313, 0.25, 0.0586] }, { el: 'O', f: [0.288, 0.537, 0.213] }], bond: 2.1 },
     { id: 'zro2', name: 'Baddeleyite, ZrO₂', sg: 14, cell: [5.150, 5.212, 5.317, 90, 99.23, 90], atoms: [{ el: 'Zr', f: [0.2754, 0.0395, 0.2083] }, { el: 'O', f: [0.07, 0.3317, 0.3447] }, { el: 'O', f: [0.4496, 0.7569, 0.4792] }], bond: 2.35 },
     { id: 'alcl3', name: 'AlCl₃', sg: 12, cell: [5.914, 10.234, 6.148, 90, 108.25, 90], atoms: [{ el: 'Al', f: [0, 0.1662, 0] }, { el: 'Cl', f: [0.2147, 0, 0.2263] }, { el: 'Cl', f: [0.7518, 0.8213, 0.2248] }], bond: 2.5 }
@@ -31,7 +31,7 @@
     { n: 229, set: 'Cubic', ids: ['fe'], why: 'The body-centred cubic metals: iron, tungsten, sodium.' },
     { n: 227, set: 'Cubic', ids: ['diamond'], why: 'Silicon, germanium and diamond, the main crystal of this course. Its quarter-turns and its mirrors across the cube axes work only with a slide.' },
     { n: 216, set: 'Cubic', ids: ['gaas'], why: 'GaAs and most III–V semiconductors. It is silicon with two kinds of atom, so the inversion is gone.' },
-    { n: 198, set: 'Cubic', ids: ['mnsi'], why: 'MnSi and FeGe, the magnets where skyrmions were found, and CoSi. Only turns and screws: these crystals are left- or right-handed.' },
+    { n: 198, set: 'Cubic', ids: ['mnsi'], why: 'MnSi, the magnet where a lattice of skyrmions was first seen, and also FeGe and CoSi. Only turns and screws: these crystals are left- or right-handed.' },
     { n: 194, set: 'Hexagonal', ids: ['graphite', 'mos2', 'hbn', 'mg'], why: 'Graphite, 2H-MoS₂, boron nitride and the hexagonal close-packed metals. A 6₃ screw turns each layer into the next.' },
     { n: 191, set: 'Hexagonal', ids: ['mgb2'], why: 'MgB₂, a superconductor up to 39 K, and the kagome metals. Its layers are stacked straight above each other.' },
     { n: 186, set: 'Hexagonal', ids: ['gan'], why: 'Wurtzite: GaN and ZnO. No move turns the c axis upside down, so the crystal can be polar.' },
@@ -40,7 +40,7 @@
     { n: 164, set: 'Trigonal', ids: ['tis2'], why: 'The 1T layered crystals: TiS₂, TiSe₂, and the hydroxides such as Mg(OH)₂.' },
     { n: 167, set: 'Trigonal', ids: ['al2o3'], why: 'Sapphire, ruby and calcite. Its upright reflections all need a slide by half of c.' },
     { n: 152, set: 'Trigonal', ids: ['quartz'], why: 'Quartz, and tellurium. Its atoms wind round 3₁ screw axes, so the crystal is chiral.' },
-    { n: 123, set: 'Tetragonal', ids: ['cuau'], why: 'A cube stretched along one axis. CuAu and FePt order this way, and FePt stores bits on hard disks.' },
+    { n: 123, set: 'Tetragonal', ids: ['cuau'], why: 'A cube stretched along one axis. CuAu and FePt order this way, and FePt stores the bits in the newest hard disks.' },
     { n: 139, set: 'Tetragonal', ids: ['bafe2as2'], why: 'BaFe₂As₂, the parent of an iron superconductor, and the ideal structure of many layered copper oxides.' },
     { n: 129, set: 'Tetragonal', ids: ['fese'], why: 'FeSe, the simplest iron superconductor. A glide joins the two iron atoms of the cell.' },
     { n: 136, set: 'Tetragonal', ids: ['tio2'], why: 'Rutile. RuO₂ and the antiferromagnet MnF₂ have this structure too.' },
@@ -73,7 +73,7 @@
         221: 'The cube. Titanium sits at the exact centre of its oxygen octahedron, where all 48 point operations leave it in place. BaTiO₃ is like this above about 120 °C.',
         123: 'Stretched along c, the cube keeps 16 of its 48 operations. This is what growing a thin film on a slightly mismatched crystal does. x and y are still equivalent and z is not, so a set of three equal d levels (t<sub>2g</sub>) splits into two and one.',
         99: 'Titanium has moved towards a face, and only the moves that keep the c axis pointing up survive. There is no inversion left, so the crystal carries an electric polarization. This is BaTiO₃ at room temperature.',
-        38: 'Titanium has moved towards an edge. Only a half-turn and two mirrors keep that direction. BaTiO₃ is like this between about 5 and −90 °C.',
+        38: 'Titanium has moved towards an edge. Only a half-turn and two mirrors keep that direction. BaTiO₃ is like this between about 0 and −90 °C.',
         160: 'Titanium has moved towards a corner. The three-fold turns about that body diagonal survive, with three mirrors. This is the coldest phase of BaTiO₃, below about −90 °C.',
         8: 'The push and the stretch point in different directions. A single mirror contains both, and it is all that is left. The strong piezoelectric PZT has a phase with this group.'
       }
@@ -128,7 +128,7 @@
         221: 'Eight octahedra that share corners, all in line. The outlined block is eight times bigger than it needs to be: one octahedron makes a cell.',
         123: 'Stretched, but not turned. Each octahedron still makes a cell of its own.',
         140: 'Each octahedron turns, its neighbours in the layer turn the other way, and so does the one above. The primitive cell has doubled: half of the slides are lost, along with 32 of the 48 point operations. SrTiO₃ does this when it is cooled below 105 K.',
-        127: 'Neighbours in a layer turn opposite ways, and the layers above follow exactly. The point group is the same as before, D₄ₕ, but the lattice is different, so this is another space group. CsPbBr₃ has a phase like this.'
+        127: 'Neighbours in a layer turn opposite ways, and the layers above follow exactly. The point group is the same as before, D₄ₕ, but the lattice is different, so this is another space group. CsPbBr₃ is usually given this group between about 90 and 130 °C.'
       }
     }
   ];
