@@ -79,7 +79,9 @@
     return { kind: norm(glide) < EPS ? 'm' : 'g', n: 2, R, x0, c: mv(M, x0), u, dir: df, glide, slide: mv(M, glide) };
   }
   // where a point is, part of the way (0 to 1) through a move
+  // el.pre: another whole move made first (for products of two)
   function moved(el, r, p) {
+    if (el.pre) r = moved(el.pre, r, 1);
     if (el.kind === '1') return r;
     if (el.kind === 't') return add(r, scl(el.slide, p));
     const d = sub(r, el.c);
@@ -87,6 +89,38 @@
     const split = el.kind === 'g' ? 0.6 : 1, p1 = Math.min(1, p / split), p2 = el.kind === 'g' ? Math.max(0, (p - split) / (1 - split)) : 0;
     const par = scl(el.u, dot(d, el.u)), perp = sub(d, par);
     return add(add(el.c, add(par, scl(perp, 1 - 2 * p1))), scl(el.slide, p2));
+  }
+
+  // ---------- names, as in the lectures ----------
+  // E; C4, C2, C4^3 anticlockwise; sigma_v for mirrors along the axes and sigma_d for the diagonals,
+  // with primes for the others of the same kind. In a hexagonal lattice sigma_v runs at 0, 60, 120 degrees: through
+  // graphene's bond middles, and the zone's corners K. sigma_d runs at 30, 90, 150 degrees: through its atoms.
+  // R: the turning or reflecting part, in the undistorted crystal. six: the group has both kinds of hexagonal mirror.
+  const PRIMES = ['', '′', '″'], DIGITS = '₀₁₂₃₄₅₆', POW = { 2: '²', 3: '³', 5: '⁵' };
+  function opName(R, lat, six) {
+    if (det(R) > 0) {
+      let a = Math.round(Math.atan2(R[1][0], R[0][0]) * 180 / Math.PI); a = (a + 360) % 360;
+      if (!a) return { text: 'E', html: 'E', key: 0, a };
+      let n = 1; while ((n * a) % 360) n++;
+      const j = Math.round(n * a / 360), text = 'C' + DIGITS[n] + (j > 1 ? POW[j] : '');
+      return { text, html: text, key: a, a, n, j };
+    }
+    const th = ((Math.round(Math.atan2(R[1][0], R[0][0]) * 90 / Math.PI) % 180) + 180) % 180;   // direction of the line
+    let fam = 'v', i;
+    if (lat === 'hex') { i = Math.floor(th / 60); if (six && th % 60 === 30) fam = 'd'; }
+    else if (th % 90) { fam = 'd'; i = th === 45 ? 0 : 1; } else i = th === 90 ? 0 : 1;
+    return { text: 'σ' + (fam === 'v' ? 'ᵥ' : '_d') + PRIMES[i], html: `σ<sub>${fam}</sub>${PRIMES[i]}`, key: 1000 + (fam === 'd' ? 100 : 0) + i, th, fam };
+  }
+  const nameIn = (g, W) => opName(classify({ W, w: [0, 0] }, g.M).R, g.lat, g.n === 17);
+  // the multiplication table: row g1, column g2, entry g1 g2, meaning g2 first and then g1:
+  // {R1|t1}{R2|t2} = {R1 R2 | R1 t2 + t1}. Lattice slides are left out; "extra" is the whole-cell slide that was dropped.
+  function table(g) {
+    const els = g.ops.map(o => ({ op: o, name: nameIn(g, o.W) })).sort((a, b) => a.name.key - b.name.key);
+    const cells = els.map(a => els.map(b => {
+      const W = mm(a.op.W, b.op.W), w = add(mv(a.op.W, b.op.w), a.op.w), i = els.findIndex(e => sameM(e.op.W, W));
+      return { i, extra: sub(w, els[i].op.w).map(x => Math.round(x * 1e6) / 1e6 + 0), W, w };
+    }));
+    return { els, cells, abelian: cells.every((r, i) => r.every((c, j) => c.i === cells[j][i].i)) };
   }
 
   // every rotation centre, mirror and glide line passing near a window |x|,|y| < half (cartesian)
@@ -177,6 +211,6 @@
     if (g.lat === 'rect') return [K('Γ', 0, 0), K('X', 0.5, 0), K('S', 0.5, 0.5), K('Y', 0, 0.5)];
     return [K('Γ', 0, 0)];
   }
-  const api = { add, sub, scl, dot, norm, mv, mm, det, inv, tr, isInt, mod1, sameM, near, shape, LATTICES, GROUPS, group, bySym, parse, classify, moved, elements, identify, detect, stabiliser, pointName, primitive, recip, zone, equivK, pointOps, little, namedK };
+  const api = { opName, nameIn, table, add, sub, scl, dot, norm, mv, mm, det, inv, tr, isInt, mod1, sameM, near, shape, LATTICES, GROUPS, group, bySym, parse, classify, moved, elements, identify, detect, stabiliser, pointName, primitive, recip, zone, equivK, pointOps, little, namedK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WP = api;
 })(typeof window === 'undefined' ? globalThis : window);
