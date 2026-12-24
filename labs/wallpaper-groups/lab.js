@@ -14,7 +14,7 @@
   ];
   const gen = n => (n === 12 ? [0.08, 0.24] : n > 12 ? [0.4, 0.11] : [0.33, 0.14]);   // a general position, well clear of the symmetry elements
   const ORDER = [['Oblique', [1, 2]], ['Rectangular', [3, 4, 6, 7, 8]], ['Centred', [5, 9]], ['Square', [10, 11, 12]], ['Hexagonal', [13, 14, 15, 16, 17]]];
-  const fresh = () => ({ n: 11, x: [0, 0], op: 1, any: null, draw: 'atoms', crystal: 'square', v: { square: { stretch: 12, lean: 0 }, honeycomb: { diff: 0, stretch: 0, dir: 0 }, rotating: { turn: 0, stretch: 0 }, polar: { shift: 0, dir: 0 } }, bop: 1, cell: [1, 4], pick: [0, 2, 4, 5], k: [0.27, 0.11], kop: 1 });
+  const fresh = () => ({ n: 11, x: [0, 0], op: 1, any: null, draw: 'atoms', crystal: 'square', v: { square: { stretch: 12, lean: 0 }, honeycomb: { diff: 0, stretch: 0, dir: 0 }, rotating: { turn: 0, stretch: 0 }, polar: { shift: 0, dir: 0 } }, bop: 1, cell: [1, 4], pick: [0, 2, 4, 5], chi: [2, 1], rep: 0, shell: 2, k: [0.27, 0.11], kop: 1 });
   let S = fresh(), mode = 'ops', p = 0, raf = 0, show = 'main';   // show: which symmetry elements to draw
 
   // ---------- words ----------
@@ -44,8 +44,8 @@
     return 'Reflect the whole crystal in the marked line, then slide it along that line.';
   }
   // C₄ᵥ and σᵥ′ are written with plain characters in the data and typeset here, so that every symbol looks the same
-  const PLAIN = { '₀': 0, '₁': 1, '₂': 2, '₃': 3, '₄': 4, '₅': 5, '₆': 6, 'ᵥ': 'v', 'ₛ': 's', '²': 2, '³': 3, '⁵': 5 }, plain = t => t.replace(/./g, c => PLAIN[c]);
-  const typeset = h => h.replace(/<[^>]*>|[₀-₆ᵥₛ]+|[²³⁵]+/g, m => (m[0] === '<' ? m : /[²³⁵]/.test(m) ? `<sup>${plain(m)}</sup>` : `<sub>${plain(m)}</sub>`));
+  const PLAIN = { '¹': 1, '₀': 0, '₁': 1, '₂': 2, '₃': 3, '₄': 4, '₅': 5, '₆': 6, 'ᵥ': 'v', 'ₛ': 's', '²': 2, '³': 3, '⁵': 5 }, plain = t => t.replace(/./g, c => PLAIN[c]);
+  const typeset = h => h.replace(/<[^>]*>|[₀-₆ᵥₛ]+|[¹²³⁵]+/g, m => (m[0] === '<' ? m : /[¹²³⁵]/.test(m) ? `<sup>${plain(m)}</sup>` : `<sub>${plain(m)}</sub>`));
   const svgset = t => { let up = 0; const go = (to, h, small) => { const d = to - up; up = to; return `<tspan${d ? ` dy="${d}"` : ''}${small ? ' font-size="11"' : ''}>${h}</tspan>`; }; return t.replace(/_d/, 'ₔ').replace(/([₀-₆ᵥₛₔ]+)|([²³⁵]+)|([^₀-₆ᵥₛₔ²³⁵]+)/g, (m, a, b) => (a ? go(4, a === 'ₔ' ? 'd' : plain(a), true) : b ? go(-5, plain(b), true) : go(0, m))); };
   function setHTML(el, h) {
     if (el._h === h) return; el._h = h;
@@ -144,7 +144,7 @@
   // three flagged shapes: the start, after the first move, after both
   function drawSteps() {
     const { x, w, h } = size($('second')), g = G.group(S.n), q = product(), Rs = [[[1, 0], [0, 1]], q.b.el.R, mm(q.a.el.R, q.b.el.R)], narrow = w / 3, r = Math.min(narrow * 0.36, h * 0.27);
-    const shape = g.lat === 'hex' ? [0, 1, 2, 3, 4, 5].map(k => [Math.cos(Math.PI / 6 + k * Math.PI / 3), Math.sin(Math.PI / 6 + k * Math.PI / 3)]) : g.lat === 'square' ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(v => scl(v, 0.8)) : g.lat === 'oblique' ? [[1.05, 0.55], [-0.6, 0.55], [-1.05, -0.55], [0.6, -0.55]] : [[1, 0.62], [-1, 0.62], [-1, -0.62], [1, -0.62]];
+    const shape = outline(g);
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
     Rs.forEach((R, k) => {
       const o = [narrow * (k + 0.5), h * 0.42], P = v => { const u = mv(R, v); return [o[0] + u[0] * r, o[1] - u[1] * r]; };
@@ -230,6 +230,115 @@
       : `<p>These products are not in your set:</p><p>${out.slice(0, 4).map(o => `${nm(o.i)} ${nm(o.j)} = <b>${nm(o.c)}</b>`).join('<br>')}</p><p>Keep adding what is missing and you reach ${full.length === N ? `<b>all ${N} moves</b>. The moves you picked are enough to build the whole group.` : `<b>${braces(full, t)}</b>, the subgroup ${sub.sch}.`}</p><button type="button" class="chip-btn" data-close>Add what is missing</button>`);
   }
 
+  // ---------- the character table ----------
+  // S.chi: the chosen row (irrep) and column (class). S.rep: which move of that class is drawn. S.shell: l of the orbitals below.
+  const VIOLET = '#6a3fa8', chars = () => memo('c' + S.n, () => G.characters(G.group(S.n), tab()));
+  const startChi = () => { const c = chars(), b = c.rows.findIndex(r => r.name[0] === 'B'), q = c.rows.findIndex(r => r.pair); S.chi = [b >= 0 ? b : q >= 0 ? q : c.rows.length - 1, Math.min(1, c.classes.length - 1)]; S.rep = 0; };
+  const ROOTS = { 0: '1', 60: '−ω*', 90: 'i', 120: 'ω', 180: '−1', 240: 'ω*', 270: '−i', 300: '−ω' };
+  const chiText = z => (Math.abs(z[1]) < 1e-6 ? String(Math.round(z[0])).replace('-', '−') : ROOTS[(Math.round(Math.atan2(z[1], z[0]) * 180 / Math.PI) + 360) % 360]);
+  const orb = t => t.replace(/^(\w)_(.+)$/, '$1<sub>$2</sub>'), waves = (m, s) => (m === 1 ? `x ${s} iy` : `(x ${s} iy)<sup>${m}</sup>`);
+  function fnName(f) {   // the function f = {m, part} of an irrep, in words
+    if (!f.m) return 's'; if (f.part === '+' || f.part === '-') return waves(f.m, f.part === '+' ? '+' : '−');
+    const q = G.SHAPES.find(o => o[0] === f.m); return f.part === 'cs' ? `(${orb(q[1])}, ${orb(q[2])})` : orb(q[f.part === 'c' ? 1 : 2]);
+  }
+  function example(r) {   // what the table shows beside a row
+    if (r.fns.length && !r.fns[0].m) return 's, p<sub>z</sub>'; if (r.dim === 2 || r.pair) return fnName(r.fns[0]);
+    const l = r.fns.filter(f => f.m <= 2); return l.length ? l.slice(0, 2).map(fnName).join(', ') : r.field ? 'R<sub>z</sub>' : fnName(r.fns[0]);
+  }
+  const signOf = z => (Math.abs(z[1]) > 1e-6 ? 'z' : z[0] > 0.5 ? 'pos' : z[0] < -0.5 ? 'neg' : '');
+  function charTable(c, o) {   // o: { cell: contents of a cell, last: heading and contents of the last column, on: the column to mark }
+    return `<tr><th></th>${c.classes.map((q, j) => `<th scope="col"${j === o.on ? ' data-on' : ''}>${q.html}</th>`).join('')}<th scope="col" class="ex">${o.last[0]}</th></tr>${c.rows.map((r, i) => `<tr><th scope="row"${i === o.row ? ' data-on' : ''}>${r.name}</th>${r.chi.map((z, j) => `<td>${o.cell(r, i, z, j)}</td>`).join('')}<td class="ex">${o.last[1](r)}</td></tr>`).join('')}`;
+  }
+  const omega = c => (c.rows.some(r => r.chi.some(z => Math.abs(z[1]) > 1e-6 && Math.abs(z[0]) > 1e-6)) ? 'ω = e<sup>2πi/3</sup>, a third of a turn of phase, and ω* is its complex conjugate.' : '');
+  function drawChars() {
+    const c = chars(), [r, k] = S.chi;
+    setHTML($('oplist'), `<p class="mult-cap mult-cap--fit">Columns: classes of moves. Rows: irreps. Click a cell to see its move.</p><table class="mult mult--chi">${charTable(c, { on: k, row: r, last: ['Example', example], cell: (row, i, z, j) => `<button type="button" class="${signOf(z)}" data-chi="${i},${j}" aria-pressed="${i === r && j === k}" aria-label="${row.name} under ${c.classes[j].text}: ${chiText(z)}">${chiText(z)}</button>` })}</table>${omega(c) ? `<p class="mult-cap mult-cap--fit" style="margin-top:8px">${omega(c)}</p>` : ''}`);
+  }
+  const outline = g => (g.lat === 'hex' ? [0, 1, 2, 3, 4, 5].map(k => [Math.cos(Math.PI / 6 + k * Math.PI / 3), Math.sin(Math.PI / 6 + k * Math.PI / 3)]) : g.lat === 'square' ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(v => scl(v, 0.8)) : g.lat === 'oblique' ? [[1.05, 0.55], [-0.6, 0.55], [-1.05, -0.55], [0.6, -0.55]] : [[1, 0.62], [-1, 0.62], [-1, -0.62], [1, -0.62]]);
+  function chiNow() {   // the chosen cell: irrep, class, the move drawn and its matrix on the functions drawn
+    const g = G.group(S.n), t = tab(), c = chars(), r = c.rows[S.chi[0]], k = c.classes[S.chi[1]], e = t.els[k.els[Math.min(S.rep, k.els.length - 1)]], el = G.classify({ W: e.op.W, w: [0, 0] }, g.M), f = r.fns[0];
+    return { g, t, c, r, k, e, el, f, z: r.chi[S.chi[1]], D: f.m ? G.onAngle(el.R, f.m) : [[1, 0], [0, 1]] };
+  }
+  const COEF = v => (Math.abs(v - 1) < 1e-6 ? '' : Math.abs(v - 0.5) < 1e-6 ? '½ ' : '(√3/2) ');
+  function becomes(D, j, names) {   // what the function number j turns into: column j of D
+    const l = [0, 1].filter(i => Math.abs(D[i][j]) > 1e-6); return l.map((i, n) => (D[i][j] < 0 ? (n ? ' − ' : '−') : n ? ' + ' : '') + COEF(Math.abs(D[i][j])) + names[i]).join('');
+  }
+  // one function drawn about o: petals with the sign as colour, or for x ± iy a disc with the phase as colour
+  function drawFn(x, o, r, m, part, el, q) {
+    const at = (a, d) => { const v = G.moved(el, [d * Math.cos(a), d * Math.sin(a)], q); return [o[0] + v[0] * r, o[1] - v[1] * r]; }, N = 72;
+    if (!m) { path(x, Array.from({ length: N }, (_, i) => at(i * 2 * Math.PI / N, 0.6)), true); x.fillStyle = TEAL; x.fill(); return; }
+    if (part === '+' || part === '-') { for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, b = a + (i < N - 1 ? 3.2 : 2) * Math.PI / N; path(x, [at(a, 0.24), at(a, 0.8), at(b, 0.8), at(b, 0.24)], true); x.fillStyle = hue((part === '+' ? m : -m) * (a + Math.PI / N)); x.fill(); } return; }
+    const from = part === 's' ? Math.PI / 2 / m : 0;
+    for (let j = 0; j < 2 * m; j++) { const mid = from + j * Math.PI / m; path(x, [[o[0], o[1]]].concat(Array.from({ length: 33 }, (_, i) => { const a = (i / 32 - 0.5) * Math.PI / m; return at(mid + a, Math.pow(Math.max(0, Math.cos(m * a)), 0.7) * 0.92); })), true); x.fillStyle = j % 2 ? CORAL : TEAL; x.globalAlpha = 0.9; x.fill(); x.globalAlpha = 1; }
+  }
+  function drawChi() {   // before and after the move, one line for each function
+    const { x, w, h } = size(cv), q = chiNow(), { r, f, el, e } = q, parts = r.dim === 2 ? ['c', 's'] : [f.part], rows = parts.length, top = 34, rowH = (h - top) / rows, R = Math.min(w / 4 - 16, rowH / 2 - 26, 130), done = p > 0.999;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); const cap = [`<b style="left:25%;top:10px">Before</b>`, `<b style="left:75%;top:10px">After ${e.name.html}</b>`], names = parts.map(b => fnName({ m: f.m, part: b })), box = outline(q.g);
+    parts.forEach((b, i) => {
+      const y = top + rowH * (i + 0.5) - 20;
+      [w / 4, 3 * w / 4].forEach((cx, side) => {
+        path(x, box.map(v => [cx + v[0] * R, y - v[1] * R]), true); x.fillStyle = 'rgba(85,114,20,.05)'; x.fill(); x.strokeStyle = '#c3d0d7'; x.lineWidth = 1.5; x.stroke();
+        drawFn(x, [cx, y], R, f.m, b, el, side ? p : 0);
+        if (r.pair) { path(x, [[cx + R * 0.84, y], [cx + R * 0.98, y - 6], [cx + R * 0.98, y + 6]], true); x.fillStyle = INK; x.fill(); }
+        if (side && el.u) { path(x, [[cx - el.u[0] * R * 1.08, y + el.u[1] * R * 1.08], [cx + el.u[0] * R * 1.08, y - el.u[1] * R * 1.08]]); x.strokeStyle = BLUE; x.lineWidth = 2.5; x.stroke(); }
+        if (side && el.kind === 'r') centre(x, [cx, y], el.n, 8, ORANGE);
+      });
+      arrow(x, [w / 2 - 12, y], [w / 2 + 12, y], GREY, 2);
+      const ty = Math.round(y + R * 1.02 + 6), z = chiText(q.z), res = r.dim === 2 ? becomes(q.D, i, names) : z === '1' ? names[0] : z === '−1' ? `−${/^\(/.test(names[0]) || !/^x/.test(names[0]) ? names[0] : `(${names[0]})`}` : `${z} × ${/^x/.test(names[0]) ? `(${names[0]})` : names[0]}`;
+      cap.push(`<span style="left:25%;top:${ty}px">${names[i]}</span>`, `<span style="left:75%;top:${ty}px">${done ? '= ' + res : '&nbsp;'}</span>`);
+    });
+    setHTML($('chi-cap'), cap.join(''));
+  }
+  // the orbitals of a free atom, sorted by the group: [m, part, name] for each shell
+  const SHELLS = { 1: ['p', 'three p', [[0, 'c', 'p_z'], [1, 'c', 'p_x'], [1, 's', 'p_y']]], 2: ['d', 'five d', [[0, 'c', 'd_z²'], [1, 'c', 'd_xz'], [1, 's', 'd_yz'], [2, 'c', 'd_x²−y²'], [2, 's', 'd_xy']]], 3: ['f', 'seven f', [[0, 'c', 'f_z³'], [1, 'c', 'f_xz²'], [1, 's', 'f_yz²'], [2, 'c', 'f_z(x²−y²)'], [2, 's', 'f_xyz'], [3, 'c', 'f_x(x²−3y²)'], [3, 's', 'f_y(3x²−y²)']]] };
+  function drawShells() {
+    const g = G.group(S.n), c = chars(), chi = G.shell(g, tab(), c, S.shell), n = G.reduce(c, chi), [, words, orbs] = SHELLS[S.shell], lev = [], [r] = S.chi, row = c.rows[r];
+    c.rows.forEach((q, i) => {
+      if (!n[i] || (q.pair && q.name[0] === '²')) return; const mine = orbs.filter(([m, part]) => q.fns.some(f => f.m === m && (q.dim === 2 || q.pair || f.part === part))).map(o => orb(o[2]));
+      lev.push({ name: q.pair ? `${q.name}, ${c.rows[i + 1].name}` : q.name, wide: q.dim === 2 || q.pair, n: n[i], mine, on: i === r || (q.pair && i + 1 === r) });
+    });
+    const count = lev.reduce((s, l) => s + l.n, 0), W = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'], sum = lev.map(l => (l.wide && l.name.includes(',') ? (l.n > 1 ? `${l.n}(${l.name.replace(',', ' +')})` : l.name.replace(',', ' +')) : (l.n > 1 ? l.n : '') + l.name)).join(' + '), neg = v => String(v).replace('-', '−'), par = v => (v < 0 ? `(${neg(v)})` : v);
+    const flat = !row.pair, terms = flat && c.classes.map((q, i) => `${q.size}·${par(row.chi[i][0])}·${par(chi[i])}`).join(' + ');
+    setHTML($('shells'), `<div class="seg" role="group" aria-label="Which orbitals to sort">${[1, 2, 3].map(l => `<button type="button" data-shell="${l}" aria-pressed="${l === S.shell}">${2 * l + 1} ${SHELLS[l][0]} orbitals</button>`).join('')}</div>
+      <table class="mult mult--chi mult--flat"><tr><th></th>${c.classes.map(q => `<th scope="col">${q.html}</th>`).join('')}</tr><tr><th scope="row">${SHELLS[S.shell][0]}</th>${chi.map(v => `<td><span>${neg(v)}</span></td>`).join('')}</tr></table>
+      <p><b>${words.replace(/^\w/, a => a.toUpperCase())} = ${sum}</b>${count === orbs.length && count > 1 ? `. All ${W[count]} can have different energies.` : count === 1 ? '. They stay together.' : `: ${W[count]} levels.`}</p>
+      <div class="levels">${lev.map(l => `<div class="lev${l.on ? ' lev--on' : ''}"><b>${l.name}${l.n > 1 ? ` × ${l.n}` : ''}</b><span class="bars">${`<em>${'<i></i>'.repeat(l.wide ? 2 : 1)}</em>`.repeat(l.n)}</span><span>${l.wide && l.mine.length === 2 ? `(${l.mine.join(', ')})` : l.mine.join(', ')}${l.n > 1 ? ', which can mix' : ''}</span></div>`).join('')}</div>
+      ${flat ? `<p class="how">For ${row.name}: n = (${terms}) / ${c.order} = ${n[r]}. Each term is size of class · row · orbitals.</p>` : ''}`);
+  }
+  function nameReads(c, r) {   // how to read an irrep's name, for this group
+    const n = r.name, t0 = c.classes[1] && c.classes[1].html.replace(/^\d/, ''), m0 = c.mirrors && c.classes.find(q => /σ/.test(q.text)).html.replace(/^\d/, '');
+    if (r.pair) return `<b>${n}</b> is one state, not two. Its partner ${n[0] === '¹' ? '²' : '¹'}${n.slice(1)} is its complex conjugate. Time reversal turns one into the other, so without a magnetic field they share one energy, and many tables print the two as a single row E.`;
+    if (r.dim === 2) return `<b>${n}</b> means two states that the moves mix, so they must share one energy. Three things are called E: the identity move, this irrep, and energy.${n.length > 1 ? ` The number says how fast the pair turns: E₁ like x and y, E₂ twice as fast.` : ''}`;
+    if (c.order === 1) return '<b>A</b> is the only irrep. With no turns and no mirrors, symmetry says nothing about a state.';
+    if (n === 'A′' || n === 'A″') return `<b>${n}</b>: ${n === 'A′' ? 'one prime means even, +1' : 'two primes mean odd, −1'} under the mirror.`;
+    const s = n[1], letter = `<b>${n[0]}</b> means ${n[0] === 'A' ? '+1' : '−1'} under ${t0}`;
+    if (!s) return letter + '.';
+    if (c.n === 2 && n[0] === 'B') return `${letter}. The number only says which mirror keeps the state. Here B₁ is the one like x, as in episode 7. It is not the B₁ of C₄ᵥ, which is like x² − y². Each name belongs to its own table.`;
+    return `${letter}, and the subscript ${s === '₁' ? 1 : 2} means ${s === '₁' ? '+1' : '−1'} under ${m0}.${n[0] === 'B' ? ' Books that swap the names σᵥ and σ<sub>d</sub> swap B₁ and B₂ too.' : ''}`;
+  }
+  function chiPanels() {
+    const q = chiNow(), { g, t, c, r, k, e, f, D } = q, z = chiText(q.z), mv_ = e.name.html, N = c.order, two = r.dim === 2, names = two ? ['c', 's'].map(b => fnName({ m: f.m, part: b })) : [fnName(f)], shifts = g.ops.some(o => norm(o.w) > 1e-6), sq = c.rows.map(o => o.dim * o.dim);
+    stats([['Point group', g.sch, `of ${g.sym}, also written ${g.hm}`], ['Classes', c.classes.length, `${N} move${N > 1 ? 's' : ''}, sorted into families`], ['Irreps', c.rows.length, N === 1 ? 'as many as classes' : `sizes squared: ${sq.join(' + ')} = ${N}`], ['This cell', `χ = ${z}`, `${r.name} under ${k.html}`]]);
+    $('st-title').innerHTML = typeset(`Character table of ${g.sch}`); $('st-cap').textContent = `The point group of ${g.sym}. The picture shows what the chosen move does to the example.`;
+    legend(r.pair ? [[hue(0), 'swatch--box swatch--fill', 'phase 1'], [hue(Math.PI / 2), 'swatch--box swatch--fill', 'phase i'], [hue(Math.PI), 'swatch--box swatch--fill', 'phase −1'], [hue(-Math.PI / 2), 'swatch--box swatch--fill', 'phase −i']] : [[TEAL, 'swatch--box swatch--fill', 'positive'], [CORAL, 'swatch--box swatch--fill', 'negative']].concat(q.el.u ? [[BLUE, '', 'mirror']] : q.el.kind === 'r' ? [[ORANGE, 'swatch--stem', 'rotation centre']] : []));
+    const say = q.el.kind === '1' ? `Doing nothing keeps ${two ? 'both states' : 'the state'} whole, so this column always gives the number of states: ${r.dim}.` : two ? `${names[0]} becomes ${becomes(D, 0, names)}, and ${names[1]} becomes ${becomes(D, 1, names)}. The character adds up how much of itself each one keeps: ${keeps(D[0][0])} ${D[1][1] < -1e-6 ? '−' : '+'} ${keeps(Math.abs(D[1][1]))} = ${z}.` : r.pair ? (z === '1' ? 'Every phase stays where it was.' : z === '−1' ? 'Every phase is reversed. Compare the colour at the black marker before and after.' : `The state is multiplied by ${z}: it is the same pattern with every phase shifted by ${Math.round((Math.atan2(q.z[1], q.z[0]) * 180 / Math.PI + 360) % 360)}°. Compare the colour at the black marker before and after.`) : z === '1' ? `${cap1(names[0])} lands on itself, positive on positive.` : `${cap1(names[0])} lands on itself with every sign reversed.`;
+    setHTML($('info'), `<b>${r.name} under ${mv_}: χ = ${z}.</b> ${say}`);
+    $('pa-title').textContent = 'Sort an atom\'s orbitals'; $('pa-cap').textContent = shifts ? `The table tells you which orbitals must share an energy. No point of ${g.sym} keeps all of these moves, so a real atom in it splits by the smaller group of its own site.` : 'An atom at a point that keeps all of these moves. The table says how many levels its orbitals split into, but not their order.';
+    cv.setAttribute('aria-label', `${r.name} example before and after ${e.name.text}: character ${z}`);
+    setHTML($('pb-title'), `${r.name} under ${k.html}`);
+    const mat = M => `<span class="mat2 mat2--chi">${M.flat().map(v => `<span>${keeps(v)}</span>`).join('')}</span>`, also = r.fns.filter(o => o.m <= 3).slice(1).map(fnName).concat(r.fns[0].m ? [] : ['p<sub>z</sub>'], r.field ? ['R<sub>z</sub>'] : []);
+    setHTML($('opcard'), `<p style="margin-bottom:6px">${k.size > 1 ? `This column stands for ${k.size} moves in one class. A move of the group turns each into the others, so they share a character. Try them:` : 'This move is in a class of its own.'}</p>${k.size > 1 ? `<div class="chips" style="margin-bottom:12px">${k.els.map((i, j) => `<button type="button" class="chip-btn" data-rep="${j}" aria-pressed="${t.els[i] === e}">${t.els[i].name.html}</button>`).join('')}</div>` : ''}${two ? `<p class="prod"><span>D(${mv_}) =</span> ${mat(D)} <span>trace ${z}</span></p>` : ''}<p>${nameReads(c, r)}</p>${also.length ? `<p>Also change${also.length === 1 ? 's' : ''} this way: ${also.join(', ')}.${r.field ? ' R<sub>z</sub> is a turning motion about z: turns keep it and mirrors reverse it, as they do a magnetic field out of the plane.' : ''}</p>` : ''}${shifts ? '<p>Any slides are left out: this is the table of the turns and reflections.</p>' : ''}`);
+  }
+  const keeps = v => (Math.abs(v) < 1e-6 ? '0' : (v < 0 ? '−' : '') + (Math.abs(Math.abs(v) - 1) < 1e-6 ? '1' : Math.abs(Math.abs(v) - 0.5) < 1e-6 ? '½' : '√3/2')), cap1 = h => (h === 's' ? 'The s orbital' : h);
+  // the same table for the moves that survive at k, for tab 6
+  function labelsAt(s, cur, stuck) {
+    const t = tab(), set = s.keep.map(o => t.els.findIndex(e => e.op === o.o)).sort((a, b) => a - b); if (set.length < 2) return '';
+    if (!G.plain(s.g, S.k, s.B)) return '<p><b>Band labels:</b> at this k the slides bring in extra phases, so the character table of the point group is not enough.</p>';
+    const c = G.characters(s.g, t, set), on = cur.keep ? c.classes.findIndex(q => q.els.some(i => t.els[i].op === cur.o)) : -1, slid = norm(S.k) > 1e-6 && s.keep.some(o => norm(o.o.w) > 1e-6);
+    const back = c.rows.some(r => r.pair) && s.list.filter(o => G.equivK(scl(o.q, -1), S.k, s.B)), tied = back && back.some(o => G.det(o.el.R) > 0), pairs = c.rows.filter(r => r.pair).map(r => r.name).slice(0, 2).join(' and ');
+    return `<p style="margin-bottom:6px"><b>Labels a band can have here</b>, from the character table of ${s.little.sch}:</p><div class="tab-scroll"><table class="mult mult--chi mult--flat">${charTable(c, { on, last: stuck ? ['States', r => r.dim] : ['Bands', r => (r.dim === 2 ? 'two' : 'one')], cell: (r, i, z) => `<span class="${signOf(z)}">${chiText(z)}</span>` })}</table></div>${!stuck && c.rows.some(r => r.dim === 2) ? '<p>A label for two bands forces them to meet here.</p>' : ''}${back ? `<p>${tied ? `Time reversal ties ${pairs} together at this k, so those two bands meet as well.` : `Nothing ties ${pairs} together at this k, so those bands can have different energies.`}</p>` : ''}${omega(c) ? `<p>${omega(c)}</p>` : ''}${stuck ? '<p>The sticking joins the one-state labels in pairs.</p>' : ''}${slid ? '<p>A move that carries a slide also multiplies the state by a phase.</p>' : ''}${c.n === 2 && c.mirrors && s.g.lat === 'hex' ? '<p>B₁ and B₂ differ only in which of the two mirrors keeps the state.</p>' : ''}`;
+  }
+
   // ---------- drawing the stage ----------
   let hits = { pts: [], lines: [] };
   function tiles(M, half) { const Mi = inv(M), r = [0, 1].map(i => Math.ceil(Math.abs(Mi[i][0]) * half[0] + Math.abs(Mi[i][1]) * half[1]) + 1), out = []; for (let i = -r[0]; i <= r[0]; i++) for (let j = -r[1]; j <= r[1]; j++) out.push([i, j]); return out; }
@@ -247,6 +356,7 @@
     x.globalAlpha = 1;
   }
   function drawStage() {
+    if (mode === 'chi') return drawChi();
     const { x, w, h } = size(cv); view.w = w; view.h = h;
     const s = mode === 'break' ? broken() : sceneOps(), M = s.M, cur = current(), el = cur.el, area = Math.sqrt(Math.abs(G.det(M)));
     view.sc = Math.min(w, h) / (area * (mode === 'break' ? (S.crystal === 'rotating' ? 2.15 : 3.3) : G.group(S.n).lat === 'crect' ? 2.5 : 2.9)); view.o = [w / 2, h / 2];
@@ -404,6 +514,7 @@
   }
   const KINDNAME = { m: 'mirror', g: 'glide', r: 'turn', t: 'slide', 1: 'identity' };
   function panels(res) {
+    if (mode === 'chi') return chiPanels();
     if (mode === 'ops') {
       const g = G.group(S.n), st = G.stabiliser(g, S.x), sp = G.pointName(st.map(o => o.W)), tot = g.ops.length * g.cv.length, m = tot / st.length;
       stats([['Group', g.sym, `number ${g.n} of 17`], ['Point group', g.sch, `${g.ops.length} operation${g.ops.length > 1 ? 's' : ''}, also written ${g.hm}`], ['Atoms per cell', m, m === tot ? (g.cv.length > 1 ? 'one for every operation, at each of 2 lattice points' : 'one for every operation') : `${tot} copies, merged in ${st.length}s`], ['Site symmetry', sp.sch, st.length === 1 ? 'nothing special here' : `${st.length} moves leave it in place`]]);
@@ -455,7 +566,7 @@
       $('second').setAttribute('aria-label', 'Bloch phase on each lattice point'); cv.setAttribute('aria-label', `Brillouin zone, k at ${s.name}, ${K} of ${N} operations survive. Arrow keys move k.`);
       setHTML($('pb-title'), 'The operation you picked: ' + symbol(cur));
       const g = mv(inv(s.B), cur.G), one = (v, b) => (v === 1 ? '' : v === -1 ? '−' : num(v) + ' ') + b, combo = (a, b) => (!b ? one(a, 'b₁') : !a ? one(b, 'b₂') : one(a, 'b₁') + (b < 0 ? ' − ' : ' + ') + one(Math.abs(b), 'b₂'));
-      setHTML($('opcard'), `<p>${e.kind === '1' ? 'The identity leaves every k where it is.' : e.kind === 'r' ? `A turn by ${nameOf(cur).a}° about Γ, anticlockwise.` : `A reflection in the ${heading(e.u)} line through Γ.`}</p><p>${cur.keep ? (norm(cur.G) < 1e-6 ? 'It leaves k exactly where it is, so it <b>survives</b>.' : `It moves k by a reciprocal lattice vector, G = ${combo(Math.round(g[0]), Math.round(g[1]))}. That is the same k, so it <b>survives</b>.`) : 'It sends k to a different point of the zone, so it <b>does not survive</b>. The two points still have the same energies.'}</p><p>${cur.keep ? 'Apply it to the phase pattern on the left, about the middle disc, and every disc lands on one with the same phase.' : 'Apply it to the phase pattern on the left, about the middle disc, and the phases no longer match.'}</p>${s.g.ops.some(o => G.classify(o, s.g.M).kind === 'g') ? '<p>Slides are left out here: in k-space only the turning or reflecting part moves k.</p>' : ''}${stick ? `<p><b>Sticking bands:</b> ${s.g.sym} has glides without mirrors to match. Together with time reversal, they make the bands stick together in pairs ${stick}.</p>` : ''}`);
+      setHTML($('opcard'), `<p>${e.kind === '1' ? 'The identity leaves every k where it is.' : e.kind === 'r' ? `A turn by ${nameOf(cur).a}° about Γ, anticlockwise.` : `A reflection in the ${heading(e.u)} line through Γ.`}</p><p>${cur.keep ? (norm(cur.G) < 1e-6 ? 'It leaves k exactly where it is, so it <b>survives</b>.' : `It moves k by a reciprocal lattice vector, G = ${combo(Math.round(g[0]), Math.round(g[1]))}. That is the same k, so it <b>survives</b>.`) : 'It sends k to a different point of the zone, so it <b>does not survive</b>. The two points still have the same energies.'}</p><p>${cur.keep ? 'Apply it to the phase pattern on the left, about the middle disc, and every disc lands on one with the same phase.' : 'Apply it to the phase pattern on the left, about the middle disc, and the phases no longer match.'}</p>${s.g.ops.some(o => G.classify(o, s.g.M).kind === 'g') ? '<p>Slides are left out here: in k-space only the turning or reflecting part moves k.</p>' : ''}${stick ? `<p><b>Sticking bands:</b> ${s.g.sym} has glides without mirrors to match. Together with time reversal, they make the bands stick together in pairs ${stick}.</p>` : ''}${labelsAt(s, cur, stuck)}`);
       setHTML($('kpoints'), s.named.map(q => `<button type="button" class="chip-btn" data-k="${q.n}" aria-pressed="${q.n === s.name}">${q.n}</button>`).join('') + `<button type="button" class="chip-btn" data-k="any" aria-pressed="${s.name === 'Inside' && K === 1}">A general k</button>`);
     }
   }
@@ -479,10 +590,11 @@
   let queued = false;
   function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; now(); }); } }
   function now() {
-    controls(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub'; $('steps').hidden = mode !== 'mult';
+    controls(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub' || mode === 'chi'; $('chi-cap').hidden = $('shells').hidden = mode !== 'chi'; $('pa-box').classList.toggle('plot-box--auto', mode === 'chi'); $('steps').hidden = mode !== 'mult';
     $('tree').toggleAttribute('hidden', mode !== 'break');
-    $('mag').classList.toggle('mag-view--mult', mode === 'mult' || mode === 'sub'); $('pair').classList.toggle('plot-pair--map', mode === 'sub'); $('map').toggleAttribute('hidden', mode !== 'sub'); if (mode !== 'sub') $('pa-box').style.height = '';
+    $('mag').classList.toggle('mag-view--mult', mode === 'mult' || mode === 'sub' || mode === 'chi'); $('pair').classList.toggle('plot-pair--map', mode === 'sub'); $('map').toggleAttribute('hidden', mode !== 'sub'); if (mode !== 'sub') $('pa-box').style.height = '';
     if (mode === 'sub') { drawPicks(); drawTeams(); drawMap(); subPanels(); return; }
+    if (mode === 'chi') { drawChars(); drawChi(); drawShells(); chiPanels(); $('scrub').value = Math.round(p * 100); return; }
     if (mode === 'k') { listOps(); drawZone(); drawPhase(); panels(); return; }
     if (mode === 'mult') drawTable(); else listOps(); const res = drawStage(); if (mode === 'ops') drawPattern(); else if (mode === 'mult') drawSteps(); else drawTree(); panels(res); $('scrub').value = Math.round(mode === 'mult' ? 50 * (S.step + p) : p * 100);
   }
@@ -496,7 +608,7 @@
     };
     now(); raf = requestAnimationFrame(step);
   }
-  const rest = () => { cancelAnimationFrame(raf); p = 0; S.step = 0; };
+  const rest = () => { cancelAnimationFrame(raf); p = mode === 'chi' ? 1 : 0; S.step = 0; };   // the character table rests on the finished move
 
   // ---------- pointer and keys ----------
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -532,12 +644,12 @@
   const grabs = q => (mode === 'k' ? norm(sub(px(S.k), q)) < 34 : (mode === 'ops' || mode === 'mult') && nearest(q).d < Math.max(18, 0.16 * view.sc));
   cv.addEventListener('touchstart', e => { if (e.touches.length === 1 && grabs(pos(e.touches[0]))) e.preventDefault(); }, { passive: false });
   cv.addEventListener('pointerdown', e => {
-    if (mode === 'sub') return; const q = pos(e);
+    if (mode === 'sub' || mode === 'chi') return; const q = pos(e);
     if (mode === 'k') { if (e.pointerType === 'touch' && !grabs(q)) { drag = { tap: q }; return; } drag = { k: true }; cv.setPointerCapture(e.pointerId); setK(un(q)); return; }
     drag = { q, at: mode === 'break' ? null : nearest(q), moved: false }; cv.setPointerCapture(e.pointerId);
   });
   cv.addEventListener('pointermove', e => {
-    if (mode === 'sub') { cv.style.cursor = ''; return; } const q = pos(e);
+    if (mode === 'sub' || mode === 'chi') { cv.style.cursor = ''; return; } const q = pos(e);
     if (!drag) { if (mode === 'k') { cv.style.cursor = 'crosshair'; return; } const at = mode !== 'break' && nearest(q); cv.style.cursor = at && at.d < 0.15 * view.sc ? 'grab' : mode !== 'mult' && hitElement(q) ? 'pointer' : 'default'; return; }
     if (drag.tap) return; if (drag.k) return setK(un(q));
     if (!drag.at || drag.at.d > Math.max(18, 0.16 * view.sc)) return;
@@ -558,15 +670,15 @@
   };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
   cv.addEventListener('keydown', e => {
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d || mode === 'break' || mode === 'sub') return; e.preventDefault();
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d || mode === 'break' || mode === 'sub' || mode === 'chi') return; e.preventDefault();
     if (mode === 'k') { const s = kScene(); const step = scl(d, 16 / view.sc); setK(add(S.k, step)); } else { rest(); const g = G.group(S.n); S.x = G.mod1(add(S.x, mv(inv(g.M), scl(d, 0.02)))); render(); }
   });
 
   // ---------- controls ----------
-  const choose = n => { rest(); S.n = n; S.op = Math.min(1, G.group(n).ops.length - 1) || G.group(n).ops.length; S.any = null; S.kop = 1; S.k = genK(n); startCell(); startPick(); };
+  const choose = n => { rest(); S.n = n; S.op = Math.min(1, G.group(n).ops.length - 1) || G.group(n).ops.length; S.any = null; S.kop = 1; S.k = genK(n); startCell(); startPick(); startChi(); };
   const genK = n => mv(G.recip(G.primitive(G.group(n))), [0.29, 0.12]);
   const toLab = () => (window.innerWidth < 981 ? document.querySelector('.plot-card') : $('lab')).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-  function setMode(m) { rest(); mode = m; render(); }
+  function setMode(m) { mode = m; rest(); render(); }
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.mode) return setMode(d.mode);
@@ -578,13 +690,16 @@
     if (d.dir !== undefined) { rest(); S.v[S.crystal].dir = +d.dir; return render(); }
     if (d.cell) { S.cell = d.cell.split(',').map(Number); play(); const n = $('oplist').querySelector(`[data-cell="${d.cell}"]`); if (n) n.focus({ preventScroll: true }); return; }
     if (d.pick) { const i = +d.pick; S.pick = S.pick.includes(i) ? S.pick.filter(j => j !== i) : [...S.pick, i].sort((a, c) => a - c); const row = b.closest('[scope]').getAttribute('scope'); now(); const n = $('oplist').querySelector(`[scope="${row}"] [data-pick="${i}"]`); if (n) n.focus({ preventScroll: true }); return; }
+    if (d.chi) { S.chi = d.chi.split(',').map(Number); S.rep = 0; play(); return; }
+    if (d.rep) { S.rep = +d.rep; play(); return; }
+    if (d.shell) { S.shell = +d.shell; return render(); }
     if (d.close !== undefined) { S.pick = G.closure(tab(), S.pick); return render(); }
     if (d.go) { const o = links()[+d.go]; rest(); if (o.id) { mode = 'break'; S.crystal = o.id; S.v[o.id] = Object.assign({}, o.v); S.bop = 1; } else { mode = 'k'; S.k = o.k.slice(); S.kop = Math.min(1, tab().els.length - 1); } now(); toLab(); return; }
     if (d.k) { const s = kScene(); S.k = d.k === 'any' ? genK(S.n) : s.named.find(q => q.n === d.k).k.slice(); return render(); }
     if (d.i !== undefined) { const i = +d.i; if (mode === 'k') { S.kop = i; return render(); } if (mode === 'ops') { S.op = i; S.any = null; } else S.bop = i; play(); const n = $('oplist').querySelector(`[data-i="${i}"]`); if (n) n.focus({ preventScroll: true }); return; }
     if (d.q) return load(d.q);
     if (b.id === 'replay') return play();
-    if (b.id === 'reset') { rest(); const f = fresh(); if (mode === 'k') { choose(11); S.x = f.x; } else if (mode === 'break') { S.v = f.v; S.crystal = f.crystal; S.bop = 1; } else { S = Object.assign(S, { n: f.n, x: f.x, op: 1, any: null, draw: 'atoms' }); startCell(); startPick(); } show = 'main'; return render(); }
+    if (b.id === 'reset') { rest(); const f = fresh(); if (mode === 'k') { choose(11); S.x = f.x; } else if (mode === 'break') { S.v = f.v; S.crystal = f.crystal; S.bop = 1; } else { S = Object.assign(S, { n: f.n, x: f.x, op: 1, any: null, draw: 'atoms' }); startCell(); startPick(); startChi(); } show = 'main'; return render(); }
   });
   const pickSub = e => { const b = e.target.closest('[data-sub]'); if (!b || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const k = b.dataset.sub; S.pick = k.split(',').map(Number); now(); $('map').querySelector(`[data-sub="${k}"]`).focus({ preventScroll: true }); };
   const pickTree = e => { const b = e.target.closest('[data-tree]'); if (!b || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const v = settingsFor(b.dataset.tree); if (v) { rest(); S.v[S.crystal] = v; S.bop = 1; now(); } };
@@ -602,9 +717,10 @@
     if (q === 'q1') { mode = 'ops'; choose(11); S.x = [0, 0]; } if (q === 'q2') { mode = 'ops'; choose(17); S.x = [1 / 3, 2 / 3]; } if (q === 'q3') { mode = 'ops'; choose(8); S.x = gen(S.n); S.draw = 'flags'; }
     if (q === 'm1' || q === 'm2') { mode = 'mult'; choose(q === 'm1' ? 11 : 4); if (q === 'm1') { S.x = [0, 0]; S.cell = [0, 0]; } else { S.x = gen(4); S.cell = [0, 0]; } }
     if (q === 's1' || q === 's2') { mode = 'sub'; choose(11); S.pick = q === 's1' ? [0, 1] : [0]; }
+    if (q === 'c1' || q === 'c2') { mode = 'chi'; choose(11); S.chi = [0, 0]; S.shell = 1; }
     if (q === 'q4') { mode = 'break'; S.crystal = 'square'; S.v.square = { stretch: 0, lean: 0 }; S.bop = 1; } if (q === 'q5') { mode = 'break'; S.crystal = 'honeycomb'; S.v.honeycomb = { diff: 0, stretch: 0, dir: 0 }; S.bop = 1; }
     if (q === 'q6') { mode = 'k'; choose(11); S.k = [0, 0]; } if (q === 'q7') { mode = 'k'; choose(14); S.k = mv(Bk(14), [1 / 3, 1 / 3]); }
-    now(); toLab();
+    rest(); now(); toLab();
   }
   S.k = genK(11);
   const resized = new ResizeObserver(() => render()); resized.observe(cv.parentElement); resized.observe($('pa-box'));
