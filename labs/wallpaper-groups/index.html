@@ -52,6 +52,37 @@
   .mult--pick.mult--big td span { font-size: 13px; }
   .mult--pick td .in { background: #cdebe6; color: #0a4f48; font-weight: 600; }
   .mult--pick td .out { background: #cf4436; color: #fff; font-weight: 700; }
+  .mult--chi th[scope="row"] { color: #5b3596; background: #efe8f8; min-width: 34px; }
+  .mult--chi th[scope="row"][data-on] { background: #6a3fa8; color: #fff; }
+  .mult.mult--chi th.ex { width: auto; background: none; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; padding: 0 0 0 10px; }
+  .mult.mult--chi td.ex { font-size: 14px; color: var(--ink-2); padding: 0 6px 0 10px; white-space: nowrap; }
+  .mult--chi th { padding: 0 3px; }
+  .mult--chi button, .mult--flat td > span { background: #f1f5f7; font-variant-numeric: tabular-nums; }
+  .mult--chi button { min-width: 100%; }
+  .mult--flat { margin: 0 0 10px; --c: 34px; }
+  .mult--flat td > span { display: block; min-width: var(--c); height: var(--c); line-height: var(--c); padding: 0 3px; border-radius: 5px; text-align: center; font-size: 14px; color: var(--ink); }
+  .mult--chi .pos { background: #dcefec; }
+  .mult--chi .neg { background: #f9dfdb; }
+  .mult--chi .z { background: #ece6f6; }
+  .mult-cap--fit { width: 0; min-width: 100%; box-sizing: border-box; margin-left: 0; margin-right: 0; padding: 0 4px; }
+  .tab-scroll { overflow-x: auto; }
+  .chi-cap > * { position: absolute; transform: translateX(-50%); width: 48%; text-align: center; font-size: 14px; line-height: 1.3; color: var(--ink-2); pointer-events: none; }
+  .chi-cap > span { font-weight: 600; }
+  .mat2.mat2--chi { grid-template-columns: repeat(2, minmax(2em, max-content)); column-gap: 6px; }
+  .plot-box.plot-box--auto { height: auto; }
+  .shells { font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+  .shells .seg { margin-bottom: 14px; }
+  .shells .seg button { white-space: nowrap; }
+  .shells p { margin: 0 0 10px; }
+  .shells .how { font-size: 14px; color: var(--muted); }
+  .levels { display: grid; gap: 4px; margin: 0 0 12px; }
+  .lev { display: grid; grid-template-columns: 74px 92px minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 8px; border-radius: 7px; min-height: 34px; }
+  .lev b { color: #5b3596; }
+  .lev--on { background: #efe8f8; }
+  .bars { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
+  .bars em { display: inline-flex; gap: 4px; }
+  .bars i { width: 22px; height: 4px; border-radius: 2px; background: #14232c; }
+  sub sup, sup sub { font-size: .86em; }
   .swatch.swatch--fill { background: currentColor; box-shadow: none; }
   .plot-pair.plot-pair--map { grid-template-columns: minmax(0, 1fr); }
   .plot-pair--map .op-card { min-height: 0; }
@@ -111,7 +142,7 @@
   .st-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .st-tools > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .st-tools [hidden] { display: none; }
-  @container (max-width: 460px) { .mag-view--mult .op-panel { padding: 4px 2px; } .mult { --c: 29px; } .mult.mult--big { --c: 22px; border-spacing: 1px; } .mult th, .mult button, .mult--pick td span { font-size: 13px; } .mult--big th, .mult--big button, .mult--pick.mult--big td span { font-size: 10.5px; } .map .sym { font-size: 11px; } }
+  @container (max-width: 460px) { .mag-view--mult .op-panel { padding: 4px 2px; } .mult { --c: 29px; } .mult.mult--big { --c: 22px; border-spacing: 1px; } .mult th, .mult button, .mult--pick td span { font-size: 13px; } .mult--big th, .mult--big button, .mult--pick.mult--big td span { font-size: 10.5px; } .map .sym { font-size: 11px; } .mult.mult--chi { --c: 32px; } .mult.mult--chi td.ex, .mult.mult--chi th.ex { padding-left: 5px; font-size: 12.5px; } .mult.mult--flat { --c: 28px; } .chi-cap > * { font-size: 13px; } .lev { grid-template-columns: 62px 88px minmax(0, 1fr); gap: 6px; padding: 4px; } }
   @container (max-width: 640px) { .mag-view.mag-view--mult { grid-template-columns: minmax(0, 1fr); } .plot-box.plot-box--stage { height: 360px; } .mag-view:not(.mag-view--mult) .op-panel { height: 280px; } }
 </style>
 </head>
@@ -191,6 +222,8 @@
       <div><dt>Glides: {σ|t}</dt><dd>Reflect, then slide half a repeat along the line, as footprints in sand do. {σ|t} means reflect, then shift by t. Only the part of t along the line is a slide. The part across it just moves the line, so with nothing along the line the move is still a mirror.</dd></div>
       <div><dt>Point group</dt><dd>The turns and reflections with their slides forgotten. It is C<sub>4v</sub> for the square lattice and C<sub>6v</sub> for the honeycomb.</dd></div>
       <div><dt>Subgroup</dt><dd>Some of a group's moves that are a group by themselves: multiply any two and you stay inside. Breaking a symmetry leaves one.</dd></div>
+      <div><dt>Irrep</dt><dd>Short for irreducible representation: one way a state can change under the moves of a group that does not split into simpler ways. It is carried by one state, or by a pair that the moves mix.</dd></div>
+      <div><dt>Character, χ</dt><dd>How much of itself a state keeps under a move, or for a pair, how much the two keep in total. It is the trace of the move's matrix. Moves of the same kind, a class, always share it.</dd></div>
       <div><dt>General position</dt><dd>A spot on no rotation centre and no mirror. Glide lines don't count, because a glide moves every point. An atom there has the most copies, one for every operation.</dd></div>
       <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They form a subgroup, which decides which bands may be degenerate at k.</dd></div>
     </dl>
@@ -207,8 +240,9 @@
       <button class="tab" role="tab" id="tab-ops" aria-controls="lab" aria-selected="true" data-mode="ops">1 · Move the crystal</button>
       <button class="tab" role="tab" id="tab-mult" aria-controls="lab" aria-selected="false" data-mode="mult" tabindex="-1">2 · Multiply two moves</button>
       <button class="tab" role="tab" id="tab-sub" aria-controls="lab" aria-selected="false" data-mode="sub" tabindex="-1">3 · Find the subgroups</button>
-      <button class="tab" role="tab" id="tab-break" aria-controls="lab" aria-selected="false" data-mode="break" tabindex="-1">4 · Break the symmetry</button>
-      <button class="tab" role="tab" id="tab-k" aria-controls="lab" aria-selected="false" data-mode="k" tabindex="-1">5 · Symmetry at each k</button>
+      <button class="tab" role="tab" id="tab-chi" aria-controls="lab" aria-selected="false" data-mode="chi" tabindex="-1">4 · Read the character table</button>
+      <button class="tab" role="tab" id="tab-break" aria-controls="lab" aria-selected="false" data-mode="break" tabindex="-1">5 · Break the symmetry</button>
+      <button class="tab" role="tab" id="tab-k" aria-controls="lab" aria-selected="false" data-mode="k" tabindex="-1">6 · Symmetry at each k</button>
     </div>
     <div class="mode-intro" data-for="ops">
       <h2>Drag an atom. The group moves the rest.</h2>
@@ -231,9 +265,21 @@
       <p class="notice"><b>What to notice:</b> breaking a symmetry always leaves a subgroup. So the map of subgroups lists everything that C<sub>4v</sub> can fall to while the crystal keeps all its slides by whole cells.</p>
       <details class="math"><summary>Which subgroups are counted here</summary>
         <p>The lab counts subgroups of the turns and reflections, and keeps every slide by a whole cell. Each one gives a wallpaper group, named on the map. Crystallographers call these the translationengleiche subgroups, meaning "with the same translations".</p>
-        <p>A crystal can also lose some of its slides, so that its cell grows, as the turning squares do in tab 4. Those subgroups are not on the map, and there are infinitely many of them.</p>
+        <p>A crystal can also lose some of its slides, so that its cell grows, as the turning squares do in tab 5. Those subgroups are not on the map, and there are infinitely many of them.</p>
         <p>With \(H\) a subgroup of \(G\), the copies split into teams of equal size, so the size of a subgroup always divides the size of the group (Lagrange's theorem):</p>
         <div class="equation">$$\frac{|G|}{|H|}=\text{number of teams}$$</div>
+      </details>
+    </div>
+    <div class="mode-intro" data-for="chi" hidden>
+      <h2>Every way a state can change, in one table.</h2>
+      <p>Each row of a character table is an irrep, one way a state can change under the moves of the group. Each column is a class, a family of moves of the same kind. The number in the cell is the character. For a single state, +1 means it lands on itself and −1 means that all its signs are reversed. For a pair, add up how much of itself each of the two keeps. The table of C<sub>4v</sub> is the one in episode 3.</p>
+      <p class="notice"><b>What to notice:</b> the first column counts the states. In C<sub>4v</sub>, only the row E starts with a 2: a quarter-turn sends p<sub>x</sub> to p<sub>y</sub>, so the two must share one energy. In C<sub>2v</sub> every row starts with a 1, so nothing ties p<sub>x</sub> to p<sub>y</sub>.</p>
+      <details class="math"><summary>The rules the table obeys</summary>
+        <p>The character is the trace of the matrix \(D(g)\) that a move makes on the states of an irrep. Two moves of one class, \(g\) and \(hgh^{-1}\), have the same trace. There are as many irreps as classes, and the squares of their dimensions add up to the number of moves:</p>
+        <div class="equation">$$\chi(g)={\rm Tr}\,D(g),\qquad \sum_i d_i^2=|G|$$</div>
+        <p>Different rows are at right angles when each class is weighted by its size. That is why any set of states sorts into irreps in only one way. With \(\chi\) the characters of the set, irrep \(i\) appears \(n_i\) times:</p>
+        <div class="equation">$$n_i=\frac1{|G|}\sum_{\rm classes}(\text{size})\;\chi_i^*\,\chi$$</div>
+        <p>These are the tables of the 10 point groups that the 17 groups share, so p2mm and p2gg have the same one. They label states at Γ. At any other k, use the table of the moves that survive there, which tab 6 shows. If those moves carry slides, extra phases can appear.</p>
       </details>
     </div>
     <div class="mode-intro" data-for="break" hidden>
@@ -244,7 +290,7 @@
     <div class="mode-intro" data-for="k" hidden>
       <h2>Drag k through the Brillouin zone.</h2>
       <p>The point is the wavevector k of an electron in the crystal. Each operation of the point group turns or reflects it into another k. If that is the same k, or differs by a whole reciprocal lattice vector, the operation survives. The hollow points are the other k values that symmetry forces to have the same energies.</p>
-      <p class="notice"><b>What to notice:</b> almost everywhere, nothing survives but the identity. Symmetry returns on mirror lines, and jumps up at Γ and at special points of the zone boundary such as X, M and K. Those are the points where band labels are given.</p>
+      <p class="notice"><b>What to notice:</b> almost everywhere, nothing survives but the identity. Symmetry returns on mirror lines, and jumps up at Γ and at special points of the zone boundary such as X, M and K. Those are the points where band labels are given. The card below lists the labels a band can have at each k.</p>
       <details class="math"><summary>The math</summary>
         <p>With \(R\) the turning or reflecting part, the point operations of the little group of \(k\), its little co-group, satisfy</p>
         <div class="equation">$$Rk=k+G,\qquad \text{number of equal-energy points}=\frac{|P|}{|P_k|}$$</div>
@@ -261,7 +307,7 @@
           <div class="presets presets--two" id="presets"></div>
         </div>
       </div>
-      <div class="ctrl-group" data-modes="ops mult sub k">
+      <div class="ctrl-group" data-modes="ops mult sub chi k">
         <div>
           <div class="label-caps">All 17 groups</div>
           <div id="groups"></div>
@@ -299,14 +345,14 @@
       <div class="stats stats--4 stats--steady stats--wrap" id="stats"></div>
 
       <section class="panel plot-card">
-        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Centres and lines <span class="seg seg--inline" role="group" aria-label="Centres and lines"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="main" aria-pressed="true">Main</button><button type="button" data-show="all" aria-pressed="false" title="Adds the glide lines that run midway between parallel mirrors">All</button></span></span><button data-modes="ops mult break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
+        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Centres and lines <span class="seg seg--inline" role="group" aria-label="Centres and lines"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="main" aria-pressed="true">Main</button><button type="button" data-show="all" aria-pressed="false" title="Adds the glide lines that run midway between parallel mirrors">All</button></span></span><button data-modes="ops mult chi break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
         <p class="plot-card__cap" id="st-cap"></p>
         <ul class="legend" id="st-legend"></ul>
         <div class="mag-view mag-view--wide" id="mag">
-          <div class="mag-view__side"><div class="plot-box plot-box--stage"><canvas id="stage" class="stage" tabindex="0" role="img" aria-label="The crystal"></canvas></div></div>
+          <div class="mag-view__side"><div class="plot-box plot-box--stage"><canvas id="stage" class="stage" tabindex="0" role="img" aria-label="The crystal"></canvas><div class="chi-cap" id="chi-cap" hidden></div></div></div>
           <div class="mag-view__side"><div class="op-panel" id="oplist" role="group" aria-label="Operations"></div></div>
         </div>
-        <div class="scrub" data-modes="ops mult break"><label for="scrub">Step through the move</label><input type="range" id="scrub" min="0" max="100" value="0"></div>
+        <div class="scrub" data-modes="ops mult chi break"><label for="scrub">Step through the move</label><input type="range" id="scrub" min="0" max="100" value="0"></div>
       </section>
 
       <div class="note" id="info" role="status" aria-live="polite"></div>
@@ -315,7 +361,7 @@
         <section class="panel plot-card">
           <div class="plot-card__head"><h3 id="pa-title"></h3></div>
           <p class="plot-card__cap" id="pa-cap"></p>
-          <div class="plot-box plot-box--tall" id="pa-box"><canvas id="second" role="img" aria-label=""></canvas><div class="steps-cap" id="steps" hidden></div><svg class="tree" id="tree" role="img" aria-label="" hidden></svg><svg class="map" id="map" role="group" aria-label="" hidden></svg></div>
+          <div class="plot-box plot-box--tall" id="pa-box"><canvas id="second" role="img" aria-label=""></canvas><div class="steps-cap" id="steps" hidden></div><div class="shells" id="shells" hidden></div><svg class="tree" id="tree" role="img" aria-label="" hidden></svg><svg class="map" id="map" role="group" aria-label="" hidden></svg></div>
         </section>
         <section class="panel plot-card">
           <div class="plot-card__head"><h3 id="pb-title"></h3></div>
@@ -380,28 +426,42 @@
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 8 · Breaking</span><button class="predict__load" type="button" data-q="q4">Load the square, unstretched</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 8 · Characters</span><button class="predict__load" type="button" data-q="c1">Load the table of C<sub>4v</sub></button></div>
+        <p>The mirror σ<sub>v</sub> reverses p<sub>x</sub> and leaves p<sub>y</sub> alone. The diagonal mirror σ<sub>d</sub> swaps the two. What is the character of the pair (p<sub>x</sub>, p<sub>y</sub>) under each?</p>
+        <details><summary>Show answer</summary>
+          <p>Zero for both, for different reasons. Under σ<sub>v</sub>, one keeps −1 of itself and the other +1, and these add up to 0. Under σ<sub>d</sub>, neither keeps any of itself: 0 + 0. The two mirrors are in different classes, so their characters did not have to agree. In the row B<sub>1</sub> they are +1 and −1.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 9 · Characters</span><button class="predict__load" type="button" data-q="c2">Load the orbitals of p4mm</button></div>
+        <p>A free atom has five d orbitals of equal energy. Put it at the corner of the square lattice, on the four-fold centre. Into how many levels can they split? What about the six-fold centre of p6mm?</p>
+        <details><summary>Show answer</summary>
+          <p>Four in the square: d<sub>z²</sub> is A<sub>1</sub>, d<sub>x²−y²</sub> is B<sub>1</sub>, d<sub>xy</sub> is B<sub>2</sub>, and (d<sub>xz</sub>, d<sub>yz</sub>) is E. Three at the six-fold centre: A<sub>1</sub>, E<sub>1</sub> and E<sub>2</sub>. There, a sixth of a turn mixes d<sub>x²−y²</sub> with d<sub>xy</sub>, so they stay together. The table gives the number of levels. Their order depends on the material.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 10 · Breaking</span><button class="predict__load" type="button" data-q="q4">Load the square, unstretched</button></div>
         <p>Stretch the square lattice along b. Which of its eight point operations survive?</p>
         <details><summary>Show answer</summary>
           <p>Four: the identity, the half-turn and the two mirrors along the sides. The quarter-turns and the diagonal mirrors are lost, and p4mm becomes p2mm. If you lean the cell over instead, the diagonal mirrors survive and the other two are lost: the group is c2mm.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 9 · Breaking</span><button class="predict__load" type="button" data-q="q5">Load graphene</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 11 · Breaking</span><button class="predict__load" type="button" data-q="q5">Load graphene</button></div>
         <p>Make the two atoms of graphene different. Half of the twelve point operations go. Does the half-turn stay?</p>
         <details><summary>Show answer</summary>
           <p>No. The half-turn swaps the two atoms, so it goes, along with the six-fold turns and three of the mirrors: p6mm becomes p3m1. Stretching the sheet does the reverse. The three-fold turns go, and the half-turn stays.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 10 · k-space</span><button class="predict__load" type="button" data-q="q6">Load the square, k at Γ</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 12 · k-space</span><button class="predict__load" type="button" data-q="q6">Load the square, k at Γ</button></div>
         <p>Drag k from Γ along the horizontal line to X. How many operations survive on the way, and how many at X itself?</p>
         <details><summary>Show answer</summary>
           <p>On the way, two: the identity and the mirror along the line. At X, four. The half-turn sends X to −X, which differs from X by a whole reciprocal lattice vector, so they are the same k. Symmetry can jump up at the zone boundary.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 11 · k-space</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="q7">Load p3m1, k at K</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 13 · k-space</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="q7">Load p3m1, k at K</button></div>
         <p>The groups p3m1 and p31m have the same point group, C<sub>3v</sub>, and the same hexagonal zone. Compare the K point in the two.</p>
         <details><summary>Show answer</summary>
           <p>In p31m, K keeps all six operations. In p3m1, it keeps only the three turns. The mirrors run in directions 30° apart in the two groups, so in one they pass through the corners of the zone and in the other through the middles of its edges. A bare point group is not enough: you need to know how it sits on the lattice.</p>
@@ -417,12 +477,13 @@
         <ul>
           <li><strong>The groups:</strong> the general positions of all 17 plane groups, in the standard settings of the International Tables. They were checked against the matching space groups in the gemmi crystallography library. The International Tables draw a down the page and b across it. Here a points right, as in the videos.</li>
           <li><strong>The cells:</strong> a group fixes what kind of cell is allowed, not the lengths of its sides. The oblique and rectangular cells drawn here are examples.</li>
-          <li><strong>Finding a group from atoms (tab 4):</strong> the lab first looks for slides that map the crystal onto itself, to get the smallest cell. It then tries every whole-number matrix that keeps lengths and angles, with every shift that could carry an atom to one of its own kind. The surviving moves give the group: its highest rotation, its mirrors and glides, and whether the rotation centres sit on mirrors.</li>
+          <li><strong>Finding a group from atoms (tab 5):</strong> the lab first looks for slides that map the crystal onto itself, to get the smallest cell. It then tries every whole-number matrix that keeps lengths and angles, with every shift that could carry an atom to one of its own kind. The surviving moves give the group: its highest rotation, its mirrors and glides, and whether the rotation centres sit on mirrors.</li>
           <li><strong>Kept, changed or broken:</strong> a move is kept if the distorted crystal still has it, or has a parallel copy of it, shifted by one of the original slides. It is changed if it survives only with an extra slide, which turns a mirror into a glide. Otherwise it is broken.</li>
           <li><strong>Names of the moves:</strong> as in the lectures, turns are anticlockwise, σ<sub>v</sub> is the mirror line that runs vertically and σ<sub>v</sub>′ the horizontal one, σ<sub>d</sub> rises at 45° and σ<sub>d</sub>′ falls. For the honeycomb, σ<sub>v</sub> are the mirrors through the bond middles, which are the three that K keeps, and σ<sub>d</sub> are the ones through the atoms. Books differ on this choice. The groups p3m1 and p31m have one set of three mirrors each, so theirs are all σ<sub>v</sub>.</li>
           <li><strong>The multiplication tables (tab 2):</strong> computed from the matrices and shifts, not typed in. The move on the right acts first, the order in which operators act on a wavefunction.</li>
           <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set, then checked by testing every possible set of moves. C<sub>4v</sub> has 10 subgroups and C<sub>6v</sub> has 16, counting E alone and the whole group. The wallpaper group of each one is found from its operations.</li>
-          <li><strong>The Brillouin zone (tab 5):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named only for square, rectangular and hexagonal lattices, where the names are standard. K′ is the corner opposite K.</li>
+          <li><strong>The character tables (tab 4):</strong> the classes come from the multiplication table, and each row from what the moves do to functions such as x, y and x² − y². The tables were checked against the rules on rows, columns and dimensions, and by turning and reflecting the example functions. As in the lectures, B<sub>1</sub> of C<sub>4v</sub> is even under σ<sub>v</sub>, and B<sub>1</sub> of C<sub>2v</sub> is like x. For C<sub>6v</sub> the same rule makes B<sub>1</sub> even under σ<sub>v</sub>, the mirrors through graphene's bond middles. Books that choose the other mirrors swap B<sub>1</sub> and B<sub>2</sub>. Spin is left out.</li>
+          <li><strong>The Brillouin zone (tab 6):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named only for square, rectangular and hexagonal lattices, where the names are standard. K′ is the corner opposite K.</li>
           <li><strong>A flat world:</strong> these groups count moves within the plane only. A real sheet can also be flipped over, which gives the 80 layer groups. That is why graphene is C<sub>6v</sub> here and D<sub>6h</sub> in a table of real materials.</li>
         </ul>
       </div>
@@ -445,8 +506,8 @@
   </div>
 </footer>
 
-<script src="physics.js?v=4"></script>
-<script src="crystals.js?v=4"></script>
-<script src="lab.js?v=4"></script>
+<script src="physics.js?v=5"></script>
+<script src="crystals.js?v=5"></script>
+<script src="lab.js?v=5"></script>
 </body>
 </html>
