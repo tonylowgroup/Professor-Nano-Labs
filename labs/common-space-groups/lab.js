@@ -10,7 +10,7 @@
   const FONT = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
   // the colours of the classes of moves in the big tables, and of the teams in the subgroup picture
   const HUES = ['#5f7382', '#b35900', '#0c8375', '#1f6fb4', '#8a6bbf', '#c2689b', '#7d9a22', '#cf4436', '#2f9bb0', '#c98a1e', '#35548c', '#7c5a3c'];
-  const TEAMS = ['#0c8375', '#d9932b', '#3b7fc0', '#d0533f', '#8a6bbf', '#8a9a2b', '#c2689b', '#8b6a4f', '#5fb4c9', '#27506b', '#e0a78f', '#9aa7b0'];
+  const TEAMS = ['#0c8375', '#3b7fc0', '#d977a8', '#d0533f', '#8a6bbf', '#8a9a2b', '#d9b52b', '#8b6a4f', '#5fb4c9', '#27506b', '#e0a78f', '#9aa7b0'];
 
   // ---------- state ----------
   const PRESETS = [['diamond', 'Silicon', 227], ['gaas', 'GaAs', 216], ['srtio3', 'Perovskite', 221], ['graphite', 'Graphite', 194]];
@@ -20,6 +20,7 @@
   const cache = new Map(), memo = (k, f) => { if (!cache.has(k)) { if (cache.size > 300) cache.clear(); cache.set(k, f()); } return cache.get(k); };
 
   // ---------- words ----------
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   const UNI = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/6': '⅙', '5/6': '⅚', '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞' };
   const num = x => { if (Math.abs(x) < 1e-6) return '0'; const s = x < 0 ? '−' : '', a = Math.abs(x), w = Math.floor(a + 1e-6), f = G.frac(a - w); return Math.abs(a - w) < 1e-6 ? s + w : UNI[f] ? s + (w || '') + UNI[f] : s + (/\//.test(f) ? (w ? a.toFixed(2) : f) : a.toFixed(2)); };
   const pt = v => `(${v.map(num).join(', ')})`;
@@ -32,6 +33,7 @@
     let up = 0; const go = (to, h, small, bar) => { const d = to - up; up = to; return `<tspan${d ? ` dy="${d}"` : ''}${small ? ' font-size=".72em"' : ''}${bar ? ' text-decoration="overline"' : ''}>${h}</tspan>`; };
     return t.replace(/([₀-₆ᵥₛₕₔᵢ]+)|-(\d)|([^₀-₆ᵥₛₕₔᵢ-]+)/g, (m, a, b) => (a ? go(4, plain(a), true) : b ? go(0, b, false, true) : go(0, m)));
   }
+  const menu = o => (o.name.text + (o.name.whereText ? ' ' + o.name.whereText : '')).replace('_d', 'd');
   const speak = t => t.replace(/-(\d)/g, ' $1-bar ').replace(DOWN, m => plain(m));
   const nm = o => o.name.html, full = o => `${o.name.html}${o.name.where ? ' ' + o.name.where : ''}`;
   const TURN = { 2: 'half-turn', 3: 'third of a turn', 4: 'quarter-turn', 6: 'sixth of a turn' };
@@ -122,9 +124,9 @@
     const c = crystalOf(), g = G.group(S.n);
     if (S.draw !== 'crystal' && mode === 'ops') return memo(['one', S.n, S.x.map(v => v.toFixed(5)), S.draw].join(), oneAtom);
     return memo('cr' + S.cr, () => {
-      const Mr = G.cellMatrix(...c.cell), long = Math.max(...c.cell.slice(0, 3)), N = c.cell.slice(0, 3).map(e => Math.max(1, Math.min(3, Math.round(long / e / 1.7)))), base = G.expand(g, c.atoms);
-      if (c.cell[5] === 120 && N[0] === 1 && base.length <= 6) N[0] = N[1] = 2;
-      while (N[0] > 1 && N[0] * N[1] * base.length > 70) { N[0]--; N[1] = Math.min(N[1], N[0]); }
+      const Mr = G.cellMatrix(...c.cell), long = Math.max(...c.cell.slice(0, 3)), N = c.cell.slice(0, 3).map(e => Math.max(1, Math.min(3, Math.round(long / e / 1.7)))), base = G.expand(g, c.atoms).map(a => Object.assign(a, { col: ELCOL[a.el] || GREY }));
+      if (c.cell[5] === 120 && N[0] === 1 && base.length <= 6 || c.id === 'fese') N[0] = N[1] = 2;
+      while (N[0] > 1 && N[0] * N[1] * base.length > 50) { N[0]--; N[1] = Math.min(N[1], N[0]); }
       const top = Math.max(...[0, 1, 2].map(i => N[i] * c.cell[i])), M = Mr.map(r => r.map(v => v / top));
       const from = START[c.id] || ZERO, small = ['O', 'F', 'N', 'B', 'C'];
       const s = tile(base.map(a => ({ f: a.f, kind: a.el, col: ELCOL[a.el] || GREY })), N, from), cutD = c.bond / top; let dmin = 9;
@@ -211,7 +213,7 @@
     const z = size(cv), { x, w, h, d } = z, s = block(), M = s.M, cur = current(), el = cur.el, going = (p > 0.001 && el.kind !== '1') || !!el.pre, mid = mv(M, middle(s)), from = s.at || ZERO, items = [], at = r => C.moved(el, r, p);
     const corners = box(s.N, from).map(c => mv(M, c)), endp = r => C.moved(el, r, 1);
     // room for the moved block: made gradually at the start of a move, and kept fixed while two moves are played
-    const l2 = mode === 'mult' ? moveList() : null, reach = l2 ? corners.flatMap(r => { const a = C.moved(l2[S.cell[1]].el, r, 1); return [a, C.moved(l2[S.cell[0]].el, a, 1)]; }) : corners.map(endp), pad = Math.max(0.05, ...s.atoms.map(a => a.r)), s0 = fit(mid, corners, w, h, pad), s1 = fit(mid, corners.concat(reach), w, h, pad), u = l2 ? 1 : Math.min(1, 4 * p), sc = s0 + (s1 - s0) * u * u * (3 - 2 * u), P = camera(mid, w, h, sc); P.w = w; P.h = h; P0 = P;
+    const l2 = mode === 'mult' ? moveList() : null, reach = l2 ? corners.flatMap(r => { const a = C.moved(l2[S.cell[1]].el, r, 1); return [a, C.moved(l2[S.cell[0]].el, a, 1)]; }) : corners.map(endp), pad = Math.max(0.05, ...s.atoms.map(a => a.r)), wide = corners.concat(reach), eye = camera(mid, 0, 0, 1), seen_ = wide.map(eye), span = i => { const l = seen_.map(q => q[i]); return (Math.min(...l) + Math.max(...l)) / 2; }, mid1 = add(mid, add(scl(eye.right, span(0)), scl(eye.up, -span(1)))), s0 = fit(mid, corners, w, h, pad), s1 = fit(mid1, wide, w, h, pad), u = l2 ? 1 : Math.min(1, 4 * p), ease = u * u * (3 - 2 * u), sc = s0 + (s1 - s0) * ease, P = camera(add(mid, scl(sub(mid1, mid), ease)), w, h, sc); P.w = w; P.h = h; P0 = P;
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
     const frame = (N, f, col, lw, more, n = 4) => { const V = box(N, from).map(c => f(mv(M, c))); EDGE.forEach(([i, j]) => items.push(...cut(V[i], V[j], n, col, lw, more))); };
     if (Math.max(...s.N) > 1) frame(s.N, r => r, '#c3d0d7', 1);
@@ -222,7 +224,7 @@
         const r = f(mv(M, a.f)); if (flags) return arms(a, f, al);
         items.push({ p: r, r: a.r, col: a.col, al, dot: S.draw === 'atom' && mode === 'ops' && a.ops.length === 1 && det3(a.ops[0].W) < 0 ? '#fff' : null });
       });
-      s.bonds.forEach(b => items.push(seg(f(mv(M, s.atoms[b.i].f)), f(mv(M, s.atoms[b.j].f)), '#a3b1ba', 3, { al: al * 0.9 })));
+      s.bonds.forEach(b => { const a = s.atoms[b.i], c = s.atoms[b.j], q = mv(M, a.f), v = sub(mv(M, c.f), q), L = norm(v); items.push(seg(f(add(q, scl(v, 0.9 * a.r / L))), f(add(q, scl(v, 1 - 0.9 * c.r / L))), '#a3b1ba', 3, { al: al * 0.9 })); });
       (s.polys || []).forEach(t => items.push({ pts: t.map(q => f(mv(M, q))), fill: 'rgba(217,147,43,.13)', line: 'rgba(160,100,20,.42)', w: 1, al }));
     };
     const arms = (a, f, al) => a.ops.forEach(o => { const W = mm(mm(M, o.W), inv3(M)), r0 = mv(M, a.f), L = Math.max(0.035, Math.min(0.11, 0.55 * s.gap)), z = Math.max(0.5, Math.min(1, L / 0.075)), flip = det3(o.W) < 0; ARMS.forEach((v, k) => { const e = f(add(r0, scl(mv(W, v), L))); items.push(seg(f(r0), e, '#5b6b75', 2, { al })); items.push({ p: e, r: (0.017 - 0.002 * k) * z, col: ACOL[k], al }); }); items.push({ p: f(r0), r: 0.021 * z, col: flip ? GOLD : SLATE, al }); });
@@ -235,7 +237,7 @@
     }
     // the chosen move's own element, and the others of its class
     if (show === 'class' && mode !== 'mult' && !cur.slide) { const l = moveList(), fam = q => q.name.html.replace(/<sup>.*?<\/sup>/, ''); l.forEach(q => { if (q !== cur && fam(q) === fam(cur) && (mode !== 'break' || q.state !== 'lost')) items.push(...element(q.el, s, elCol(q.el), true)); }); }
-    items.push(...element(el, s, lost ? CORAL : elCol(el)));
+    if (show !== 'none' || mode === 'mult') items.push(...element(el, s, lost ? CORAL : elCol(el)));
     if (el.slide && norm(el.slide) > 1e-6 && el.kind !== '1') { const c = el.kind === 't' ? [0, 0, 0] : el.kind === 'm' ? sub(mid, scl(el.nu, dot(sub(mid, el.c), el.nu))) : add(el.c, scl(el.axis, dot(sub(mid, el.c), el.axis))), a = el.kind === 't' ? c : sub(c, scl(el.slide, 0.5)); items.push(...arrow3(P, a, add(a, el.slide), lost ? CORAL : INK, 4, { bias: -0.5 })); }
     // a flag on the block, so that a move leaves a trace even when the crystal looks the same
     const F = [[1, 0, 0.5], [1, 0, 0.94], [0.62, 0, 0.72]].map(c => mv(M, c.map((v, i) => from[i] + v * s.N[i]))), flip = q => { const R = q.pre ? det3(q.pre.R || C.E3) : 1; return R * ((q.det < 0 && p > 0.5) ? -1 : 1) < 0; };
@@ -245,10 +247,10 @@
     let miss = 0, seen = 0;
     if (lost && p > 0.999) { const Mi = inv3(M), done = new Set(); s.atoms.forEach(a => { const r = endp(mv(M, a.f)), f = mv(Mi, r), hit = s.base.some(b => b.kind === a.kind && C.isInt(sub(f, b.f), 2e-3)); if (!hit) items.push({ p: r, px: a.r * sc + 5, flat: true, ring: CORAL, w: 3, bias: -0.6 }); if (!done.has(a.id)) { done.add(a.id); seen++; if (!hit) miss++; } }); }
     // labels of the cell axes
-    [['a', [1, 0, 0]], ['b', [0, 1, 0]], ['c', [0, 0, 1]]].forEach(([t, f]) => { const o = P(mv(M, from)), q = P(mv(M, add(from, f))), L = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; items.push({ p: mv(M, add(from, scl(f, 0.5))), text: t, col: BRAND, size: 15, dx: (q[1] - o[1]) / L * 13, dy: -(q[0] - o[0]) / L * 13 }); });
+    [['a', [1, 0, 0]], ['b', [0, 1, 0]], ['c', [0, 0, 1]]].forEach(([t, f]) => { const o = P(mv(M, from)), q = P(mv(M, add(from, f))), c = P(mid), h = [(o[0] + q[0]) / 2 - c[0], (o[1] + q[1]) / 2 - c[1]], L = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, v = [(q[1] - o[1]) / L, -(q[0] - o[0]) / L], side = v[0] * h[0] + v[1] * h[1] < 0 ? -1 : 1, far = 12 + 0.6 * pad * sc; items.push({ p: mv(M, add(from, scl(f, 0.5))), text: t, col: BRAND, size: 15, dx: v[0] * side * far, dy: v[1] * side * far }); });
     if (mode === 'ops' && S.draw !== 'crystal' && !going) { const a = s.atoms.find(q => C.isInt(sub(q.f, S.x), 1e-4)); if (a) items.push({ p: mv(M, a.f), px: a.r * sc + 5, flat: true, ring: BRAND, w: 2.5, bias: -0.4 }); }
     paint(x, items, P, d);
-    hits = s.atoms.map(a => ({ a, q: P(mv(M, a.f)) }));
+    if (!going || p > 0.999) hits = s.atoms.map(a => ({ a, q: P(mv(M, a.f)) }));
     // the steps, in words
     const e2 = el, two = C.twoStep(e2);
     if (going && p < 1 && (two || mode === 'mult')) { const t1 = e2.kind === 'm' ? 'reflect' : `turn ${Math.abs(degs(e2))}°`, t2 = e2.det < 0 && e2.axis ? 'reflect across the axis' : 'slide'; x.font = FONT(14, 700); x.textAlign = 'left'; x.textBaseline = 'top'; const l = two ? (p < 0.6 ? `1. ${t1}` : `2. ${t2}`) : kindWord(e2); x.lineWidth = 4; x.strokeStyle = '#fff'; const tx = (mode === 'mult' ? `${S.step ? 'Second' : 'First'} move: ` : '') + l; x.strokeText(tx, 12, 10); x.fillStyle = INK; x.fillText(tx, 12, 10); }
@@ -294,10 +296,10 @@
   // ---------- the multiplication table ----------
   const tab = () => C.table(S.n), prod = (i = S.cell[0], j = S.cell[1]) => C.product(moveList(), tab().cells, i, j);
   const soft = h => shade(h, 0.72);
-  let tg = null;
+  let tg = null; const hoverText = (j, i) => { const t = tab(); return `${full(t.els[j])}, then ${full(t.els[i])}: <b>${full(t.els[t.cells[i][j]])}</b>`; };
   function drawTable() {
-    const t = tab(), N = t.els.length, opt = k => t.els.map((e, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${e.name.text}${e.name.whereText ? ' ' + e.name.whereText : ''}</option>`).join('');
-    const o = $('oplist'); if (!$('mcanvas')) { o._h = null; o.innerHTML = '<div class="picks"><label>First <select id="sel-b"></select></label><label>then <select id="sel-a"></select></label></div><div class="mbox"><canvas id="mcanvas" role="img"></canvas></div><p class="mult-cap" id="mcap"></p>'; }
+    const t = tab(), N = t.els.length, opt = k => t.els.map((e, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${menu(e)}</option>`).join('');
+    const o = $('oplist'); if (!$('mcanvas')) { o._h = null; o.innerHTML = '<div class="picks"><label>First <select id="sel-b"></select></label><label>then <select id="sel-a"></select></label></div><div class="mbox"><canvas id="mcanvas" role="img"></canvas></div><p class="mult-now" id="mhover"></p><p class="mult-cap" id="mcap"></p><ul class="mult-key" id="mkey"></ul>'; }
     if (o.dataset.n !== String(S.n)) { o.dataset.n = S.n; $('sel-a').innerHTML = opt(S.cell[0]); $('sel-b').innerHTML = opt(S.cell[1]); } $('sel-a').value = S.cell[0]; $('sel-b').value = S.cell[1];
     const c = $('mcanvas'), bx = c.parentElement, W = Math.max(180, Math.min(bx.clientWidth, 440)); bx.style.height = W + 'px'; const { x, w } = size(c), head = N > 16 ? 12 : Math.min(38, w / (N + 1)), u = (Math.min(w, W) - head) / N; tg = { head, u, N };
     const name = (e, X, Y, col, on) => { if (u < 24) return; const m = e.name.html.match(/^(.)(?:<sub>(.*?)<\/sub>)?(′|″)?(?:<sup>(.*?)<\/sup>)?/), px = Math.min(15, u * 0.42); x.fillStyle = col; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = FONT(px, on ? 800 : 600); const a = x.measureText(m[1]).width; x.font = FONT(px * 0.7, on ? 800 : 600); const b = Math.max(x.measureText(m[2] || '').width, x.measureText((m[3] || '') + (m[4] || '')).width), X0 = X - (a + b) / 2; x.fillText(m[2] || '', X0 + a, Y + px * 0.32); x.fillText((m[3] || '') + (m[4] || ''), X0 + a, Y - px * 0.34); x.font = FONT(px, on ? 800 : 600); x.fillText(m[1], X0, Y); };
@@ -306,7 +308,8 @@
     t.cells.forEach((row, i) => row.forEach((k, j) => { const on = i === r && j === q, col = HUES[t.cls[k] % 12]; x.fillStyle = on ? col : u < 24 ? shade(col, 0.42) : soft(col); x.fillRect(head + j * u + gap, head + i * u + gap, u - 2 * gap, u - 2 * gap); name(t.els[k], head + (j + 0.5) * u, head + (i + 0.5) * u, on ? '#fff' : INK, on); }));
     x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(head + q * u, head + r * u, u, u); x.strokeStyle = 'rgba(20,35,44,.35)'; x.lineWidth = 1; x.strokeRect(head, head + r * u, N * u, u); x.strokeRect(head + q * u, head, u, N * u);
     c.setAttribute('aria-label', `Multiplication table of the ${N} point operations of ${speak(sgText(S.n))}. Use the two menus above it to choose the moves.`);
-    setHTML($('mcap'), `Click a cell: its column is the first move and its row the second.${N > 16 ? ' Each colour is one class of moves.' : ''}`);
+    setHTML($('mcap'), `Click a cell: its column is the first move and its row the second.${u < 24 ? ' Each colour is one class of moves:' : ''}`);
+    setHTML($('mkey'), u < 24 ? t.classes.map((cl, i) => `<li><i style="background:${shade(HUES[i % 12], 0.42)}"></i><span>${cl.length > 1 ? cl.length : ''}${t.els[cl[0]].name.html.replace(/<sup>.*?<\/sup>/, '')}</span></li>`).join('') : ''); setHTML($('mhover'), hoverText(q, r));
   }
   // a flagged solid with the shape of the cell: at the start, after the first move, and after both
   function drawSteps() {
@@ -348,6 +351,8 @@
     // rotation axes get their usual shapes, drawn last on the near side
     const syms = items.filter(i => i.sym), rest = items.filter(i => !i.sym); paint(x, rest, P, d); syms.forEach(i => { const q2 = P(i.p); x.globalAlpha = i.al; symbol(x, q2, i.sym, 8, ORANGE); x.globalAlpha = 1; });
   }
+  let shown = '';
+  function centreMap() { const bx = $('pa-box'), g = $('map').querySelector('.on'), key = S.n + ':' + S.pick; if (key === shown || bx.scrollWidth <= bx.clientWidth) return; shown = key; if (g) { const a = g.getBoundingClientRect(), b = bx.getBoundingClientRect(); bx.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; } else bx.scrollLeft = (bx.scrollWidth - bx.clientWidth) / 2; }
   function drawMap() {
     const s = subs(), q = picked(), F = s.fams, svg = $('map'), sizes = [...new Set(F.map(f => f.order))], W = 780, rh = 72, H = 20 + rh * sizes.length, pos = [];
     sizes.forEach((o, r) => { const l = F.filter(f => f.order === o), bw = Math.min(88, (W - 50) / l.length - 6), step = Math.min(150, (W - 50) / l.length); l.forEach((f, i) => { pos[f.id] = [50 + (W - 50) / 2 + (i - (l.length - 1) / 2) * step, 24 + r * rh + 14, bw]; }); });
@@ -382,6 +387,8 @@
     const q = kGeo(), list = C.little(S.n, S.k), keep = list.filter(o => o.keep), t = tab(), cv_ = q.g.cv, star = C.star(S.n, S.k), pg = C.pointName(keep.map(o => t.els[o.i].op.W)), hit = q.sp.points.find(s => norm(sub(s.k, S.k)) < 1e-6) || q.sp.points.find(s => star.some(r => C.inRecip(sub(r, s.k), cv_)));
     return Object.assign({ list, keep, star, pg, t, name: hit ? hit.name : null, stick: C.sticks(S.n, S.k), flat: keep.every(o => norm(o.G) < 1e-6) }, q);
   }
+  // points where every band is four-fold without spin, found by diagonalising random potentials with the symmetry of the group
+  const FOUR = { 62: ['S', 'R'], 198: ['R'] };
   const kLabel = s => (s.name ? s.name : s.keep.length === 1 ? 'General' : 'On a line or plane'), bz = (s, r) => mv(s.B, r);
   const inZone = (s, k) => { const r = mv(s.B, k); return s.faces.every(f => dot(r, f.n) <= dot(f.pts[0], f.n) + 1e-6); };
   function onEdge(s, k) { const r = mv(s.B, k); return s.faces.some(f => Math.abs(dot(r, f.n) - dot(f.pts[0], f.n)) < 1e-5); }
@@ -389,9 +396,9 @@
     const { x, w, h, d } = size(cv), s = kScene(), sc = fit([0, 0, 0], s.faces.flatMap(f => f.pts), w, h, 0.12), P = camera([0, 0, 0], w, h, sc), items = [], cur = s.list[Math.min(S.kop, s.list.length - 1)], e = s.t.els[cur.i]; P.w = w; P.h = h; P0 = P;
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
     s.faces.forEach(f => { const front = dot(f.n, P.into) < 0; items.push({ pts: f.pts, fill: front ? 'rgba(31,111,180,.07)' : 'rgba(31,111,180,.035)', bias: front ? -3 : 3 }); f.pts.forEach((q, i) => items.push(seg(q, f.pts[(i + 1) % f.pts.length], BLUE, front ? 2 : 1.2, { al: front ? 0.85 : 0.28, bias: front ? -3 : 3 }))); });
-    [['a*', [1, 0, 0]], ['b*', [0, 1, 0]], ['c*', [0, 0, 1]]].forEach(([t, v]) => { let r = bz(s, v); const n = norm(r); r = scl(r, 1 / n); let L = 9; s.faces.forEach(f => { const q = dot(r, f.n); if (q > 1e-6) L = Math.min(L, dot(f.pts[0], f.n) / q); }); items.push(seg([0, 0, 0], scl(r, L + 0.1), '#9fb1ba', 1.2, { dash: [3, 4] }), { p: scl(r, L + 0.2), text: t, col: GREY, size: 13 }); });
+    [['a*', [1, 0, 0]], ['b*', [0, 1, 0]], ['c*', [0, 0, 1]]].forEach(([t, v]) => { let r = bz(s, v); const n = norm(r); r = scl(r, 1 / n); let L = 9; s.faces.forEach(f => { const q = dot(r, f.n); if (q > 1e-6) L = Math.min(L, dot(f.pts[0], f.n) / q); }); items.push(seg([0, 0, 0], scl(r, L + 0.1), '#9fb1ba', 1.2, { dash: [3, 4] })); const at = P(scl(r, L + 0.2)); if (!s.sp.points.some(q => { const c = P(bz(s, q.k)); return Math.abs(c[0] - at[0]) < 40 && Math.abs(c[1] - at[1]) < 22; })) items.push({ p: scl(r, L + 0.2), text: t, col: GREY, size: 13 }); });
     s.segs.forEach(q => items.push(...cut(bz(s, q.ka), bz(s, q.kb), 4, GOLD, 3, { al: 0.85 })));
-    s.sp.points.forEach(q => { const r = bz(s, q.k), u = norm(r) > 1e-6 ? P(scl(r, 1.0001)) : null, o = P([0, 0, 0]), v = u ? [u[0] - o[0], u[1] - o[1]] : [-1, 1], L = Math.hypot(...v) || 1; items.push({ p: r, px: 5, flat: true, col: INK, bias: -4 }, { p: r, text: q.name, size: 16, dx: v[0] / L * 16, dy: v[1] / L * 16 }); });
+    s.sp.points.forEach(q => { const r = bz(s, q.k), u = norm(r) > 1e-6 ? P(scl(r, 1.0001)) : null, o = P([0, 0, 0]), v = u ? [u[0] - o[0], u[1] - o[1]] : [-1, 1], L = Math.hypot(...v) || 1, wide = q.name.length > 1; items.push({ p: r, px: 5, flat: true, col: INK, bias: -4 }, { p: r, text: q.name, size: wide ? 14 : 16, dx: v[0] / L * (wide ? 27 : 17), dy: v[1] / L * 17 }); });
     // the element of the chosen move, through the centre
     const E = C.rigid({ W: e.op.W, w: [0, 0, 0] }, [[0, 0, 0]], G.cellMatrix(...crystalOf().cell)), col = cur.keep ? TEAL : CORAL;
     if (E.axis) items.push(...cut(scl(E.axis, -1.02), scl(E.axis, 1.02), 12, ORANGE, 2.5)); if (E.kind === 'm') { let a = cross(E.nu, Math.abs(E.nu[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]); a = scl(a, 1 / norm(a)); const b = cross(E.nu, a), q = Array.from({ length: 36 }, (_, i) => { const r = add(scl(a, Math.cos(i * Math.PI / 18)), scl(b, Math.sin(i * Math.PI / 18))); let L = 9; s.faces.forEach(f => { const c = dot(r, f.n); if (c > 1e-6) L = Math.min(L, dot(f.pts[0], f.n) / c); }); return scl(r, L); }); items.push({ pts: q, fill: alpha(BLUE, 0.16), line: BLUE, w: 1.5, al: 0.9 }); }
@@ -405,7 +412,7 @@
   function kAt(v) { const s = kGeo(), snap = [0, ...s.segs.map(q => q.t1)].find(q => Math.abs(q - v) < 0.008), u = snap === undefined ? v : snap, q = s.segs.find(r => u <= r.t1 + 1e-9) || s.segs[s.segs.length - 1], t = Math.max(0, Math.min(1, (u - q.t0) / (q.t1 - q.t0))); S.walk = u; S.k = add(q.ka, scl(sub(q.kb, q.ka), t)); }
   let strip = null;
   function drawStrip() {
-    const { x, w, h } = size($('second')), s = kGeo(), t = tab(), cur = onPath(s), n = t.els.length, L = 34, R = w - 16, T = 30, B = h - 44, X = v => L + (R - L) * v, Y = o => B - (B - T) * Math.log(o) / Math.log(n || 2);
+    const { x, w, h } = size($('second')), s = kGeo(), t = tab(), cur = onPath(s), n = t.els.length, L = 34, R = w - 16, T = 42, B = h - 44, X = v => L + (R - L) * v, Y = o => B - (B - T) * Math.log(o) / Math.log(n || 2);
     const pts = memo('st' + S.n + S.cr, () => { const at = k => { const l = C.little(S.n, k).filter(o => o.keep), g = C.pointName(l.map(o => t.els[o.i].op.W)); return { o: l.length, sch: g.sch, stick: !!C.sticks(S.n, k) }; }; return { p: s.sp.path.map((q, i) => Object.assign(at(s.by[q]), { name: q, v: i ? s.segs[i - 1].t1 : 0 })), s: s.segs.map(q => Object.assign(at(add(q.ka, scl(sub(q.kb, q.ka), 0.3713))), { a: q.t0, b: q.t1 })) }; });
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); const sizes = [...new Set([1, n, ...pts.p.map(q => q.o), ...pts.s.map(q => q.o)])];
     x.textBaseline = 'middle'; sizes.forEach(o => { x.strokeStyle = '#e8eef1'; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Y(o)); x.lineTo(R, Y(o)); x.stroke(); x.font = FONT(12); x.fillStyle = GREY; x.textAlign = 'right'; x.fillText(o, L - 8, Y(o)); });
@@ -413,9 +420,10 @@
     const sub_ = (t2, X0, Y0, px, col) => { const m = t2.match(/^(\D)([₀-₆ᵥₛₕₔᵢ]*)$/); x.font = FONT(px, 700); const a = x.measureText(m[1]).width; x.font = FONT(px * 0.72, 700); const dn = plain(m[2]), b = x.measureText(dn).width; x.textAlign = 'left'; x.fillStyle = col; x.lineWidth = 3.5; x.strokeStyle = '#fff'; const l = X0 - (a + b) / 2; x.strokeText(dn, l + a, Y0 + 4); x.fillText(dn, l + a, Y0 + 4); x.font = FONT(px, 700); x.strokeText(m[1], l, Y0); x.fillText(m[1], l, Y0); };
     pts.s.forEach(q => { x.strokeStyle = q.stick ? ORANGE : TEAL; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(X(q.a) + 9, Y(q.o)); x.lineTo(X(q.b) - 9, Y(q.o)); x.stroke(); x.lineCap = 'butt'; });
     pts.p.forEach(q => { x.beginPath(); x.arc(X(q.v), Y(q.o), 6, 0, 7); x.fillStyle = q.stick ? ORANGE : TEAL; x.fill(); });
-    pts.s.forEach(q => { if (X(q.b) - X(q.a) > 26) sub_(q.sch, (X(q.a) + X(q.b)) / 2, Y(q.o) + 15, 12.5, INK); }); pts.p.forEach(q => { sub_(q.sch, Math.max(L + 6, Math.min(R - 6, X(q.v))), Y(q.o) - 16, 13, INK); });
     let last = -99; pts.p.forEach(q => { const px = q.name.length > 1 ? 13 : 15; x.font = FONT(px, 700); x.textAlign = 'center'; x.fillStyle = INK; const Xp = X(q.v); x.fillText(q.name, Math.min(w - 12, Xp), B + 16 + (Xp - last < (q.name.length > 1 ? 28 : 12) ? 14 : 0)); last = Xp; });
     if (cur !== null) { x.strokeStyle = PURPLE; x.lineWidth = 2; x.beginPath(); x.moveTo(X(cur), T - 12); x.lineTo(X(cur), B); x.stroke(); const l = C.little(S.n, S.k).filter(o => o.keep).length; x.beginPath(); x.arc(X(cur), Y(l), 7, 0, 7); x.fillStyle = PURPLE; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); }
+    pts.s.forEach(q => { if (X(q.b) - X(q.a) > 26) sub_(q.sch, (X(q.a) + X(q.b)) / 2, Y(q.o) + 15, 12.5, INK); });
+    let px0 = -99, py0 = 0, up = 0; pts.p.forEach(q => { const xx = Math.max(L + 8, Math.min(R - 10, X(q.v))), yy = Y(q.o); up = xx - px0 < 30 && Math.abs(yy - py0) < 14 && !up ? 15 : 0; sub_(q.sch, xx, yy - 16 - up, 13, INK); px0 = xx; py0 = yy; });
     strip = { L, R }; return pts;
   }
 
@@ -441,7 +449,7 @@
     if (e.kind === '-1') l.push(`<p>The point is at ${pt(e.x0)}, in units of a, b and c.</p>`); else if (e.axis && e.where) l.push(`<p>The axis is the line ${G.group && e.where.split(';')[0].replace(/-/g, '−').replace(/\d+\/\d+/g, m => UNI[m] || m).replace(/,/g, ', ')}.</p>`);
     if (e.kind === 't' || (e.slide && norm(e.slide) > 1e-6 && e.kind !== '1')) l.push(`<p>The slide is ${pt(e.tin)} in units of a, b and c.</p>`);
     if (extra) l.push(`<p>${extra}</p>`);
-    if (matrix) l.push(`<p style="margin-bottom:4px">As a matrix and a shift, in cell coordinates:</p>${mat3(o.op.W, o.op.w)}<p>It sends (x, y, z) to <code>${text(o.op)}</code>.${e.sym && e.kind !== 't' && e.kind !== '1' ? ` The International Tables write this move as ${e.sym.replace(/^-(\d)/, '<span class="ovl">$1</span>').replace(/[⁺⁻]/, m => `<sup>${m === '⁺' ? '+' : '−'}</sup>`)}.` : ''}</p>`);
+    if (matrix) l.push(`<p style="margin-bottom:4px">As a matrix and a shift, in cell coordinates:</p>${mat3(o.op.W, o.op.w)}<p>It sends (x, y, z) to <code>${text(o.op)}</code>.${e.sym && e.kind !== 't' && e.kind !== '1' ? ` ${e.screw ? `The International Tables call this a ${screw(e)}.` : e.kind === 'm' && e.letter !== 'm' ? `The International Tables call this a glide of type ${e.letter}.` : `The International Tables write this move as ${e.sym.replace(/^-(\d)/, '<span class="ovl">$1</span>').replace(/[⁺⁻]/, m => `<sup>${m === '⁺' ? '+' : '−'}</sup>`)}.`}` : ''}</p>`);
     setHTML($('opcard'), l.join(''));
   }
   const slideNeeded = l => l.filter(o => o.el.tin && norm(o.el.tin) > 1e-6).length;
@@ -454,18 +462,18 @@
         const count = {}; s.base.forEach(a => { count[a.el] = (count[a.el] || 0) + 1; }); const prim = s.base.length / g.cv.length;
         stats([['Group', g.html, `number ${g.n} of 230`], ['Point group', pg.sch, `${l.length} operations, also written ${pgHTML(pg.hm)}`], ['Must slide', need ? `${need} of ${l.length}` : 'None', need ? 'screws and glides' : 'every move works without one'], ['Atoms', prim, `in the smallest cell${g.cv.length > 1 ? `, ${s.base.length} in the one drawn` : ''}`]]);
         $('st-title').innerHTML = typeset(`${cr.name}, ${g.html}`); $('st-cap').textContent = 'Pick a move. The whole crystal makes it. Drag the picture to turn it.';
-        legend([...new Set(s.base.map(a => a.el))].map(e => [ELCOL[e] || GREY, 'swatch--stem', e]).concat(c.el.axis || c.el.kind === 'm' ? [[elCol(c.el), '', c.el.kind === 'm' ? kindWord(c.el) + ' plane' : 'axis']] : [], [[BRAND, 'swatch--dash', 'the block, moving']]));
+        legend([...new Set(s.base.map(a => a.el))].map(e => [ELCOL[e] || GREY, 'swatch--stem', e]).concat(c.el.axis || c.el.kind === 'm' ? [[elCol(c.el), '', c.el.kind === 'm' ? kindWord(c.el) + ' plane' : 'axis']] : [], [[BRAND, 'swatch--dash', 'the block, moving'], [ORANGE, 'swatch--stem', 'flag on the block (gold: mirror-reversed)']]));
         setHTML($('info'), p > 0.999 ? (c.el.kind === '1' ? 'Nothing moved, so nothing changed.' : '<b>Every atom has landed on an atom of the same kind.</b> The crystal looks exactly as it did before, so this move is one of its symmetries.') : p > 0.001 ? 'The faint crystal is where it started. The solid one is moving.' : `<b>Why you meet ${g.html}:</b> ${info.why}`);
       } else {
         const st = C.stabiliser(g, S.x), sp = C.pointName(st.map(o => o.W)), tot = g.all.length, m = tot / st.length;
         stats([['Group', g.html, `number ${g.n} of 230`], ['Point group', pg.sch, `${l.length} operations`], ['Copies per cell', m, st.length === 1 ? (g.cv.length > 1 ? `${l.length} operations × ${g.cv.length} lattice points` : 'one for every operation') : `${tot} copies, merged in ${st.length}s`], ['Site symmetry', sp.sch, st.length === 1 ? 'nothing special here' : `${st.length} moves leave it in place`]]);
-        $('st-title').innerHTML = typeset(`${g.html}: one atom and its copies`); $('st-cap').textContent = 'Drag any atom and the others follow. Drag the background to turn the picture.';
+        $('st-title').innerHTML = typeset(`${g.html}: one atom and its copies`); $('st-cap').textContent = coarse ? 'Drag the ringed atom and the others follow. Swipe sideways to turn the picture.' : 'Drag any atom and the others follow. Drag the background to turn the picture.';
         legend(S.draw === 'flags' ? [[SLATE, 'swatch--stem', 'copy'], [GOLD, 'swatch--stem', 'mirror-image copy'], [BRAND, 'swatch--ring', 'the first one']] : [[SLATE, 'swatch--stem', 'atom'], ...(st.length === 1 && g.reps.some(r => r.det < 0) ? [[SLATE, 'swatch--ring', 'white dot: mirror-image copy']] : []), [BRAND, 'swatch--ring', 'the first one']]);
         setHTML($('info'), p > 0.999 ? '<b>Every atom has landed on an atom.</b>' : st.length > 1 ? `The atom is at ${pt(S.x)}, a special position: ${st.length} moves leave it where it is, so its copies land on top of each other. Drag it off and they come apart.` : `The atom is at a general position, ${pt(S.x.map(v => Math.round(v * 100) / 100))}. Drag it onto an axis, a mirror or a centre and copies merge. It snaps when it is near one.`);
       }
       const w = along().what; $('pa-title').textContent = w === 'axis' ? 'Seen along the axis' : w === 'plane' ? 'Seen edge-on to the plane' : 'Seen along c'; $('pa-cap').textContent = w === 'plane' ? 'The plane is the line down the middle. Paler atoms are farther away. Rings show the moving atoms.' : 'Paler atoms are farther away. Rings show the moving atoms.';
       $('second').setAttribute('aria-label', 'The crystal seen along the chosen axis or plane'); cv.setAttribute('aria-label', S.draw === 'crystal' ? `${cr.name}, a crystal with symmetry ${speak(g.text)}. Arrow keys turn it.` : `One atom and its copies in ${speak(g.text)}. Arrow keys turn the picture.`);
-      const e = c.el; opCard(c, e.kind === 't' ? 'Slides like this one come with every crystal. The point group leaves them out.' : e.screw ? `No copy of this turn works without a slide. It is a screw: after ${Math.abs(+e.kind)} of them, the crystal has moved up by whole lattice steps.` : e.kind === 'm' && e.letter !== 'm' ? 'No copy of this reflection works without a slide. Made twice, it is a slide by a whole lattice step.' : '');
+      const e = c.el; opCard(c, e.kind === 't' ? 'Slides like this one come with every crystal. The point group leaves them out.' : e.screw ? `No copy of this turn works without a slide. It is a screw: after ${Math.abs(+e.kind)} of them, the crystal has moved along the axis by whole lattice steps.` : e.kind === 'm' && e.letter !== 'm' ? 'No copy of this reflection works without a slide. Made twice, it is a slide by a whole lattice step.' : '');
     } else if (mode === 'mult') {
       const l = moveList(), t = tab(), [i, j] = S.cell, A = l[i], B = l[j], q = prod(), K = l[q.k], back = t.cells[j][i], ex = norm(q.extra) > 1e-6, N = l.length;
       stats([['Group', g.html, `number ${g.n} of 230`], ['Moves', N, `point group ${pgOf(S.n).sch}`], ['Order matters?', t.abelian ? 'No' : 'Yes', t.abelian ? 'every pair commutes, up to slides' : 'some pairs do not commute'], ['This cell', `${nm(A)} ${nm(B)} = ${nm(K)}`, `${full(B)} first, then ${full(A)}`]]);
@@ -480,8 +488,8 @@
       stats([['Group', sgHTML(b.sg), same ? 'undistorted' : `was ${sgHTML(b.from)}`], ['Point group', pgOf(b.sg).sch, same ? 'all of it' : `was ${pgOf(b.from).sch}`], ['Moves left', `${k} of ${n0}`, nw ? `and ${nw} new ones` : k === n0 ? 'none broken' : `${n0 - k} broken`], ['Smallest cell', vols > 1 ? (vols === 2 ? 'doubled' : `${vols} times bigger`) : 'same', vols > 1 ? 'some slides are lost' : 'no slides lost']]);
       $('st-title').innerHTML = typeset(`${c.name}: ${sgHTML(b.sg)}`); $('st-cap').textContent = 'Pick a move and see whether the distorted crystal still has it. Drag the picture to turn it.';
       const cur = current(), kd = [...new Map(b.scene.base.map(a => [a.kind, a])).values()], names = c.id === 'silicon' ? (kd.length > 1 ? ['one kind', 'the other kind'] : ['silicon']) : c.id === 'bain' ? (kd.length > 1 ? ['iron', 'the other kind'] : ['iron']) : c.id === 'ferro' ? ['barium', 'titanium', 'oxygen'] : ['strontium', 'titanium', 'oxygen'];
-      legend(kd.map((a, i) => [a.col, 'swatch--stem', names[i]]).concat(cur.state === 'lost' ? [[CORAL, '', 'broken move']] : []));
-      const word = kindWord(cur.el); setHTML($('info'), cur.state === 'lost' && p > 0.999 ? `<b>${res && res.miss ? res.miss : 'Some'} of the ${res ? res.seen : ''} atoms in the block miss.</b> The ${word} is no longer a symmetry.` : cur.state !== 'lost' && p > 0.999 ? `<b>Every atom has landed on an atom of the same kind.</b> This ${word} is ${cur.state === 'new' ? 'a new' : 'still a'} symmetry.` : c.say[b.sg]);
+      legend(kd.map((a, i) => [a.col, 'swatch--stem', names[i]]).concat(cur.state === 'lost' ? [[CORAL, '', 'broken move']] : [], p > 0.001 ? [[ORANGE, 'swatch--stem', 'flag on the block (gold: mirror-reversed)']] : []));
+      const word = kindWord(cur.el); setHTML($('info'), cur.state === 'lost' && p > 0.999 ? `<b>${res && res.miss ? res.miss : 'Some'} of the ${res ? res.seen : ''} atoms in the cell miss.</b> The ${word} is no longer a symmetry.` : cur.state !== 'lost' && p > 0.999 ? `<b>Every atom has landed on an atom of the same kind.</b> This ${word} is ${cur.state === 'new' ? 'a new' : 'still a'} symmetry.` : c.say[b.sg]);
       $('pa-title').textContent = 'How the symmetry falls'; $('pa-cap').textContent = 'Each step down loses operations. The filled box is your crystal now. Click another to go there.'; cv.setAttribute('aria-label', `${c.name}, symmetry ${speak(sgText(b.sg))}`);
       opCard(cur, cur.state === 'lost' ? 'The distorted crystal does not have this move. Play it to see the atoms miss.' : cur.state === 'changed' ? 'Before the distortion this worked without a slide. Now it needs one.' : cur.state === 'new' ? 'The undistorted crystal did not have this move. Its name uses the axes of the new cube, which is turned by 45° about c.' : '', cur.state !== 'lost');
     } else if (mode === 'k') {
@@ -490,12 +498,12 @@
       $('st-title').innerHTML = typeset(`Brillouin zone: ${crystalOf().name}`); $('st-cap').textContent = 'Click a named point, or walk along the gold path. Drag to turn the zone.';
       legend([[PURPLE, 'swatch--stem', 'k'], ['#8a6bbf', 'swatch--ring', 'same energies as k'], [GOLD, '', 'the walk'], [cur.keep ? TEAL : CORAL, 'swatch--ring', 'where the move sends k']]);
       const st = s.stick, say = s.name === 'Γ' ? 'Γ is k = 0. Every operation leaves it alone, so the whole point group survives.' : K === N ? `Every operation survives at ${s.name || 'this k'}, just as at Γ. The images of k differ from it only by reciprocal lattice vectors.` : K === 1 ? 'Nothing survives but the identity. At a k like this, the turns and reflections of the crystal alone never force two bands to meet.' : `${K} operations survive. A Bloch state here is labelled by an irrep of the little group, and the label tells you how it changes under each of them.`;
-      setHTML($('info'), say + (st ? ` <b>Here all bands stick together in pairs.</b> The card below says why.` : ''));
-      const pts = drawStrip(); $('pa-title').textContent = 'Symmetry along the walk'; $('pa-cap').textContent = `How many operations survive at each k. Click to go there.${pts.p.concat(pts.s).some(q => q.stick) ? ' Orange: bands stuck in pairs.' : ''}`;
+      setHTML($('info'), say + (st ? ` <b>Here all bands stick together${(FOUR[S.n] || []).includes(s.name) ? ' in fours' : ', at least in pairs'}.</b> The card below says why.` : ''));
+      const pts = drawStrip(); $('pa-title').textContent = 'Symmetry along the walk'; $('pa-cap').textContent = `How many operations survive at each k. Click to go there.${pts.p.concat(pts.s).some(q => q.stick) ? ' Orange: bands stuck together.' : ''}`;
       $('second').setAttribute('aria-label', 'Number of surviving operations along the path: ' + pts.p.map(q => `${q.name} ${q.o}`).join(', ')); cv.setAttribute('aria-label', `Brillouin zone, k at ${s.name || pt(S.k)}, ${K} of ${N} operations survive.`);
       setHTML($('pb-title'), `The operation you picked: ${full(e)}`);
-      const Gv = cur.G.map(num), deg = big === 1 ? 'one, so they force no bands to meet' : `${big === 3 ? 'three' : 'two'}, so up to ${big === 3 ? 'three' : 'two'} bands can be forced to share one energy`;
-      setHTML($('opcard'), `<p>${cur.keep ? (norm(cur.G) < 1e-6 ? 'It leaves k exactly where it is, so it <b>survives</b>.' : `It moves k by a reciprocal lattice vector, G = (${Gv.join(', ')}). That is the same k, so it <b>survives</b>.`) : `It sends k to ${pt(cur.q)}, a different point, so it <b>does not survive</b>. The two points still have the same energies.`}</p>${K > 1 && plainK && !st ? `<p><b>Degeneracy:</b> the largest irrep of ${s.pg.sch} has dimension ${deg}.</p>` : ''}${st ? `<p><b>Sticking bands:</b> ${full(s.t.els[st.i])} needs a slide in this group. Follow it with time reversal and k comes back to itself. Make the pair twice, and the state is multiplied by −1. That cannot happen to a single band, so every band here has a partner. This holds without spin.</p>` : K > 1 && !plainK ? '<p>At this k the slides bring in extra phases, so the point group\'s own table of irreps is not enough.</p>' : ''}<p>k is given in units of a*, b* and c*, for the cell drawn in the other tabs. Slides are left out of the list, because only the turning or reflecting part moves k.</p>`);
+      const Gv = cur.G.map(num), normal = C.plain(S.n, S.k), mate = plainK && !st ? C.pairs(S.n, S.k) : null, four = (FOUR[S.n] || []).includes(s.name), deg = big === 1 ? 'one, so on their own they force no bands to meet' : `${big === 3 ? 'three' : 'two'}, so up to ${big === 3 ? 'three' : 'two'} bands can be forced to share one energy`;
+      setHTML($('opcard'), `<p>${cur.keep ? (norm(cur.G) < 1e-6 ? 'It leaves k exactly where it is, so it <b>survives</b>.' : `It moves k by a reciprocal lattice vector, G = (${Gv.join(', ')}). That is the same k, so it <b>survives</b>.`) : `It sends k to ${pt(cur.q)}, a different point, so it <b>does not survive</b>. The two points still have the same energies.`}</p>${K > 1 && normal && !st ? `<p><b>Degeneracy:</b> the largest irrep of ${s.pg.sch} has dimension ${deg}.${mate !== null && big < 3 ? ` Time reversal adds something here: combined with ${full(s.t.els[mate])}, it makes two different irreps share one energy.` : ''}</p>` : ''}${st ? `<p><b>Sticking bands:</b> ${full(s.t.els[st.i])} needs a slide in this group. Follow it with time reversal and k comes back to itself. Make the pair twice, and the state is multiplied by −1. That cannot happen to a single band, so every band here has a partner. ${four ? 'At this point the other moves double the pairs again, so bands meet in fours. ' : ''}This holds without spin.</p>` : K > 1 && !normal ? '<p>At this k the slides bring in extra phases, so the point group\'s own table of irreps is not enough.</p>' : ''}<p>k is given in units of a*, b* and c*, for the cell drawn in the other tabs. Slides are left out of the list, because only the turning or reflecting part moves k.</p>`);
       setHTML($('kpoints'), s.sp.points.map(q => `<button type="button" class="chip-btn" data-k="${q.name}" aria-pressed="${q.name === s.name}">${q.name}</button>`).join('') + `<button type="button" class="chip-btn" data-k="any" aria-pressed="${!s.name && K === 1}">A general k</button>`);
     }
   }
@@ -504,9 +512,9 @@
     const g = G.group(S.n), q = picked(), { t, set, out, closed, fam } = q, N = t.els.length, n = set.length, s = subs(), all_ = listing(set, t);
     stats([['Moves picked', `${n} of ${N}`, closed ? 'E is always in' : 'and the set is not closed'], ['A subgroup?', closed ? 'Yes' : 'Not yet', closed ? `point group ${fam.pg.sch}` : `${q.full.length - n} more needed`], ['Group left', closed ? sgHTML(fam.sg) : '–', closed ? (n === N ? 'the whole group' : `what is left of ${g.html}`) : 'needs a subgroup'], ['Teams', closed ? N / n : '–', closed ? `of copies: ${N} ÷ ${n}` : 'needs a subgroup']]);
     $('st-title').innerHTML = typeset(`Subgroups of ${g.html}`); $('st-cap').textContent = closed ? 'A dot on a ball and all its copies. The picked moves keep each colour on its own colour.' : 'A dot on a ball and all its copies. The green ones are made by the picked moves.';
-    legend((closed ? [] : [[TEAL, 'swatch--stem', 'made by a picked move'], ['#ccd6dc', 'swatch--stem', 'made by another move'], [CORAL, 'swatch--box swatch--fill', 'list: a product that is missing']]).concat(closed && set.some(i => t.els[i].el.axis) ? [[ORANGE, 'swatch--stem', 'axis']] : [], closed && set.some(i => t.els[i].el.letter === 'm') ? [[BLUE, '', 'mirror']] : [], closed && set.some(i => t.els[i].el.kind === 'm' && t.els[i].el.letter !== 'm') ? [[GREEN, '', 'glide']] : [], [[GREY, 'swatch--ring', 'white dot: mirror image']]));
+    legend((closed ? [] : [[TEAL, 'swatch--stem', 'made by a picked move'], ['#ccd6dc', 'swatch--stem', 'made by another move'], [CORAL, 'swatch--box swatch--fill', 'list: a product that is missing']]).concat(closed && set.some(i => t.els[i].el.axis) ? [[ORANGE, 'swatch--stem', 'axis']] : [], closed && set.some(i => t.els[i].el.letter === 'm') ? [[BLUE, '', 'mirror']] : [], closed && set.some(i => t.els[i].el.kind === 'm' && t.els[i].el.letter !== 'm') ? [[GREEN, '', 'glide']] : [], closed && n < N ? [[TEAMS[0], 'swatch--stem', N / n > 12 ? 'one team (the 12 colours repeat)' : 'one colour: one team']] : [], [[GREY, 'swatch--ring', 'white dot: mirror image']]));
     setHTML($('info'), closed ? (n === N ? `<b>All ${N} moves: the whole group.</b> Drop a move, or click a box in the map below.` : n === 1 ? '<b>E alone is a subgroup, the smallest one.</b> Pick a few more moves.' : `<b>${all_} is a subgroup.</b> Multiply any two of its moves and you get another of them.`) : `<b>Not a subgroup yet.</b> ${full(t.els[out[0].i])} · ${full(t.els[out[0].j])} = ${full(t.els[out[0].c])}, which you have not picked. The moves of a crystal must contain every product.`);
-    $('pa-title').textContent = `All ${s.total} subgroups, in ${s.fams.length} families`; $('pa-cap').textContent = 'Click a box to pick its moves. The lower name is the space group left. A small number counts the equivalent copies, for example one for each cube axis. The numbers at the left count the moves.';
+    $('pa-title').textContent = `All ${s.total} subgroups, in ${s.fams.length} families`; $('pa-cap').textContent = 'Click a box to pick its moves. The lower name is the space group left. A small number counts the equivalent copies, for example one for each cube axis. The numbers at the left count the moves.' + ($('pa-box').scrollWidth > $('pa-box').clientWidth + 2 ? ' Swipe the map sideways to see the rest.' : '');
     cv.setAttribute('aria-label', closed ? `A ball with ${N} copies of one dot, coloured in ${N / n} teams` : `A ball with ${N} copies of one dot`);
     setHTML($('pb-title'), closed ? (n === N ? `The whole group, ${fam.pg.sch}` : `The subgroup ${fam.pg.sch}`) : 'What is missing'); const go = closed ? links(fam) : [], m = closed ? fam.members.length : 1;
     setHTML($('opcard'), closed ? `<p><b>${all_}</b></p>${n < N ? `<p>A distortion that leaves exactly these moves, and every lattice slide, turns ${g.html} into <b>${sgHTML(fam.sg)}</b>, number ${fam.sg}.</p>` : ''}<p>Every team has ${n} cop${n === 1 ? 'y' : 'ies'}, so ${n} must divide ${N}: ${N} ÷ ${n} = ${N / n}.</p>${m > 1 ? `<p>There are ${m} subgroups like this one, pointing along different directions. A move of the crystal turns each into the next.</p>` : ''}${go.length ? `<p style="margin-bottom:6px">See it elsewhere in this lab:</p><div class="chips">${go.map((o, i) => `<button type="button" class="chip-btn" data-go="${i}">${o.label}</button>`).join('')}</div>` : ''}`
@@ -529,9 +537,9 @@
   function now() {
     controls(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub'; $('steps').hidden = mode !== 'mult'; $('tree').toggleAttribute('hidden', mode !== 'break'); $('map').toggleAttribute('hidden', mode !== 'sub');
     $('mag').classList.toggle('mag-view--mult', mode === 'mult' || mode === 'sub'); $('oplist').classList.toggle('op-panel--open', mode === 'mult'); $('oplist').classList.toggle('op-panel--pick', mode === 'sub'); $('pair').classList.toggle('plot-pair--map', mode === 'sub'); $('pa-box').classList.toggle('scrolls', mode === 'sub'); if (mode !== 'sub') $('pa-box').style.height = '';
-    $('scrub-label').textContent = mode === 'k' ? 'Walk along the path' : 'Step through the move'; $('scrub').max = mode === 'k' ? 1000 : 100;
-    if (mode === 'sub') { drawPicks(); drawTeams(); drawMap(); subPanels(); return; }
-    if (mode === 'k') { listOps(); drawZone(); panels(); const v = onPath(kGeo()); $('scrub').value = v === null ? 0 : Math.round(v * 1000); return; }
+    $('scrub-label').textContent = mode === 'k' ? 'Walk along the path' : 'Step through the move'; $('scrub').max = mode === 'k' ? 1000 : 100; $('scrub').step = mode === 'k' ? 10 : 1; $('scrub').classList.remove('off'); $('coords').hidden = !(mode === 'ops' && S.draw !== 'crystal'); all('[data-x]').forEach(e => { if (e !== document.activeElement) e.value = +S.x[+e.dataset.x].toFixed(3); });
+    if (mode === 'sub') { drawPicks(); drawTeams(); drawMap(); subPanels(); centreMap(); return; }
+    if (mode === 'k') { listOps(); drawZone(); panels(); const v = onPath(kGeo()); $('scrub').value = v === null ? 0 : Math.round(v * 1000); $('scrub').classList.toggle('off', v === null); if (v === null) $('scrub-label').textContent = 'k is not on the path. Slide to go there'; return; }
     if (mode === 'mult') drawTable(); else listOps(); const res = drawStage(); second(); if (mode === 'break') drawTree(); panels(res); $('scrub').value = Math.round(mode === 'mult' ? 50 * (S.step + p) : p * 100);
   }
   function play() {
@@ -546,9 +554,9 @@
   // ---------- pointer and keys ----------
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   let drag = null;
-  const under = q => { if (mode !== 'ops' || S.draw === 'crystal' || p > 0.001) return null; const l = hits.filter(o => Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) < Math.max(14, o.a.r * o.q[3] + 3)).sort((a, b) => a.q[2] - b.q[2]); return l[0] || null; };
+  const under = (q, touch) => { if (mode !== 'ops' || S.draw === 'crystal' || (p > 0.001 && p < 0.999)) return null; const l = hits.filter(o => (touch ? C.isInt(sub(o.a.f, S.x), 1e-4) : true) && Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) < Math.max(touch ? 24 : 14, o.a.r * o.q[3] + 3)).sort((a, b) => a.q[2] - b.q[2]); return l[0] || null; };
   const redraw = () => { if (mode === 'sub') drawTeams(); else if (mode === 'k') drawZone(); else { drawStage(); if (mode === 'mult') drawSteps(); } };
-  cv.addEventListener('pointerdown', e => { const q = pos(e), h = under(q); drag = { q, h, last: q, moved: false }; if (h) { const o = h.a.ops[0]; drag.W = inv3(o.W); drag.w = add(o.w, sub(h.a.f, add(mv(o.W, S.x), o.w)).map(Math.round)); drag.r = mv(block().M, h.a.f); } cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', e => { const q = pos(e), h = under(q, e.pointerType === 'touch'); if (h && p > 0.999) { rest(); render(); } drag = { q, h, last: q, moved: false }; if (h) { const o = h.a.ops[0]; drag.W = inv3(o.W); drag.w = add(o.w, sub(h.a.f, add(mv(o.W, S.x), o.w)).map(Math.round)); drag.r = mv(block().M, h.a.f); } cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => {
     const q = pos(e); if (!drag) { cv.style.cursor = under(q) ? 'pointer' : mode === 'k' && hits.some(o => Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) < 14) ? 'pointer' : 'grab'; return; }
     if (!drag.moved && Math.hypot(q[0] - drag.q[0], q[1] - drag.q[1]) < 4) return; drag.moved = true; cv.style.cursor = 'grabbing';
@@ -558,7 +566,7 @@
   const drop = e => { if (drag && !drag.moved && mode === 'k' && e.type === 'pointerup') { const h = hits.map(o => [Math.hypot(o.q[0] - drag.q[0], o.q[1] - drag.q[1]), o]).sort((a, b) => a[0] - b[0])[0]; if (h && h[0] < 18) { S.k = h[1].k.slice(); render(); } } drag = null; cv.style.cursor = ''; };
   cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
   // on a touch screen a sideways swipe turns the picture and an upright one scrolls the page, unless it starts on an atom
-  cv.addEventListener('touchstart', e => { if (e.touches.length === 1) { const r = cv.getBoundingClientRect(); if (under([e.touches[0].clientX - r.left, e.touches[0].clientY - r.top])) e.preventDefault(); } }, { passive: false });
+  cv.addEventListener('touchstart', e => { if (e.touches.length === 1) { const r = cv.getBoundingClientRect(); if (under([e.touches[0].clientX - r.left, e.touches[0].clientY - r.top], true)) e.preventDefault(); } }, { passive: false });
   cv.addEventListener('keydown', e => { const d = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key]; if (!d) return; e.preventDefault(); view.yaw += d[0]; view.pitch = Math.max(-1.55, Math.min(1.55, view.pitch + d[1])); redraw(); });
   $('second').addEventListener('click', e => { if (mode !== 'k' || !strip) return; const r = $('second').getBoundingClientRect(); kAt(Math.max(0, Math.min(1, (e.clientX - r.left - strip.L) / (strip.R - strip.L)))); render(); });
 
@@ -587,6 +595,8 @@
     if (d.k) { S.walk = undefined; S.k = d.k === 'any' ? genK() : kGeo().by[d.k].slice(); return render(); }
     if (d.i !== undefined) { const i = +d.i; if (mode === 'k') { S.kop = i; return render(); } if (mode === 'ops') S.op = i; else S.bop = i; return play(); }
     if (d.q) return load(d.q);
+    if (b.id === 'see') return toLab();
+    if (d.view) { if (d.view === 'reset') look(); else { const M = block().M, a = +d.view, v = [M[0][a], M[1][a], M[2][a]], L = norm(v), u = scl(v, -1 / L); view.pitch = Math.max(-1.55, Math.min(1.55, Math.asin(-u[2]))); view.yaw = Math.hypot(u[0], u[1]) < 1e-6 ? 0 : Math.atan2(u[0], u[1]); } return render(); }
     if (b.id === 'replay') return play();
     if (b.id === 'reset') { const m = mode; if (m === 'break') { rest(); const f = fresh(); S.v = f.v; S.dc = f.dc; S.bop = 1; } else { choose(227, 'diamond'); S.draw = 'crystal'; } look(); show = 'one'; return render(); }
   });
@@ -595,10 +605,11 @@
   keyed('map', 'fam', k => { S.pick = subs().fams[+k].rep.slice(); });
   keyed('tree', 'tree', k => { const v = settingsFor(distort(), +k); if (v) { rest(); keepOp(() => { S.v[S.dc] = Object.assign({}, S.v[S.dc], v); }); } });
   $('sliders').addEventListener('input', e => { const k = e.target.dataset.s; if (!k) return; rest(); keepOp(() => { S.v[S.dc] = Object.assign({}, S.v[S.dc], { [k]: +e.target.value }); }); render(); });
+  $('coords').addEventListener('input', e => { const i = +e.target.dataset.x, v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; rest(); S.x = S.x.slice(); S.x[i] = C.mod1([v, 0, 0])[0]; render(); });
   $('oplist').addEventListener('change', e => { if (e.target.id === 'sel-a') S.cell[0] = +e.target.value; else if (e.target.id === 'sel-b') S.cell[1] = +e.target.value; else return; play(); });
   $('oplist').addEventListener('click', e => { if (e.target.id !== 'mcanvas' || !tg) return; const r = e.target.getBoundingClientRect(), i = Math.floor((e.clientY - r.top - tg.head) / tg.u), j = Math.floor((e.clientX - r.left - tg.head) / tg.u); if (i < 0 && j >= 0) S.cell[1] = Math.min(j, tg.N - 1); else if (j < 0 && i >= 0) S.cell[0] = Math.min(i, tg.N - 1); else if (i >= 0 && j >= 0 && i < tg.N && j < tg.N) S.cell = [i, j]; else return; play(); });
-  $('oplist').addEventListener('pointermove', e => { if (e.target.id !== 'mcanvas' || !tg) return; const r = e.target.getBoundingClientRect(), i = Math.floor((e.clientY - r.top - tg.head) / tg.u), j = Math.floor((e.clientX - r.left - tg.head) / tg.u), t = tab(); const f = k => t.els[k].name.text + ' ' + t.els[k].name.whereText; e.target.title = i >= 0 && j >= 0 && i < tg.N && j < tg.N ? `${f(j)}, then ${f(i)}: ${f(t.cells[i][j])}` : ''; });
-  $('scrub').addEventListener('input', e => { cancelAnimationFrame(raf); if (mode === 'k') { kAt(+e.target.value / 1000); listOps(); drawZone(); panels(); return; } p = +e.target.value / 100; if (mode === 'mult') { S.step = p > 0.5 ? 1 : 0; p = S.step ? 2 * p - 1 : 2 * p; } const res = drawStage(); second(); panels(res); });
+  $('oplist').addEventListener('pointermove', e => { if (e.target.id !== 'mcanvas' || !tg) return; const r = e.target.getBoundingClientRect(), i = Math.floor((e.clientY - r.top - tg.head) / tg.u), j = Math.floor((e.clientX - r.left - tg.head) / tg.u), on = i >= 0 && j >= 0 && i < tg.N && j < tg.N; setHTML($('mhover'), on ? hoverText(j, i) : hoverText(S.cell[1], S.cell[0])); });
+  $('scrub').addEventListener('input', e => { cancelAnimationFrame(raf); if (mode === 'k') { kAt(+e.target.value / 1000); e.target.classList.remove('off'); $('scrub-label').textContent = 'Walk along the path'; listOps(); drawZone(); panels(); return; } p = +e.target.value / 100; if (mode === 'mult') { S.step = p > 0.5 ? 1 : 0; p = S.step ? 2 * p - 1 : 2 * p; } const res = drawStage(); second(); panels(res); });
   document.querySelector('[role="tablist"]').addEventListener('keydown', e => { const t = all('.tab'), i = t.indexOf(document.activeElement), j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: t.length - 1 }[e.key]; if (i < 0 || j === undefined) return; const n = t[(j + t.length) % t.length]; setMode(n.dataset.mode); n.focus(); });
   // the predict-first examples
   const find = (n, name, where) => C.moves(n).findIndex(o => o.name.text === name && (!where || o.name.whereText === where));
