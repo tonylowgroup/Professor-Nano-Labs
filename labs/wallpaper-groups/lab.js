@@ -359,7 +359,7 @@
     setHTML($('chi-cap'), cap.join(''));
   }
   // the orbitals of a free atom, sorted by the group: [m, part, name] for each shell
-  const SHELLS = { 1: ['p', 'three p', [[0, 'c', 'p_z'], [1, 'c', 'p_x'], [1, 's', 'p_y']]], 2: ['d', 'five d', [[0, 'c', 'd_z²'], [1, 'c', 'd_xz'], [1, 's', 'd_yz'], [2, 'c', 'd_x²−y²'], [2, 's', 'd_xy']]], 3: ['f', 'seven f', [[0, 'c', 'f_z³'], [1, 'c', 'f_xz²'], [1, 's', 'f_yz²'], [2, 'c', 'f_z(x²−y²)'], [2, 's', 'f_xyz'], [3, 'c', 'f_x(x²−3y²)'], [3, 's', 'f_y(3x²−y²)']]] };
+  const SHELLS = { 0: ['s', 'one s', [[0, 'c', 's']]], 1: ['p', 'three p', [[0, 'c', 'p_z'], [1, 'c', 'p_x'], [1, 's', 'p_y']]], 2: ['d', 'five d', [[0, 'c', 'd_z²'], [1, 'c', 'd_xz'], [1, 's', 'd_yz'], [2, 'c', 'd_x²−y²'], [2, 's', 'd_xy']]], 3: ['f', 'seven f', [[0, 'c', 'f_z³'], [1, 'c', 'f_xz²'], [1, 's', 'f_yz²'], [2, 'c', 'f_z(x²−y²)'], [2, 's', 'f_xyz'], [3, 'c', 'f_x(x²−3y²)'], [3, 's', 'f_y(3x²−y²)']]] };
   function drawShells() {
     const g = G.group(S.n), c = chars(), chi = G.shell(g, tab(), c, S.shell), n = G.reduce(c, chi), [, words, orbs] = SHELLS[S.shell], lev = [], [r] = S.chi, row = c.rows[r];
     c.rows.forEach((q, i) => {
@@ -368,9 +368,9 @@
     });
     const count = lev.reduce((s, l) => s + l.n, 0), W = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'], sum = lev.map(l => (l.wide && l.name.includes(',') ? (l.n > 1 ? `${l.n}(${l.name.replace(',', ' +')})` : l.name.replace(',', ' +')) : (l.n > 1 ? l.n : '') + l.name)).join(' + '), neg = v => String(v).replace('-', '−'), par = v => (v < 0 ? `(${neg(v)})` : v);
     const flat = !row.pair, terms = flat && c.classes.map((q, i) => `${q.size}·${par(row.chi[i][0])}·${par(chi[i])}`).join(' + ');
-    setHTML($('shells'), `<div class="seg" role="group" aria-label="Which orbitals to sort">${[1, 2, 3].map(l => `<button type="button" data-shell="${l}" aria-pressed="${l === S.shell}">${2 * l + 1} ${SHELLS[l][0]} orbitals</button>`).join('')}</div>
+    setHTML($('shells'), `<div class="seg" role="group" aria-label="Which orbitals to sort">${[0, 1, 2, 3].map(l => `<button type="button" data-shell="${l}" aria-pressed="${l === S.shell}" aria-label="${2 * l + 1} ${SHELLS[l][0]} orbital${l ? 's' : ''}">${2 * l + 1} ${SHELLS[l][0]}</button>`).join('')}</div>
       <table class="mult mult--chi mult--flat"><tr><th></th>${c.classes.map(q => `<th scope="col">${q.html}</th>`).join('')}</tr><tr><th scope="row">${SHELLS[S.shell][0]}</th>${chi.map(v => `<td><span>${neg(v)}</span></td>`).join('')}</tr></table>
-      <p><b>${words.replace(/^\w/, a => a.toUpperCase())} = ${sum}</b>${count === orbs.length && count > 1 ? `. All ${W[count]} can have different energies.` : count === 1 ? '. They stay together.' : `: ${W[count]} levels.`}</p>
+      <p><b>${words.replace(/^\w/, a => a.toUpperCase())} = ${sum}</b>${count === orbs.length && count > 1 ? `. All ${W[count]} can have different energies.` : count === 1 ? '. It is round, so every move leaves it alone, and a single orbital cannot split.' : `: ${W[count]} levels.`}</p>
       <div class="levels">${lev.map(l => `<div class="lev${l.on ? ' lev--on' : ''}"><b>${l.name}${l.n > 1 ? ` × ${l.n}` : ''}</b><span class="bars">${`<em>${'<i></i>'.repeat(l.wide ? 2 : 1)}</em>`.repeat(l.n)}</span><span>${l.wide && l.mine.length === 2 ? `(${l.mine.join(', ')})` : l.mine.join(', ')}${l.n > 1 ? ', which can mix' : ''}</span></div>`).join('')}</div>
       ${flat ? `<p class="how">For ${row.name}: n = (${terms}) / ${c.order} = ${n[r]}. Each term is size of class · row · orbitals.</p>` : ''}`);
   }
