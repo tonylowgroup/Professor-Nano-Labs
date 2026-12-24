@@ -149,11 +149,13 @@
   // then the one whose element passes nearest the middle of the cell.
   const cache = new Map(), memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
   const SHIFTS = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) SHIFTS.push([i, j, k]);
+  // a glide by half of one cell edge (a, b or c) is chosen before any other glide, even a shorter one
+  const ZERO = [0, 0, 0], half = v => v.filter(x => Math.abs(x) > 1e-6).length === 1 && v.some(x => Math.abs(Math.abs(x) - 0.5) < 1e-6);
   function simplest(o, cv, M, mid = [0.5, 0.5, 0.5]) {
     const W = o.W, k = { 1: 1, 2: 2, 3: 3, 4: 4, 6: 6, m: 2 }[kindOf(W)] || 0; let P = E3, sum = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     for (let j = 0; j < k; j++) { sum = sum.map((r, a) => r.map((x, b) => x + P[a][b] / k)); P = mm(P, W); }
     let best = null; const c0 = mv(M, mid);
-    for (const c of cv) for (const s of SHIFTS) { const w = add(add(o.w, c), s), sl = k ? norm(mv(M, mv(sum, w))) : 0, far = norm(sub(mv(M, add(mv(W, mid), w)), c0)), sc = 100 * sl + far + 1e-4 * (Math.abs(s[0]) + Math.abs(s[1]) + Math.abs(s[2])) + 1e-6 * (w[0] + 2 * w[1] + 3 * w[2]); if (!best || sc < best.sc - 1e-9) best = { sc, w }; }
+    for (const c of cv) for (const s of SHIFTS) { const w = add(add(o.w, c), s), part = k ? mv(sum, w) : ZERO, sl = k ? norm(mv(M, part)) : 0, odd = k === 2 && det3(W) < 0 && sl > 1e-6 && !half(part) ? 10 : 0, far = norm(sub(mv(M, add(mv(W, mid), w)), c0)), sc = 1000 * odd + 100 * sl + far + 1e-4 * (Math.abs(s[0]) + Math.abs(s[1]) + Math.abs(s[2])) + 1e-6 * (w[0] + 2 * w[1] + 3 * w[2]); if (!best || sc < best.sc - 1e-9) best = { sc, w }; }
     return { W, w: best.w.map(x => Math.round(x * 24) / 24 + 0) };
   }
   // list of the point operations of group n, sorted by class, each with its simplest copy, its geometry (in cell M) and its name
@@ -269,6 +271,19 @@
     for (let i = 1; i < t.els.length; i++) { const { W, w } = t.els[i].op; if (wkey(mm(W, W)) !== wkey(E3)) continue; const R = add(w, mv(W, w)); if (norm(R) < 1e-6) continue; if (!inRecip(add(actK(W, k), k), cv)) continue; const ph = dot(k, R); if (Math.abs(ph - Math.floor(ph) - 0.5) < 1e-5) return { i, R }; }
     return null;
   }
+  // do the slides bring in phases that no choice of labels removes? If not, the irreps at k are those of the point group.
+  // Test: any two surviving moves that commute, up to a lattice slide R, must do so without a phase exp(-ik.R).
+  function plain(n, k) {
+    const t = table(n), l = little(n, k).filter(o => o.keep).map(o => t.els[o.i].op);
+    return l.every(a => l.every(b => { if (wkey(mm(a.W, b.W)) !== wkey(mm(b.W, a.W))) return true; const ph = dot(k, sub(add(mv(a.W, b.w), a.w), add(mv(b.W, a.w), b.w))); return Math.abs(ph - Math.round(ph)) < 1e-5; }));
+  }
+  // time reversal after a move g that sends k to -k pairs different irreps if g turns some surviving move h into one that is
+  // not in the class of its inverse. Only used where all surviving moves leave k exactly in place or the group needs no slides.
+  function pairs(n, k) {
+    const t = table(n), l = little(n, k).filter(o => o.keep).map(o => o.i), g = t.els.findIndex(e => inRecip(add(actK(e.op.W, k), k), t.g.cv)); if (g < 0) return null;
+    const conj = (a, h) => t.cells[t.cells[t.inv[a]][h]][a];
+    return l.some(h => { const q = conj(g, t.inv[h]); return !l.some(a => conj(a, h) === q); }) ? g : null;
+  }
   const hexR = (r, C) => mv(T(inv3(C)), r);   // from the primitive reciprocal basis to a*, b*, c*
   // special points with their usual names, only for lattices where the names are standard, and a walk through them
   function special(n) {
@@ -289,5 +304,5 @@
     const Q = g.cen === 'C' ? { '010': [0, 1, 0], '00½': [0, 0, 0.5], '½½0': [0.5, 0.5, 0], '01½': [0, 1, 0.5] } : { '½00': [0.5, 0, 0], '0½0': [0, 0.5, 0], '00½': [0, 0, 0.5], '½½0': [0.5, 0.5, 0] };
     return { points: K(Object.assign({ Γ: [0, 0, 0] }, Q)), path: g.cen === 'C' ? ['½½0', 'Γ', '010', '01½', '00½', 'Γ'] : ['Γ', '½00', '½½0', '0½0', 'Γ', '00½'], named: false };
   }
-  window.CG = { E3, isInt, inLat, mod1, wkey, rigid, moved, twoStep, turn, opName, dirText, dirHTML, pointName, SCH, kindOf, fingerprint, numberOf, PRIM, primOps, simplest, moves, table, product, closure, subgroups, teams, detect, stabiliser, snap, recip, zone, inRecip, actK, little, star, sticks, special };
+  window.CG = { E3, isInt, inLat, mod1, wkey, rigid, moved, twoStep, turn, opName, dirText, dirHTML, pointName, SCH, kindOf, fingerprint, numberOf, PRIM, primOps, simplest, moves, table, product, closure, subgroups, teams, detect, stabiliser, snap, recip, zone, inRecip, actK, little, star, sticks, plain, pairs, special };
 })();

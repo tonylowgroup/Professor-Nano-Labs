@@ -35,6 +35,21 @@
   .picks { display: grid; gap: 6px; margin: 2px 2px 8px; }
   .picks label { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .picks select { font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); min-width: 0; min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .mult-now { font-size: 14px; line-height: 1.4; color: var(--ink-2); margin: 8px 4px 0; min-height: 2.8em; }
+  .mult-key { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 0 4px 6px; padding: 0; font-size: 13px; color: var(--ink-2); }
+  .mult-key li { display: inline-flex; align-items: center; gap: 5px; }
+  .mult-key i { width: 12px; height: 12px; border-radius: 3px; }
+  .mult-key:empty { display: none; }
+  .views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .coords { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .coords[hidden] { display: none; }
+  .coords label { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--ink-2); }
+  .coords input { width: 100%; min-width: 0; min-height: 38px; font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 7px; }
+  .scrub input.off { opacity: .45; }
+  .preset[aria-pressed="true"] span { color: var(--ink-2); }
+  .see { display: none; }
+  @media (max-width: 980px) { .see { display: block; position: sticky; bottom: 12px; width: 100%; z-index: 2; background: var(--brand, #57730f); color: #fff; font-family: inherit; box-shadow: 0 4px 14px rgba(16, 36, 48, .3); } }
+  @media (pointer: coarse) { .lat-row .chip-btn, .views .chip-btn, .controls .chip-btn { min-height: 40px; min-width: 40px; } .seg--inline button { min-height: 40px; } }
   .mbox { position: relative; width: 100%; }
   #mcanvas { display: block; cursor: pointer; }
   .op-panel.op-panel--pick { display: block; }
@@ -193,12 +208,12 @@
       <div><dt>Point group</dt><dd>All the turns and reflections of the crystal with their slides forgotten. For silicon it is O<sub>h</sub>, with 48 operations.</dd></div>
       <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They decide which bands may be degenerate at k.</dd></div>
     </dl>
-    <p><b>Reading a name like Fd<span class="ovl">3</span>m.</b> The first letter is the lattice: P for primitive, F for points at the face centres too, I for one at the body centre, C for one on a pair of faces, R for rhombohedral. The rest lists the symmetry along the main directions. A number is an axis, a number with a bar is an axis combined with inversion, m is a mirror and a, c, n or d a glide. The moves themselves have the names used in the lectures (Schoenflies).</p>
+    <p><b>Reading a name like Fd<span class="ovl">3</span>m.</b> The first letter is the lattice: P for primitive, F for points at the face centres too, I for one at the body centre, C for one on a pair of faces, R for rhombohedral. The rest lists the symmetry along the main directions. A number is an axis, a number with a bar is an axis combined with inversion, m is a mirror and a, b, c, n or d a glide. An e, as in Cmce, is a plane that is a glide in two directions at once. The moves themselves have the names used in the lectures (Schoenflies).</p>
     <p>New to this? Start with <a href="../wallpaper-groups/index.html">The 17 Wallpaper Groups</a>, the same five experiments in 2D. For every other space group, and for finding the group of any set of atoms, see <a href="../space-groups/index.html">The 230 Space Groups</a>.</p>
     <details class="math"><summary>The math</summary>
       <p>An operation \((W,w)\) sends \(x\) to \(Wx+w\) in cell coordinates. If \(W\) has order \(n\), so that \(W^n=1\), averaging the shift over \(n\) applications gives the part that no choice of origin can remove:</p>
       <div class="equation">$$w_{\rm slide}=\frac1n\sum_{m=0}^{n-1}W^m w,\qquad (W-1)\,x_0=-(w-w_{\rm slide})$$</div>
-      <p>If \(w_{\rm slide}=0\) the move is a plain turn or mirror. Otherwise it is a screw or a glide. The point \(x_0\) lies on the axis or the plane.</p>
+      <p>If \(w_{\rm slide}=0\), or can be made so by adding a lattice vector to \(w\), the move is a plain turn or mirror. Otherwise it is a screw or a glide. The point \(x_0\) lies on the axis or the plane.</p>
     </details>
   </section>
 
@@ -217,7 +232,7 @@
     </div>
     <div class="mode-intro" data-for="mult" hidden>
       <h2>Two moves in a row are always one move.</h2>
-      <p>Choose the first move and the second, or click a cell of the table. The crystal makes both, and the table names the single move that does the same. Its colours are the classes: moves of the same kind along equivalent directions.</p>
+      <p>Choose the first move and the second, or click a cell of the table. The crystal makes both, and the table names the single move that does the same. Its colours are the classes: moves of the same kind that the crystal's own symmetry turns into each other.</p>
       <p class="notice"><b>What to notice:</b> every move appears once in every row and every column. In most of these groups the order of the two moves matters.</p>
       <details class="math"><summary>What happens to the slides</summary>
         <p>Slides by lattice vectors are symmetries too, so a space group has infinitely many moves. The table treats two moves as the same if they differ by such a slide. With the shifts written out,</p>
@@ -261,6 +276,23 @@
           <div class="presets presets--two" id="presets"></div>
         </div>
       </div>
+      <div class="ctrl-group" data-modes="k">
+        <div>
+          <div class="label-caps">Go to</div>
+          <div class="chips" id="kpoints" role="group" aria-label="Special points"></div>
+          <div class="ctrl__hint">Or click a point in the picture, or walk with the slider below it.</div>
+        </div>
+      </div>
+      <div class="ctrl-group" data-modes="ops">
+        <div>
+          <div class="label-caps">Show</div>
+          <div class="seg" role="group" aria-label="Show">
+            <button type="button" data-draw="crystal" aria-pressed="true">Real crystal</button><button type="button" data-draw="atom" aria-pressed="false">One atom</button><button type="button" data-draw="flags" aria-pressed="false">Handed shape</button>
+          </div>
+          <div class="coords" id="coords" role="group" aria-label="Position of the ringed atom" hidden><label>x <input type="number" step="0.05" data-x="0"></label><label>y <input type="number" step="0.05" data-x="1"></label><label>z <input type="number" step="0.05" data-x="2"></label></div>
+          <div class="ctrl__hint">With one atom, or one handed shape, you can drag it and watch all its copies.</div>
+        </div>
+      </div>
       <div class="ctrl-group" data-modes="ops mult sub k">
         <div>
           <div class="label-caps">All 24 groups</div>
@@ -273,15 +305,6 @@
           <div class="chips" id="materials" role="group" aria-label="Crystals with this group"></div>
         </div>
       </div>
-      <div class="ctrl-group" data-modes="ops">
-        <div>
-          <div class="label-caps">Show</div>
-          <div class="seg" role="group" aria-label="Show">
-            <button type="button" data-draw="crystal" aria-pressed="true">Real crystal</button><button type="button" data-draw="atom" aria-pressed="false">One atom</button><button type="button" data-draw="flags" aria-pressed="false">Handed shape</button>
-          </div>
-          <div class="ctrl__hint">With one atom, or one handed shape, you can drag it and watch all its copies.</div>
-        </div>
-      </div>
       <div class="ctrl-group" data-modes="break">
         <div>
           <div class="label-caps">Crystal</div>
@@ -289,29 +312,24 @@
         </div>
       </div>
       <div class="ctrl-group" data-modes="break" id="sliders"></div>
-      <div class="ctrl-group" data-modes="k">
-        <div>
-          <div class="label-caps">Go to</div>
-          <div class="chips" id="kpoints" role="group" aria-label="Special points"></div>
-          <div class="ctrl__hint">Or click a point in the picture, or walk with the slider below it.</div>
-        </div>
-      </div>
       <div class="ctrl-group">
         <button class="chip-btn" type="button" id="reset">Back to the starting values</button>
       </div>
+      <button class="btn see" type="button" id="see">See the picture</button>
     </aside>
 
     <div class="plots">
       <div class="stats stats--4 stats--steady stats--wrap" id="stats"></div>
 
       <section class="panel plot-card">
-        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Axes and planes <span class="seg seg--inline" role="group" aria-label="Axes and planes"><button type="button" data-show="one" aria-pressed="true">This move</button><button type="button" data-show="class" aria-pressed="false">All like it</button></span></span><button data-modes="ops mult break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
+        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Axes and planes <span class="seg seg--inline" role="group" aria-label="Axes and planes"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="one" aria-pressed="true">This move</button><button type="button" data-show="class" aria-pressed="false">All like it</button></span></span><button data-modes="ops mult break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
         <p class="plot-card__cap" id="st-cap"></p>
         <ul class="legend" id="st-legend"></ul>
         <div class="mag-view mag-view--wide" id="mag">
           <div class="mag-view__side"><div class="plot-box plot-box--stage"><canvas id="stage" class="stage" tabindex="0" role="img" aria-label="The crystal"></canvas></div></div>
           <div class="mag-view__side"><div class="op-panel" id="oplist" role="group" aria-label="Operations"></div></div>
         </div>
+        <div class="views" data-modes="ops mult break k" role="group" aria-label="Turn the picture"><span>Look along</span><button type="button" class="chip-btn" data-view="0">a</button><button type="button" class="chip-btn" data-view="1">b</button><button type="button" class="chip-btn" data-view="2">c</button><button type="button" class="chip-btn" data-view="reset">Tilted view</button></div>
         <div class="scrub" data-modes="ops mult break k"><label for="scrub" id="scrub-label">Step through the move</label><input type="range" id="scrub" min="0" max="100" value="0"></div>
       </section>
 
@@ -426,7 +444,7 @@
           <li><strong>The crystals:</strong> measured or prototype structures. The group of every one was found again from its atoms with the spglib library. The sizes of the balls are chosen to be clear and are not to scale.</li>
           <li><strong>One atom:</strong> the cell keeps the right angles between its edges, but very tall cells are drawn shorter so that you can see the copies.</li>
           <li><strong>The names of the moves:</strong> turns are anticlockwise when you look against the direction given. C<sub>2</sub>′ and C<sub>2</sub>″ are half-turns about axes across the main one, or about the face diagonals of a cube. Books differ on which upright mirrors are σ<sub>v</sub> and which σ<sub>d</sub>.</li>
-          <li><strong>Which copy of a move is shown:</strong> a move and all its copies shifted by lattice vectors count as one. The lab shows a copy with the shortest slide, close to the middle of the block.</li>
+          <li><strong>Which copy of a move is shown:</strong> a move and all its copies shifted by lattice vectors count as one. The lab shows a copy with the shortest slide, close to the middle of the block. Among glides, it prefers one by half of a cell edge.</li>
           <li><strong>The multiplication tables (tab 2):</strong> computed from the matrices and shifts, not typed in. The move on the right acts first, the order in which operators act on a wavefunction.</li>
           <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set. O<sub>h</sub> has 98 subgroups in 33 families, counting E alone and the whole group. The space group of each family was checked with spglib.</li>
           <li><strong>Finding a group from atoms (tab 4):</strong> the lab first looks for slides that map the crystal onto itself, to get the smallest cell. It then tries every matrix that keeps lengths and angles, with every shift that could carry an atom to one of its own kind, and compares what is left with all 230 groups. Every slider position was checked with spglib.</li>
@@ -457,8 +475,8 @@
 <script src="../space-groups/data.js"></script>
 <script src="../space-groups/physics.js"></script>
 <script src="../space-groups/crystals.js"></script>
-<script src="physics.js?v=1"></script>
-<script src="crystals.js?v=2"></script>
-<script src="lab.js?v=1"></script>
+<script src="physics.js?v=3"></script>
+<script src="crystals.js?v=3"></script>
+<script src="lab.js?v=3"></script>
 </body>
 </html>
