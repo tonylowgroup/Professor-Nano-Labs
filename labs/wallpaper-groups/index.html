@@ -83,6 +83,20 @@
   .bars em { display: inline-flex; gap: 4px; }
   .bars i { width: 22px; height: 4px; border-radius: 2px; background: #14232c; }
   sub sup, sup sub { font-size: .86em; }
+  .mult-cap--fit + .mult--conj { margin-top: 2px; }
+  .mult--conj td button { font-weight: 600; color: var(--ink); }
+  .mult--conj td button.off { background: #f7f9fa; color: #7d8c97; font-weight: 500; }
+  .mult--conj td button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
+  .mult--conj td button.off[aria-pressed="true"] { background: #f7f9fa; }
+  .mult--conj th button[aria-pressed="false"] { background: #fff; color: #546673; box-shadow: inset 0 0 0 1px #c9d7de; }
+  .mult.mult--conj th button[data-on] { box-shadow: inset 0 0 0 2px var(--ink); }
+  .kins { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 12px; }
+  .kin-set { display: inline-flex; gap: 3px; }
+  .kin { padding: 3px 10px; border-radius: 7px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .kin--off { background: none !important; color: #6b7a85; font-weight: 500; box-shadow: inset 0 0 0 1px #c9d7de; }
+  .map g.normal rect { stroke: #6a3fa8; stroke-width: 2.5; }
+  .map g.on.normal rect { stroke-width: 3.5; }
+  .map g.twin:not(.on) rect { stroke: #14232c; stroke-width: 2; stroke-dasharray: 6 4; }
   .swatch.swatch--fill { background: currentColor; box-shadow: none; }
   .plot-pair.plot-pair--map { grid-template-columns: minmax(0, 1fr); }
   .plot-pair--map .op-card { min-height: 0; }
@@ -224,6 +238,7 @@
       <div><dt>Subgroup</dt><dd>Some of a group's moves that are a group by themselves: multiply any two and you stay inside. Breaking a symmetry leaves one.</dd></div>
       <div><dt>Irrep</dt><dd>Short for irreducible representation: one way a state can change under the moves of a group that does not split into simpler ways. It is carried by one state, or by a pair that the moves mix.</dd></div>
       <div><dt>Character, χ</dt><dd>How much of itself a state keeps under a move, or for a pair, how much the two keep in total. It is the trace of the move's matrix. Moves of the same kind, a class, always share it.</dd></div>
+      <div><dt>Class</dt><dd>A family of moves that are the same move, seen from another side: g and h g h<sup>−1</sup>. The square has five, and each is one column of its character table.</dd></div>
       <div><dt>General position</dt><dd>A spot on no rotation centre and no mirror. Glide lines don't count, because a glide moves every point. An atom there has the most copies, one for every operation.</dd></div>
       <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They form a subgroup, which decides which bands may be degenerate at k.</dd></div>
     </dl>
@@ -263,6 +278,13 @@
       <h2>A smaller group inside the group.</h2>
       <p>Pick some moves from the table. If every product of two of them is one you have already picked, they are a group on their own: a subgroup. Red cells mark the products that escape. The square's turns, {E, C<sub>4</sub>, C<sub>2</sub>, C<sub>4</sub><sup>3</sup>}, and the rectangle's moves, {E, C<sub>2</sub>, σ<sub>v</sub>, σ<sub>v</sub>′}, are the two subgroups in episode 1.</p>
       <p class="notice"><b>What to notice:</b> breaking a symmetry always leaves a subgroup. So the map of subgroups lists everything that C<sub>4v</sub> can fall to while the crystal keeps all its slides by whole cells.</p>
+      <p><b>Subgroups and classes.</b> A class is another way to sort the moves: into families that are the same move, seen from another side. Turn the square by a quarter and σ<sub>v</sub> is seen as σ<sub>v</sub>′, so the two are one class. Choose <b>Classes</b> above the table to see these families, then pick a subgroup and watch some of them split.</p>
+      <details class="math"><summary>What makes two moves one class</summary>
+        <p>Two moves \(g\) and \(g'\) are conjugate, and in the same class, if some move \(h\) of the group gives</p>
+        <div class="equation">$$g'=h\,g\,h^{-1}$$</div>
+        <p>The move \(h\) must be in the group. A subgroup has fewer moves to choose from, so a class of the group can split into smaller ones. In C<sub>4v</sub> a quarter-turn makes σ<sub>v</sub> and σ<sub>v</sub>′ one class. In C<sub>2v</sub> there is no quarter-turn, and they are two. That is why the character table of C<sub>4v</sub> has one column for both, and that of C<sub>2v</sub> has two.</p>
+        <p>A subgroup \(K\) with \(hKh^{-1}=K\) for every \(h\) is made of whole classes and is called normal. If it is not normal, the sets \(hKh^{-1}\) are its twins: other subgroups of the same kind. Stretching a honeycomb along any of three directions leaves one of three such twins.</p>
+      </details>
       <details class="math"><summary>Which subgroups are counted here</summary>
         <p>The lab counts subgroups of the turns and reflections, and keeps every slide by a whole cell. Each one gives a wallpaper group, named on the map. Crystallographers call these the translationengleiche subgroups, meaning "with the same translations".</p>
         <p>A crystal can also lose some of its slides, so that its cell grows, as the turning squares do in tab 5. Those subgroups are not on the map, and there are infinitely many of them.</p>
@@ -345,14 +367,14 @@
       <div class="stats stats--4 stats--steady stats--wrap" id="stats"></div>
 
       <section class="panel plot-card">
-        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Centres and lines <span class="seg seg--inline" role="group" aria-label="Centres and lines"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="main" aria-pressed="true">Main</button><button type="button" data-show="all" aria-pressed="false" title="Adds the glide lines that run midway between parallel mirrors">All</button></span></span><button data-modes="ops mult chi break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
+        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Centres and lines <span class="seg seg--inline" role="group" aria-label="Centres and lines"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="main" aria-pressed="true">Main</button><button type="button" data-show="all" aria-pressed="false" title="Adds the glide lines that run midway between parallel mirrors">All</button></span></span><span data-modes="sub">Show <span class="seg seg--inline" role="group" aria-label="Show"><button type="button" data-view="groups" aria-pressed="true">Subgroups</button><button type="button" data-view="classes" aria-pressed="false">Classes</button></span></span><button data-modes="ops mult sub chi break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
         <p class="plot-card__cap" id="st-cap"></p>
         <ul class="legend" id="st-legend"></ul>
         <div class="mag-view mag-view--wide" id="mag">
           <div class="mag-view__side"><div class="plot-box plot-box--stage"><canvas id="stage" class="stage" tabindex="0" role="img" aria-label="The crystal"></canvas><div class="chi-cap" id="chi-cap" hidden></div></div></div>
           <div class="mag-view__side"><div class="op-panel" id="oplist" role="group" aria-label="Operations"></div></div>
         </div>
-        <div class="scrub" data-modes="ops mult chi break"><label for="scrub">Step through the move</label><input type="range" id="scrub" min="0" max="100" value="0"></div>
+        <div class="scrub" data-modes="ops mult sub chi break"><label for="scrub">Step through the move</label><input type="range" id="scrub" min="0" max="100" value="0"></div>
       </section>
 
       <div class="note" id="info" role="status" aria-live="polite"></div>
@@ -426,42 +448,49 @@
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 8 · Characters</span><button class="predict__load" type="button" data-q="c1">Load the table of C<sub>4v</sub></button></div>
+        <div class="predict__head"><span class="predict__tag">Question 8 · Classes</span><button class="predict__load" type="button" data-q="s3">Load the classes of C<sub>4v</sub></button></div>
+        <p>In C<sub>4v</sub>, the turns C<sub>4</sub> and C<sub>4</sub><sup>3</sup> are in one class. Drop the four mirrors, so that only the turns are left. Are they still in one class?</p>
+        <details><summary>Show answer</summary>
+          <p>No. Only a mirror makes a turn to the left look like a turn to the right, and the group of the four turns has no mirrors. There, every move is a class of its own. So C<sub>4</sub> has four classes and four irreps, although it has half as many moves as C<sub>4v</sub>, which has five.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 9 · Characters</span><button class="predict__load" type="button" data-q="c1">Load the table of C<sub>4v</sub></button></div>
         <p>The mirror σ<sub>v</sub> reverses p<sub>x</sub> and leaves p<sub>y</sub> alone. The diagonal mirror σ<sub>d</sub> swaps the two. What is the character of the pair (p<sub>x</sub>, p<sub>y</sub>) under each?</p>
         <details><summary>Show answer</summary>
           <p>Zero for both, for different reasons. Under σ<sub>v</sub>, one keeps −1 of itself and the other +1, and these add up to 0. Under σ<sub>d</sub>, neither keeps any of itself: 0 + 0. The two mirrors are in different classes, so their characters did not have to agree. In the row B<sub>1</sub> they are +1 and −1.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 9 · Characters</span><button class="predict__load" type="button" data-q="c2">Load the orbitals of p4mm</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 10 · Characters</span><button class="predict__load" type="button" data-q="c2">Load the orbitals of p4mm</button></div>
         <p>A free atom has five d orbitals of equal energy. Put it at the corner of the square lattice, on the four-fold centre. Into how many levels can they split? What about the six-fold centre of p6mm?</p>
         <details><summary>Show answer</summary>
           <p>Four in the square: d<sub>z²</sub> is A<sub>1</sub>, d<sub>x²−y²</sub> is B<sub>1</sub>, d<sub>xy</sub> is B<sub>2</sub>, and (d<sub>xz</sub>, d<sub>yz</sub>) is E. Three at the six-fold centre: A<sub>1</sub>, E<sub>1</sub> and E<sub>2</sub>. There, a sixth of a turn mixes d<sub>x²−y²</sub> with d<sub>xy</sub>, so they stay together. The table gives the number of levels. Their order depends on the material.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 10 · Breaking</span><button class="predict__load" type="button" data-q="q4">Load the square, unstretched</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 11 · Breaking</span><button class="predict__load" type="button" data-q="q4">Load the square, unstretched</button></div>
         <p>Stretch the square lattice along b. Which of its eight point operations survive?</p>
         <details><summary>Show answer</summary>
           <p>Four: the identity, the half-turn and the two mirrors along the sides. The quarter-turns and the diagonal mirrors are lost, and p4mm becomes p2mm. If you lean the cell over instead, the diagonal mirrors survive and the other two are lost: the group is c2mm.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 11 · Breaking</span><button class="predict__load" type="button" data-q="q5">Load graphene</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 12 · Breaking</span><button class="predict__load" type="button" data-q="q5">Load graphene</button></div>
         <p>Make the two atoms of graphene different. Half of the twelve point operations go. Does the half-turn stay?</p>
         <details><summary>Show answer</summary>
           <p>No. The half-turn swaps the two atoms, so it goes, along with the six-fold turns and three of the mirrors: p6mm becomes p3m1. Stretching the sheet does the reverse. The three-fold turns go, and the half-turn stays.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 12 · k-space</span><button class="predict__load" type="button" data-q="q6">Load the square, k at Γ</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 13 · k-space</span><button class="predict__load" type="button" data-q="q6">Load the square, k at Γ</button></div>
         <p>Drag k from Γ along the horizontal line to X. How many operations survive on the way, and how many at X itself?</p>
         <details><summary>Show answer</summary>
           <p>On the way, two: the identity and the mirror along the line. At X, four. The half-turn sends X to −X, which differs from X by a whole reciprocal lattice vector, so they are the same k. Symmetry can jump up at the zone boundary.</p>
         </details>
       </div>
       <div class="predict">
-        <div class="predict__head"><span class="predict__tag">Question 13 · k-space</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="q7">Load p3m1, k at K</button></div>
+        <div class="predict__head"><span class="predict__tag">Question 14 · k-space</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="q7">Load p3m1, k at K</button></div>
         <p>The groups p3m1 and p31m have the same point group, C<sub>3v</sub>, and the same hexagonal zone. Compare the K point in the two.</p>
         <details><summary>Show answer</summary>
           <p>In p31m, K keeps all six operations. In p3m1, it keeps only the three turns. The mirrors run in directions 30° apart in the two groups, so in one they pass through the corners of the zone and in the other through the middles of its edges. A bare point group is not enough: you need to know how it sits on the lattice.</p>
@@ -481,7 +510,7 @@
           <li><strong>Kept, changed or broken:</strong> a move is kept if the distorted crystal still has it, or has a parallel copy of it, shifted by one of the original slides. It is changed if it survives only with an extra slide, which turns a mirror into a glide. Otherwise it is broken.</li>
           <li><strong>Names of the moves:</strong> as in the lectures, turns are anticlockwise, σ<sub>v</sub> is the mirror line that runs vertically and σ<sub>v</sub>′ the horizontal one, σ<sub>d</sub> rises at 45° and σ<sub>d</sub>′ falls. For the honeycomb, σ<sub>v</sub> are the mirrors through the bond middles, which are the three that K keeps, and σ<sub>d</sub> are the ones through the atoms. Books differ on this choice. The groups p3m1 and p31m have one set of three mirrors each, so theirs are all σ<sub>v</sub>.</li>
           <li><strong>The multiplication tables (tab 2):</strong> computed from the matrices and shifts, not typed in. The move on the right acts first, the order in which operators act on a wavefunction.</li>
-          <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set, then checked by testing every possible set of moves. C<sub>4v</sub> has 10 subgroups and C<sub>6v</sub> has 16, counting E alone and the whole group. The wallpaper group of each one is found from its operations.</li>
+          <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set, then checked by testing every possible set of moves. C<sub>4v</sub> has 10 subgroups and C<sub>6v</sub> has 16, counting E alone and the whole group. The classes are found by forming h g h<sup>−1</sup> for every pair of moves, using only the moves of the subgroup you picked. The wallpaper group of each one is found from its operations.</li>
           <li><strong>The character tables (tab 4):</strong> the classes come from the multiplication table, and each row from what the moves do to functions such as x, y and x² − y². The tables were checked against the rules on rows, columns and dimensions, and by turning and reflecting the example functions. As in the lectures, B<sub>1</sub> of C<sub>4v</sub> is even under σ<sub>v</sub>, and B<sub>1</sub> of C<sub>2v</sub> is like x. For C<sub>6v</sub> the same rule makes B<sub>1</sub> even under σ<sub>v</sub>, the mirrors through graphene's bond middles. Books that choose the other mirrors swap B<sub>1</sub> and B<sub>2</sub>. Spin is left out.</li>
           <li><strong>The Brillouin zone (tab 6):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named only for square, rectangular and hexagonal lattices, where the names are standard. K′ is the corner opposite K.</li>
           <li><strong>A flat world:</strong> these groups count moves within the plane only. A real sheet can also be flipped over, which gives the 80 layer groups. That is why graphene is C<sub>6v</sub> here and D<sub>6h</sub> in a table of real materials.</li>
@@ -506,8 +535,8 @@
   </div>
 </footer>
 
-<script src="physics.js?v=5"></script>
-<script src="crystals.js?v=5"></script>
-<script src="lab.js?v=5"></script>
+<script src="physics.js?v=6"></script>
+<script src="crystals.js?v=6"></script>
+<script src="lab.js?v=6"></script>
 </body>
 </html>

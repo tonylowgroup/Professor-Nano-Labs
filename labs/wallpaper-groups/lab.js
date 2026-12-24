@@ -14,7 +14,7 @@
   ];
   const gen = n => (n === 12 ? [0.08, 0.24] : n > 12 ? [0.4, 0.11] : [0.33, 0.14]);   // a general position, well clear of the symmetry elements
   const ORDER = [['Oblique', [1, 2]], ['Rectangular', [3, 4, 6, 7, 8]], ['Centred', [5, 9]], ['Square', [10, 11, 12]], ['Hexagonal', [13, 14, 15, 16, 17]]];
-  const fresh = () => ({ n: 11, x: [0, 0], op: 1, any: null, draw: 'atoms', crystal: 'square', v: { square: { stretch: 12, lean: 0 }, honeycomb: { diff: 0, stretch: 0, dir: 0 }, rotating: { turn: 0, stretch: 0 }, polar: { shift: 0, dir: 0 } }, bop: 1, cell: [1, 4], pick: [0, 2, 4, 5], chi: [2, 1], rep: 0, shell: 2, k: [0.27, 0.11], kop: 1 });
+  const fresh = () => ({ n: 11, x: [0, 0], op: 1, any: null, draw: 'atoms', crystal: 'square', v: { square: { stretch: 12, lean: 0 }, honeycomb: { diff: 0, stretch: 0, dir: 0 }, rotating: { turn: 0, stretch: 0 }, polar: { shift: 0, dir: 0 } }, bop: 1, cell: [1, 4], pick: [0, 2, 4, 5], view: 'groups', conj: [1, 4], chi: [2, 1], rep: 0, shell: 2, k: [0.27, 0.11], kop: 1 });
   let S = fresh(), mode = 'ops', p = 0, raf = 0, show = 'main';   // show: which symmetry elements to draw
 
   // ---------- words ----------
@@ -159,7 +159,7 @@
   // ---------- subgroups ----------
   // S.pick: the picked moves, as positions in the table. They are a subgroup when no product leaves the set.
   const subs = () => memo('s' + S.n, () => G.subgroups(G.group(S.n), tab()));
-  const startPick = () => { const l = subs(); S.pick = S.n === 11 ? [0, 2, 4, 5] : l.length > 1 ? l.find(q => q.key === l[l.length - 1].below[0]).els : [0]; };
+  const startPick = () => { const l = subs(); S.pick = S.view === 'classes' ? tab().els.map((e, i) => i) : S.n === 11 ? [0, 2, 4, 5] : l.length > 1 ? l.find(q => q.key === l[l.length - 1].below[0]).els : [0]; };
   const braces = (set, t) => `{${set.map(i => t.els[i].name.html).join(', ')}}`;
   function picked() {
     const t = tab(), set = S.pick.filter(i => i < t.els.length), full = G.closure(t, set), out = [];
@@ -167,6 +167,7 @@
     return { t, set, full, out, closed: full.length === set.length, sub: subs().find(q => q.key === full.join()) };
   }
   function drawPicks() {
+    if (inClasses()) return drawConj();
     const { t, set } = picked(), N = t.els.length, on = i => set.includes(i);
     const head = (e, i) => `<button type="button" data-pick="${i}" aria-pressed="${on(i)}"${i ? '' : ' disabled'} aria-label="${e.name.text}${i ? '' : ', always in'}">${e.name.html}</button>`;
     setHTML($('oplist'), `<p class="mult-cap">Click a move's name to pick it or drop it.</p><table class="mult mult--pick${N > 8 ? ' mult--big' : ''}"><tr><th></th>${t.els.map((e, j) => `<th scope="col">${head(e, j)}</th>`).join('')}</tr>${t.els.map((e, i) => `<tr><th scope="row">${head(e, i)}</th>${t.cells[i].map((q, j) => `<td><span class="${on(i) && on(j) ? (on(q.i) ? 'in' : 'out') : ''}">${t.els[q.i].name.html}</span></td>`).join('')}</tr>`).join('')}</table>`);
@@ -176,6 +177,7 @@
   // where the first leaf stands, chosen in each group so that its copies stay clear of one another
   const LEAF_AT = [0, [0.02, 0.02], [0.22, 0.98], [0.14, 0.02], [0.14, 0.02], [0.22, 0.02], [0.06, 0.62], [0.86, 0.98], [0.3, 0.98], [0.06, 0.06], [0.74, 0.38], [0.06, 0.14], [0.3, 0.58], [0.86, 0.54], [0.1, 0.1], [0.26, 0.14], [0.26, 0.14], [0.5, 0.58]];
   function drawTeams() {
+    if (inClasses()) return drawView();
     const { x, w, h } = size(cv), g = G.group(S.n), M = g.M, q = picked(), team = q.closed ? G.teams(q.t, q.set) : q.t.els.map((e, i) => (q.set.includes(i) ? 0 : -1)), a = Math.sqrt(Math.abs(G.det(M)));
     view.w = w; view.h = h; view.sc = Math.min(w, h) / (a * (g.lat === 'crect' ? 2.4 : 2.6)); view.o = [w / 2, h / 2]; hits = { pts: [], lines: [] };
     const half = [w / 2 / view.sc, h / 2 / view.sc], at = LEAF_AT[S.n], lf = a * (g.ops.length > 8 ? 0.25 : g.ops.length * g.cv.length > 4 ? 0.32 : 0.4), turn = [[Math.cos(0.5), -Math.sin(0.5)], [Math.sin(0.5), Math.cos(0.5)]], T = tiles(M, [half[0] + 0.6, half[1] + 0.6]);
@@ -194,12 +196,78 @@
     const l = subs(), q = picked(), t = q.t, svg = $('map'), sizes = [...new Set(l.map(s => s.els.length))].reverse(), rowH = 62, H = Math.max(110, sizes.length * rowH + 6), W = Math.max(260, $('pa-box').clientWidth), wide = W > 520, left = wide ? 84 : 24;
     const most = Math.max(...sizes.map(n => l.filter(s => s.els.length === n).length)), step = Math.min(128, (W - left) / most), bw = Math.min(82, step * 0.86), at = {};
     sizes.forEach((n, r) => { const row = l.filter(s => s.els.length === n); row.forEach((s, i) => { at[s.key] = [left + (W - left) / 2 + (S.n === 17 && s.key in SPOT ? SPOT[s.key] : i - (row.length - 1) / 2) * step, 26 + r * rowH]; }); });
-    const within = s => q.closed && s.els.every(i => q.set.includes(i)), here = s => q.closed && s.key === q.sub.key;
+    const cl = inClasses(), mates = cl && q.closed ? G.twins(t, q.set) : [], kind = s => (cl && G.twins(t, s.els).length === 1 ? ' normal' : '') + (mates.includes(s.key) ? ' twin' : ''), within = s => q.closed && s.els.every(i => q.set.includes(i)), here = s => q.closed && s.key === q.sub.key;
     $('pa-box').style.height = H + 'px'; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('aria-label', `The ${l.length} subgroups of ${G.group(S.n).sym}, largest at the top`);
     setHTML(svg, sizes.map((n, r) => `<text class="size" x="0" y="${31 + r * rowH}">${n}${wide ? (n === 1 ? ' move' : ' moves') : ''}</text>`).join('')
       + l.flatMap(s => s.below.map(k => { const a = at[s.key], b = at[k], gap = S.n === 17 && s.key === '0,2,4' ? `${left + (W - left) / 2 - 1.5 * step},${b[1] - 85} ${left + (W - left) / 2 - 1.5 * step},${b[1] - 38} ` : ''; return `<polyline class="${within(s) ? 'in' : ''}" points="${a[0]},${a[1] + 20} ${gap}${b[0]},${b[1] - 20}"/>`; })).join('')
-      + l.map(s => { const a = at[s.key]; return `<g class="${here(s) ? 'on' : within(s) ? 'in' : ''}" role="button" tabindex="0" data-sub="${s.key}" aria-pressed="${here(s)}" aria-label="${s.els.map(i => t.els[i].name.text).join(', ')}: ${s.sym}"><rect x="${a[0] - bw / 2}" y="${a[1] - 21}" width="${bw}" height="42" rx="8"/><text x="${a[0]}" y="${a[1] - 2}">${subName(s, t)}</text><text class="sym" x="${a[0]}" y="${a[1] + 14}">${s.sym}</text></g>`; }).join(''));
+      + l.map(s => { const a = at[s.key]; return `<g class="${here(s) ? 'on' : within(s) ? 'in' : ''}${kind(s)}" role="button" tabindex="0" data-sub="${s.key}" aria-pressed="${here(s)}" aria-label="${s.els.map(i => t.els[i].name.text).join(', ')}: ${s.sym}"><rect x="${a[0] - bw / 2}" y="${a[1] - 21}" width="${bw}" height="42" rx="8"/><text x="${a[0]}" y="${a[1] - 2}">${subName(s, t)}</text><text class="sym" x="${a[0]}" y="${a[1] + 14}">${s.sym}</text></g>`; }).join(''));
   }
+  // ---------- classes, the second view of the subgroups tab ----------
+  // S.conj = [h, g]: the cell h g h^-1 of the table, which is g seen after the crystal has made the move h.
+  // Colours are [fill, line]. The classes of the whole group take the first ones, and a class that splits needs more.
+  const KIN = [['#e6ebee', '#5f7382'], ['#cdebe6', '#0c8375'], ['#e2d6f3', '#6a3fa8'], ['#fbe0ae', '#a86400'], ['#cfe2f5', '#1f6fb4'], ['#f8d3cd', '#cf4436'], ['#dbe8c0', '#557214'], ['#f6d3e4', '#b03a78']];
+  const inClasses = () => mode === 'sub' && S.view === 'classes', family = () => memo('fam' + S.n, () => G.classes(tab()));
+  const startConj = () => { const t = tab(), N = t.els.length, m = t.els.findIndex(e => G.det(e.op.W) < 0), go = [[1, m], [m, 1]].find(([h, g]) => h > 0 && g > 0 && G.conj(t, h, g) !== g); S.conj = go || [Math.min(1, N - 1), m > 0 ? m : Math.min(1, N - 1)]; };
+  function kin() {   // the classes of the picked subgroup, or of the whole group while the picks are not a subgroup
+    const q = picked(), all_ = family(), base = i => all_.findIndex(c => c.includes(i)), own = q.closed ? G.classes(q.t, q.set) : all_, used = [], col = {}; let free = all_.length;
+    own.forEach(c => { let k = base(c[0]); if (used.includes(k)) k = free++; used.push(k); c.forEach(i => { col[i] = k; }); });
+    q.t.els.forEach((e, i) => { if (!(i in col)) col[i] = base(i); });
+    const split = q.closed ? all_.map(c => own.filter(o => c.includes(o[0]))).filter(l => l.length > 1) : [];
+    return Object.assign(q, { all_, own, col, split, part: q.closed && all_.some(c => { const k = c.filter(i => q.set.includes(i)).length; return k && k < c.length; }) });
+  }
+  function drawConj() {
+    const { t, set, col } = kin(), N = t.els.length, on = i => set.includes(i), [r, c] = S.conj;
+    const head = (e, i, sel) => `<button type="button" data-pick="${i}" aria-pressed="${on(i)}"${sel ? ' data-on' : ''}${i ? '' : ' disabled'} aria-label="${e.name.text}${i ? '' : ', always in'}">${e.name.html}</button>`;
+    setHTML($('oplist'), `<p class="mult-cap mult-cap--fit">Row h, column g: the cell is h g h<sup>−1</sup>, which is g seen after h. Click a cell to see it. Click a name to pick or drop a move.</p><table class="mult mult--pick mult--conj${N > 8 ? ' mult--big' : ''}"><tr><th></th>${t.els.map((e, j) => `<th scope="col">${head(e, j, j === c)}</th>`).join('')}</tr>${t.els.map((e, i) => `<tr><th scope="row">${head(e, i, i === r)}</th>${t.els.map((f, j) => { const k = G.conj(t, i, j), live = on(i) && on(j); return `<td><button type="button" data-conj="${i},${j}"${live ? ` style="background:${KIN[col[k]][0]}"` : ' class="off"'} aria-pressed="${i === r && j === c}" aria-label="${f.name.text} seen after ${e.name.text} is ${t.els[k].name.text}">${t.els[k].name.html}</button></td>`; }).join('')}</tr>`).join('')}</table>`);
+  }
+  // the mark of a move about o: a line for a mirror, an arrow for a turn. el, q: a move that carries the mark along
+  function mark(x, o, R, g, col, lw, el, q) {
+    const at = v => { const u = el ? G.moved(el, v, q) : v; return [o[0] + u[0] * R, o[1] - u[1] * R]; };
+    if (g.u) { path(x, [at(scl(g.u, -1.08)), at(scl(g.u, 1.08))]); x.strokeStyle = col; x.lineWidth = lw; x.stroke(); return; }
+    if (g.kind === '1') return; const n = 40, P = Array.from({ length: n + 1 }, (_, i) => { const a = g.ang * i / n; return at([0.56 * Math.cos(a), 0.56 * Math.sin(a)]); });
+    path(x, P.slice(0, n - 2)); x.strokeStyle = col; x.lineWidth = lw; x.stroke(); dot(x, P[0], lw * 1.3, col);
+    const a = P[n], b = P[n - 5], d = sub(a, b), L = norm(d) || 1, u = scl(d, 1 / L), v = [-u[1], u[0]], s = 11; path(x, [a, sub(sub(a, scl(u, s)), scl(v, s * 0.55)), add(sub(a, scl(u, s)), scl(v, s * 0.55))], true); x.fillStyle = col; x.fill();
+  }
+  function conjNow() { const g = G.group(S.n), t = tab(), [h, a] = S.conj, b = G.conj(t, h, a), el = i => G.classify({ W: t.els[i].op.W, w: [0, 0] }, g.M); return { g, t, h, a, b, H: el(h), A: el(a), B: el(b), name: i => t.els[i].name, el }; }
+  function drawView() {   // the mark of g, before and after the crystal makes the move h
+    const { x, w, h } = size(cv), q = conjNow(), { col } = kin(), wide = Math.min(w / 4 - 22, h / 2 - 90, 130), tall = Math.min(w / 2 - 26, (h / 2 - 66) / 2.2, 130), stack = tall > wide + 8, R = stack ? tall : wide, at = stack ? [0, 1].map(i => [w / 2, i * h / 2 + 34 + R * 1.1]) : [1, 3].map(i => [i * w / 4, h / 2 - 8]), done = p > 0.999, box = outline(q.g), line = KIN[col[q.a]][1];
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+    at.forEach(([cx, y], side) => {
+      path(x, box.map(v => [cx + v[0] * R, y - v[1] * R]), true); x.fillStyle = 'rgba(85,114,20,.05)'; x.fill(); x.strokeStyle = '#c3d0d7'; x.lineWidth = 1.5; x.stroke();
+      q.t.els.forEach((e, i) => { const m = q.el(i); if (m.u) mark(x, [cx, y], R, m, family().find(c => c.includes(q.a)).includes(i) ? line + '66' : '#dbe4e9', 1.5); });
+      if (side && q.H.u && q.h !== q.a) { x.setLineDash([6, 5]); mark(x, [cx, y], R * 1.06, q.H, INK, 1.8); x.setLineDash([]); }
+      mark(x, [cx, y], R, q.A, done && side ? KIN[col[q.b]][1] : line, 4, side ? q.H : null, p);
+      if (side && q.H.kind === 'r') centre(x, [cx, y], q.H.n, 8, ORANGE); else dot(x, [cx, y], 3, SLATE);
+    });
+    if (stack) { path(x, [[16, h / 2], [w - 16, h / 2]]); x.strokeStyle = FAINT; x.lineWidth = 1; x.stroke(); } else arrow(x, [w / 2 - 12, at[0][1]], [w / 2 + 12, at[0][1]], GREY, 2);
+    const A = q.name(q.a).html, B = q.name(q.b).html, spot = (i, y) => `style="left:${Math.round(100 * at[i][0] / w)}%;top:${Math.round(y)}px${stack ? ';width:94%' : ''}"`, low = i => at[i][1] + R * 1.1 + 6;
+    setHTML($('chi-cap'), `<b ${spot(0, 10)}>Before</b><b ${spot(1, stack ? h / 2 + 10 : 10)}>Seen after ${q.name(q.h).html}</b><span ${spot(0, low(0))}>${A}</span><span ${spot(1, low(1))}>${done ? (q.a === q.b ? `still ${B}` : `now it is ${B}`) : '&nbsp;'}</span>`);
+  }
+  const listed = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
+  const kinBox = (c, t, col, on) => `<span class="kin${on ? '' : ' kin--off'}" style="background:${KIN[col[c[0]]][0]}">${c.map(i => t.els[i].name.html).join(', ')}</span>`;
+  function classPanels() {
+    const q = kin(), { t, set, full, out, closed, sub, all_, own, col, split, part } = q, g = G.group(S.n), N = t.els.length, n = set.length, nm = i => t.els[i].name.html, v = conjNow(), whole = n === N, mates = closed ? G.twins(t, set) : [], sch = closed ? sub.sch : '';
+    stats([['Moves picked', `${n} of ${N}`, closed ? (whole ? 'the whole group' : `the subgroup ${sch}`) : 'and the set is not closed'], ['Classes', closed ? own.length : '–', closed ? (whole ? 'one for each irrep' : 'counted inside the subgroup') : 'needs a subgroup'], ['Whole group', all_.length, `class${all_.length > 1 ? 'es' : ''} in ${g.sch}`], ['Whole classes?', closed ? (part ? 'No' : 'Yes') : '–', closed ? (part ? `one of ${mates.length} subgroups alike` : 'a normal subgroup') : 'needs a subgroup']]);
+    $('st-title').innerHTML = typeset(closed && !whole ? `Classes of ${sch}, inside ${g.sch}` : `Classes of ${g.sch}`); $('st-cap').textContent = 'A class is a family: the same move, seen from another side. Each class has its own colour.';
+    legend([[KIN[col[v.a]][1], '', G.det(t.els[v.a].op.W) < 0 ? 'the mirror g' : 'the turn g']].concat(v.H.u && v.h !== v.a ? [[INK, 'swatch--dash', 'the mirror h']] : v.H.kind === 'r' ? [[ORANGE, 'swatch--stem', 'the centre of h']] : []));
+    const lost = l => t.els.map((e, i) => i).filter(h => !set.includes(h) && G.conj(t, h, l[0][0]) === l[1][0]);
+    setHTML($('info'), !closed ? `<b>${braces(set, t)} is not a subgroup yet.</b> ${nm(out[0].i)} ${nm(out[0].j)} = ${nm(out[0].c)}, which you have not picked. Classes are counted inside a group.`
+      : whole ? (own.length === N ? `<b>${g.sch} has ${N} class${N > 1 ? 'es, one for each move' : ''}.</b> ${N > 1 ? 'Here the order of two moves never matters, so no move is changed by looking at it from another side.' : 'The only move is E.'}` : `<b>${g.sch} has ${own.length} classes.</b> Go down any column: the colour never changes. From any side, a move is still seen as one of its own family.`)
+        : split.length ? `<b>${split.map(l => `${listed(l.map(c => nm(c[0])))} are no longer in one class.`).join(' ')}</b> ${listed(lost(split[0]).map(nm))} turned${split.length > 1 ? ` ${nm(split[0][0][0])} into ${nm(split[0][1][0])}` : ' one into the other'}, and the subgroup does not have ${lost(split[0]).length > 1 ? 'those moves' : 'that move'}.`
+          : n === 1 ? '<b>E is always a class of its own.</b> Doing nothing looks the same from every side.' : `<b>No class splits here.</b> ${own.some(c => c.length > 1) ? `Moves that shared a class in ${g.sch} still share one in ${sch}.` : `No two of these moves shared a class in ${g.sch} to begin with.`}`);
+    $('pa-title').textContent = `All ${subs().length} subgroups`.replace('All 1 subgroups', 'The only subgroup'); $('pa-cap').textContent = 'Click a box to see how the classes change. Purple boxes are made of whole classes. A dashed box is the picked subgroup, seen from another side.';
+    const A = nm(v.a), B = nm(v.b), H = nm(v.h), I = nm(G.inverse(t, v.h)), same = v.a === v.b, mirrorH = !!v.H.u, turnA = v.A.kind === 'r';
+    cv.setAttribute('aria-label', `${t.els[v.a].name.text} seen after ${t.els[v.h].name.text} is ${t.els[v.b].name.text}`);
+    setHTML($('pb-title'), same ? `${A} looks the same after ${H}` : `${A} becomes ${B} after ${H}`);
+    const why = v.a === 0 ? 'Doing nothing looks the same from every side.' : v.h === 0 ? 'E does not change your point of view.' : turnA ? (mirrorH ? (same ? 'A mirror reverses the sense of a turn, but a half-turn either way is the same move.' : 'A mirror reverses the sense of a turn, so anticlockwise is seen as clockwise.') : 'Turns about one centre do not change one another.') : same ? 'The mirror line lands on itself.' : 'The mirror line lands on another mirror line.';
+    const mate = part && mates.filter(k => k !== sub.key).map(k => braces(k.split(',').map(Number), t));
+    setHTML($('opcard'), `<p><b>${H} ${A} ${I} = ${B}</b><br>Read it from the right: ${v.h === 0 ? 'E does nothing' : `${I} undoes ${v.h === G.inverse(t, v.h) ? 'itself' : H}`}, ${A} is the move, and ${H} brings you back. ${why}</p>`
+      + (closed ? `<p style="margin-bottom:6px">Classes of ${g.sch}${whole ? '' : ', with the picked moves in solid colour'}:</p><div class="kins">${all_.map(c => { const mine = own.filter(o => c.includes(o[0])); return whole ? kinBox(c, t, col, true) : `<span class="kin-set">${mine.map(o => kinBox(o, t, col, true)).join('')}${c.some(i => !set.includes(i)) ? kinBox(c.filter(i => !set.includes(i)), t, col, false) : ''}</span>`; }).join('')}</div>`
+        + (whole ? '<p>Apart from E alone, a class is never a subgroup, because it leaves out E.</p>' : part ? `<p>This subgroup takes only part of a class, so it has ${mate.length === 1 ? 'a twin' : `${mate.length} twins`}: ${mate.join(' and ')}. ${mate.length === 1 ? 'It is' : 'They are'} the same subgroup seen from another side. A crystal that falls to one could just as well have fallen to ${mate.length === 1 ? 'the other' : 'another'}.</p>` : '<p>This subgroup is made of whole classes, so it looks the same from every side. It is called a normal subgroup.</p>')
+        + `<button type="button" class="chip-btn" data-mode="chi">${whole ? 'See the classes as columns of the character table' : `Go to the character table of ${g.sch}`}</button>`
+        : `<p>Keep adding what is missing and you reach ${full.length === N ? `all ${N} moves` : braces(full, t)}.</p><button type="button" class="chip-btn" data-close>Add what is missing</button>`));
+  }
+
   // where else in the lab does this subgroup turn up? Distortions and k points that keep exactly these moves.
   const TRIALS = [['square', { stretch: 20, lean: 0 }, 'Stretch the square'], ['square', { stretch: 0, lean: 12 }, 'Lean the square over'], ['square', { stretch: 20, lean: 12 }, 'Stretch and lean the square'], ['polar', { shift: 14, dir: 0 }, 'Push an atom along a side'], ['polar', { shift: 14, dir: 45 }, 'Push an atom along a diagonal'], ['polar', { shift: 14, dir: 20 }, 'Push an atom off at a slant'],
     ['honeycomb', { diff: 100, stretch: 0, dir: 0 }, 'Make the two atoms different'], ['honeycomb', { diff: 0, stretch: 12, dir: 0 }, 'Stretch the honeycomb'], ['honeycomb', { diff: 0, stretch: 12, dir: 15 }, 'Stretch the honeycomb at a slant'], ['honeycomb', { diff: 100, stretch: 12, dir: 90 }, 'Stretch it, with two kinds of atom'], ['honeycomb', { diff: 100, stretch: 12, dir: 15 }, 'Slanted stretch, two kinds of atom']];
@@ -215,6 +283,7 @@
     return out;
   });
   function subPanels() {
+    if (inClasses()) return classPanels();
     const g = G.group(S.n), q = picked(), { t, set, full, out, closed, sub } = q, N = t.els.length, n = set.length, all_ = braces(set, t), nm = i => t.els[i].name.html;
     stats([['Moves picked', `${n} of ${N}`, closed ? 'E is always in' : 'and the set is not closed'], ['A subgroup?', closed ? 'Yes' : 'Not yet', closed ? `point group ${sub.sch}` : `${full.length - n} more move${full.length - n > 1 ? 's' : ''} needed`], ['Group left', closed ? sub.sym : '–', closed ? (n === N ? 'the whole group' : `what is left of ${g.sym}`) : 'needs a subgroup'], ['Teams', closed ? N / n : '–', closed ? `of copies: ${N} ÷ ${n}` : 'needs a subgroup']]);
     $('st-title').textContent = `Subgroups of ${g.sym}`; $('st-cap').textContent = closed ? 'One leaf and all its copies. The picked moves keep each colour on its own colour.' : 'One leaf and all its copies. The coloured ones are made by the picked moves.';
@@ -356,7 +425,7 @@
     x.globalAlpha = 1;
   }
   function drawStage() {
-    if (mode === 'chi') return drawChi();
+    if (mode === 'chi') return drawChi(); if (mode === 'sub') return drawTeams();
     const { x, w, h } = size(cv); view.w = w; view.h = h;
     const s = mode === 'break' ? broken() : sceneOps(), M = s.M, cur = current(), el = cur.el, area = Math.sqrt(Math.abs(G.det(M)));
     view.sc = Math.min(w, h) / (area * (mode === 'break' ? (S.crystal === 'rotating' ? 2.15 : 3.3) : G.group(S.n).lat === 'crect' ? 2.5 : 2.9)); view.o = [w / 2, h / 2];
@@ -514,7 +583,7 @@
   }
   const KINDNAME = { m: 'mirror', g: 'glide', r: 'turn', t: 'slide', 1: 'identity' };
   function panels(res) {
-    if (mode === 'chi') return chiPanels();
+    if (mode === 'chi') return chiPanels(); if (mode === 'sub') return subPanels();
     if (mode === 'ops') {
       const g = G.group(S.n), st = G.stabiliser(g, S.x), sp = G.pointName(st.map(o => o.W)), tot = g.ops.length * g.cv.length, m = tot / st.length;
       stats([['Group', g.sym, `number ${g.n} of 17`], ['Point group', g.sch, `${g.ops.length} operation${g.ops.length > 1 ? 's' : ''}, also written ${g.hm}`], ['Atoms per cell', m, m === tot ? (g.cv.length > 1 ? 'one for every operation, at each of 2 lattice points' : 'one for every operation') : `${tot} copies, merged in ${st.length}s`], ['Site symmetry', sp.sch, st.length === 1 ? 'nothing special here' : `${st.length} moves leave it in place`]]);
@@ -578,7 +647,7 @@
     setHTML($('groups'), ORDER.map(([t, l]) => `<div class="lat-row"><span>${t}</span><div class="chips">${l.map(n => `<button type="button" class="chip-btn" data-n="${n}" aria-pressed="${n === S.n}">${G.group(n).sym}</button>`).join('')}</div></div>`).join(''));
     setHTML($('crystals'), CRYSTALS.map(c => `<button type="button" class="preset" data-c="${c.id}" aria-pressed="${c.id === S.crystal}"><strong>${c.name}</strong><span>${c.sub}</span></button>`).join(''));
     all('[data-draw]').forEach(b => b.setAttribute('aria-pressed', b.dataset.draw === S.draw));
-    all('[data-show]').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === show));
+    all('[data-show]').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === show)); all('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === S.view));
     const c = crystal(), v = S.v[c.id], box = $('sliders');
     if (box.dataset.c !== c.id) {
       box.dataset.c = c.id;
@@ -590,10 +659,10 @@
   let queued = false;
   function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; now(); }); } }
   function now() {
-    controls(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub' || mode === 'chi'; $('chi-cap').hidden = $('shells').hidden = mode !== 'chi'; $('pa-box').classList.toggle('plot-box--auto', mode === 'chi'); $('steps').hidden = mode !== 'mult';
+    controls(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub' || mode === 'chi'; $('chi-cap').hidden = mode !== 'chi' && !inClasses(); $('shells').hidden = mode !== 'chi'; if (mode === 'sub') { $('replay').hidden = !inClasses(); document.querySelector('.scrub').hidden = !inClasses(); } $('pa-box').classList.toggle('plot-box--auto', mode === 'chi'); $('steps').hidden = mode !== 'mult';
     $('tree').toggleAttribute('hidden', mode !== 'break');
     $('mag').classList.toggle('mag-view--mult', mode === 'mult' || mode === 'sub' || mode === 'chi'); $('pair').classList.toggle('plot-pair--map', mode === 'sub'); $('map').toggleAttribute('hidden', mode !== 'sub'); if (mode !== 'sub') $('pa-box').style.height = '';
-    if (mode === 'sub') { drawPicks(); drawTeams(); drawMap(); subPanels(); return; }
+    if (mode === 'sub') { drawPicks(); drawTeams(); drawMap(); subPanels(); $('scrub').value = Math.round(p * 100); return; }
     if (mode === 'chi') { drawChars(); drawChi(); drawShells(); chiPanels(); $('scrub').value = Math.round(p * 100); return; }
     if (mode === 'k') { listOps(); drawZone(); drawPhase(); panels(); return; }
     if (mode === 'mult') drawTable(); else listOps(); const res = drawStage(); if (mode === 'ops') drawPattern(); else if (mode === 'mult') drawSteps(); else drawTree(); panels(res); $('scrub').value = Math.round(mode === 'mult' ? 50 * (S.step + p) : p * 100);
@@ -608,7 +677,7 @@
     };
     now(); raf = requestAnimationFrame(step);
   }
-  const rest = () => { cancelAnimationFrame(raf); p = mode === 'chi' ? 1 : 0; S.step = 0; };   // the character table rests on the finished move
+  const rest = () => { cancelAnimationFrame(raf); p = mode === 'chi' || inClasses() ? 1 : 0; S.step = 0; };   // these two views rest on the finished move
 
   // ---------- pointer and keys ----------
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -675,7 +744,7 @@
   });
 
   // ---------- controls ----------
-  const choose = n => { rest(); S.n = n; S.op = Math.min(1, G.group(n).ops.length - 1) || G.group(n).ops.length; S.any = null; S.kop = 1; S.k = genK(n); startCell(); startPick(); startChi(); };
+  const choose = n => { rest(); S.n = n; S.op = Math.min(1, G.group(n).ops.length - 1) || G.group(n).ops.length; S.any = null; S.kop = 1; S.k = genK(n); startCell(); startPick(); startConj(); startChi(); };
   const genK = n => mv(G.recip(G.primitive(G.group(n))), [0.29, 0.12]);
   const toLab = () => (window.innerWidth < 981 ? document.querySelector('.plot-card') : $('lab')).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
   function setMode(m) { mode = m; rest(); render(); }
@@ -693,13 +762,17 @@
     if (d.chi) { S.chi = d.chi.split(',').map(Number); S.rep = 0; play(); return; }
     if (d.rep) { S.rep = +d.rep; play(); return; }
     if (d.shell) { S.shell = +d.shell; return render(); }
+    if (d.view) {   // the classes view starts from the whole group, and gives the picks back when it is left
+      if (d.view !== S.view) { S.view = d.view; const all_ = tab().els.map((e, i) => i); if (d.view === 'classes') { S.held = [S.n, S.pick]; S.pick = all_; } else if (S.pick.length === all_.length && S.held && S.held[0] === S.n) S.pick = S.held[1]; rest(); } return render();
+    }
+    if (d.conj) { S.conj = d.conj.split(',').map(Number); play(); return; }
     if (d.close !== undefined) { S.pick = G.closure(tab(), S.pick); return render(); }
     if (d.go) { const o = links()[+d.go]; rest(); if (o.id) { mode = 'break'; S.crystal = o.id; S.v[o.id] = Object.assign({}, o.v); S.bop = 1; } else { mode = 'k'; S.k = o.k.slice(); S.kop = Math.min(1, tab().els.length - 1); } now(); toLab(); return; }
     if (d.k) { const s = kScene(); S.k = d.k === 'any' ? genK(S.n) : s.named.find(q => q.n === d.k).k.slice(); return render(); }
     if (d.i !== undefined) { const i = +d.i; if (mode === 'k') { S.kop = i; return render(); } if (mode === 'ops') { S.op = i; S.any = null; } else S.bop = i; play(); const n = $('oplist').querySelector(`[data-i="${i}"]`); if (n) n.focus({ preventScroll: true }); return; }
     if (d.q) return load(d.q);
     if (b.id === 'replay') return play();
-    if (b.id === 'reset') { rest(); const f = fresh(); if (mode === 'k') { choose(11); S.x = f.x; } else if (mode === 'break') { S.v = f.v; S.crystal = f.crystal; S.bop = 1; } else { S = Object.assign(S, { n: f.n, x: f.x, op: 1, any: null, draw: 'atoms' }); startCell(); startPick(); startChi(); } show = 'main'; return render(); }
+    if (b.id === 'reset') { rest(); const f = fresh(); if (mode === 'k') { choose(11); S.x = f.x; } else if (mode === 'break') { S.v = f.v; S.crystal = f.crystal; S.bop = 1; } else { S = Object.assign(S, { n: f.n, x: f.x, op: 1, any: null, draw: 'atoms', view: 'groups' }); startCell(); startPick(); startConj(); startChi(); } show = 'main'; return render(); }
   });
   const pickSub = e => { const b = e.target.closest('[data-sub]'); if (!b || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const k = b.dataset.sub; S.pick = k.split(',').map(Number); now(); $('map').querySelector(`[data-sub="${k}"]`).focus({ preventScroll: true }); };
   const pickTree = e => { const b = e.target.closest('[data-tree]'); if (!b || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const v = settingsFor(b.dataset.tree); if (v) { rest(); S.v[S.crystal] = v; S.bop = 1; now(); } };
@@ -716,7 +789,8 @@
     rest(); S.draw = 'atoms'; show = 'main'; const Bk = n => G.recip(G.primitive(G.group(n)));
     if (q === 'q1') { mode = 'ops'; choose(11); S.x = [0, 0]; } if (q === 'q2') { mode = 'ops'; choose(17); S.x = [1 / 3, 2 / 3]; } if (q === 'q3') { mode = 'ops'; choose(8); S.x = gen(S.n); S.draw = 'flags'; }
     if (q === 'm1' || q === 'm2') { mode = 'mult'; choose(q === 'm1' ? 11 : 4); if (q === 'm1') { S.x = [0, 0]; S.cell = [0, 0]; } else { S.x = gen(4); S.cell = [0, 0]; } }
-    if (q === 's1' || q === 's2') { mode = 'sub'; choose(11); S.pick = q === 's1' ? [0, 1] : [0]; }
+    if (q === 's1' || q === 's2') { mode = 'sub'; S.view = 'groups'; choose(11); S.pick = q === 's1' ? [0, 1] : [0]; }
+    if (q === 's3') { mode = 'sub'; S.view = 'classes'; choose(11); }
     if (q === 'c1' || q === 'c2') { mode = 'chi'; choose(11); S.chi = [0, 0]; S.shell = 1; }
     if (q === 'q4') { mode = 'break'; S.crystal = 'square'; S.v.square = { stretch: 0, lean: 0 }; S.bop = 1; } if (q === 'q5') { mode = 'break'; S.crystal = 'honeycomb'; S.v.honeycomb = { diff: 0, stretch: 0, dir: 0 }; S.bop = 1; }
     if (q === 'q6') { mode = 'k'; choose(11); S.k = [0, 0]; } if (q === 'q7') { mode = 'k'; choose(14); S.k = mv(Bk(14), [1 / 3, 1 / 3]); }
