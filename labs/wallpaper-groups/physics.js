@@ -145,6 +145,54 @@
   // the copies g x of a general point split into teams that the subgroup moves among themselves: H g for each g
   function teams(t, set) { const team = Array(t.els.length).fill(-1); let n = 0; t.els.forEach((e, i) => { if (team[i] < 0) { set.forEach(h => { team[t.cells[h][i].i] = n; }); n++; } }); return team; }
 
+  // ---------- character tables ----------
+  // A move g acts on a function by (g f)(r) = f(g^-1 r). On the pair cos(m a), sin(m a), with a the angle in the plane,
+  // it is this 2 x 2 matrix. Its columns say what each of the two becomes. m = 1 is p_x, p_y.
+  function onAngle(R, m) {
+    const a = m * Math.atan2(R[1][0], R[0][0]), c = Math.cos(a), s = Math.sin(a);   // for a reflection the angle is twice that of its line
+    return det(R) > 0 ? [[c, -s], [s, c]] : [[c, s], [s, -c]];
+  }
+  // functions to put beside the irreps: [m, name of the cosine, name of the sine]
+  const SHAPES = [[1, 'p_x', 'p_y'], [2, 'd_x²−y²', 'd_xy'], [3, 'f_x(x²−3y²)', 'f_y(3x²−y²)'], [4, 'x⁴−6x²y²+y⁴', 'xy(x²−y²)'], [6, 'cos 6θ', 'sin 6θ']];
+  // set: positions in t.els that form a group (all of them if left out). Slides are ignored: this is the point group's table.
+  // classes: moves that some move of the group turns into one another. rows: the irreps, with characters [re, im] for each class.
+  // fns: the functions above that change exactly as the irrep says, as {m, part} with part c, s, cs (a pair), + or - (x ± iy)^m
+  function characters(g, t, set = t.els.map((e, i) => i)) {
+    const R = i => classify({ W: t.els[i].op.W, w: [0, 0] }, g.M).R, inverse = h => set.find(j => t.cells[h][j].i === 0), classes = [];
+    set.forEach(i => { if (!classes.some(c => c.els.includes(i))) classes.push({ els: [...new Set(set.map(h => t.cells[t.cells[h][i].i][inverse(h)].i))].sort((a, b) => a - b) }); });
+    classes.forEach(c => { const e = t.els[c.els[0]].name, k = c.els.length > 1 ? c.els.length : ''; c.size = c.els.length; c.html = k + e.html; c.text = k + e.text; });
+    const Rs = classes.map(c => R(c.els[0])), proper = r => det(r) > 0, turn = r => Math.atan2(r[1][0], r[0][0]), n = set.filter(i => proper(R(i))).length, mirrors = set.length > n;
+    const first = mirrors ? turn(Rs.find(r => !proper(r))) : 0, rows = [], real = f => Rs.map(r => [f(r), 0]);
+    const add1 = (name, chi) => rows.push({ name, dim: 1, chi });
+    // the functions cos(n a/2) and sin(n a/2), measured from the first mirror: even and odd under it
+    const half = s => real(r => Math.round(proper(r) ? Math.cos(n / 2 * turn(r)) : s * Math.cos(n / 2 * (turn(r) - first))));
+    if (mirrors) {
+      if (n === 1) { add1('A′', real(() => 1)); add1('A″', real(det)); } else { add1('A₁', real(() => 1)); add1('A₂', real(r => Math.round(det(r)))); }
+      if (n === 2) { add1('B₁', half(-1)); add1('B₂', half(1)); } else if (n % 2 === 0) { add1('B₁', half(1)); add1('B₂', half(-1)); }
+      for (let m = 1; m < n / 2; m++) rows.push({ name: 'E' + (n > 4 ? '₀₁₂'[m] : ''), dim: 2, chi: real(r => { const D = onAngle(r, m); return Math.round(D[0][0] + D[1][1]); }) });
+    } else {
+      add1('A', real(() => 1)); if (n % 2 === 0) add1('B', half(1));
+      for (let m = 1; m < n / 2; m++) [1, -1].forEach(s => rows.push({ name: (s > 0 ? '¹E' : '²E') + (n > 4 ? '₀₁₂'[m] : ''), dim: 1, pair: true, chi: Rs.map(r => [Math.cos(m * turn(r)), s * Math.sin(m * turn(r))]) }));
+    }
+    const all = set.map(R), chiOf = (row, i) => row.chi[classes.findIndex(c => c.els.includes(set[i]))];
+    rows.forEach(row => {
+      const flat = row.chi.every(c => near(c[1], 0)); row.fns = row.chi.every(c => near(c[0], 1)) ? [{ m: 0, part: 'c' }] : [];
+      SHAPES.forEach(([m]) => {
+        const Ds = all.map(r => onAngle(r, m)), ok = f => Ds.every((D, i) => f(D, chiOf(row, i)));
+        if (row.dim === 2) { if (ok((D, c) => near(D[0][0] + D[1][1], c[0]))) row.fns.push({ m, part: 'cs' }); return; }
+        if (!flat) { ['+', '-'].forEach(q => { const s = q === '+' ? 1 : -1; if (all.every((r, i) => near(Math.cos(m * turn(r)), chiOf(row, i)[0]) && near(-s * Math.sin(m * turn(r)), chiOf(row, i)[1]))) row.fns.push({ m, part: q }); }); return; }
+        if (ok((D, c) => near(D[0][0], c[0]) && near(D[1][0], 0))) row.fns.push({ m, part: 'c' });
+        if (ok((D, c) => near(D[1][1], c[0]) && near(D[0][1], 0))) row.fns.push({ m, part: 's' });
+      });
+      row.field = flat && row.dim === 1 && all.every((r, i) => near(chiOf(row, i)[0], Math.round(det(r))));   // changes like R_z, or a magnetic field along z
+    });
+    return { classes, rows, order: set.length, n, mirrors, set };
+  }
+  // how often each irrep appears in a set of functions with the characters chi (real numbers, one for each class)
+  const reduce = (c, chi) => c.rows.map(r => Math.round(c.classes.reduce((s, q, i) => s + q.size * r.chi[i][0] * chi[i], 0) / c.order));
+  // the 2l + 1 orbitals of one shell, split by m = 0, 1 .. l: its characters under the moves of the plane
+  const shell = (g, t, c, l) => c.classes.map(q => { const R = classify({ W: t.els[q.els[0]].op.W, w: [0, 0] }, g.M).R; let s = 1; for (let m = 1; m <= l; m++) { const D = onAngle(R, m); s += D[0][0] + D[1][1]; } return Math.round(s); });
+
   // every rotation centre, mirror and glide line passing near a window |x|,|y| < half (cartesian)
   function elements(ops, cv, M, half) {
     const pts = new Map(), lines = new Map(), Mi = inv(M);
@@ -225,6 +273,12 @@
   const equivK = (k, q, B) => isInt(mv(inv(B), sub(k, q)), 1e-4);
   const pointOps = g => g.ops.map(o => ({ o, el: classify({ W: o.W, w: [0, 0] }, g.M) }));   // the point group: the shifts dropped
   const little = (g, k, B) => pointOps(g).map(p => { const q = mv(p.el.R, k); return Object.assign(p, { q, G: sub(q, k), keep: equivK(q, k, B) }); });
+  // Do the slides bring in phases at k that no choice of labels removes? If not, the irreps at k are those of the point group
+  // of the surviving moves. Test: two of them that commute, up to a lattice slide v, must do so without a phase exp(-i k.v).
+  function plain(g, k, B) {
+    const l = little(g, k, B).filter(o => o.keep).map(o => o.o);
+    return l.every(a => l.every(b => { if (!sameM(mm(a.W, b.W), mm(b.W, a.W))) return true; const ph = dot(k, mv(g.M, sub(add(mv(a.W, b.w), a.w), add(mv(b.W, a.w), b.w)))) / (2 * Math.PI); return near(ph, Math.round(ph), 1e-5); }));
+  }
   // named points, only where the names are standard
   function namedK(g, B) {
     const K = (n, u, v) => ({ n, k: mv(B, [u, v]) });
@@ -233,6 +287,6 @@
     if (g.lat === 'rect') return [K('Γ', 0, 0), K('X', 0.5, 0), K('S', 0.5, 0.5), K('Y', 0, 0.5)];
     return [K('Γ', 0, 0)];
   }
-  const api = { opName, nameIn, table, closure, subgroups, teams, add, sub, scl, dot, norm, mv, mm, det, inv, tr, isInt, mod1, sameM, near, shape, LATTICES, GROUPS, group, bySym, parse, classify, moved, elements, identify, detect, stabiliser, pointName, primitive, recip, zone, equivK, pointOps, little, namedK };
+  const api = { opName, nameIn, table, closure, subgroups, teams, onAngle, SHAPES, characters, reduce, shell, plain, add, sub, scl, dot, norm, mv, mm, det, inv, tr, isInt, mod1, sameM, near, shape, LATTICES, GROUPS, group, bySym, parse, classify, moved, elements, identify, detect, stabiliser, pointName, primitive, recip, zone, equivK, pointOps, little, namedK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WP = api;
 })(typeof window === 'undefined' ? globalThis : window);
