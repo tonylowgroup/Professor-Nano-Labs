@@ -4,7 +4,7 @@
     pip install numpy pillow
     python3 make_covers.py        # writes the three .jpg files next to this script
 
-applied-electromagnetism   Electric field lines (amber) and magnetic field (blue) of an oscillating dipole.
+applied-electromagnetics   Electric field lines (amber) and magnetic field (blue) of an oscillating dipole.
 symmetry-in-bandstructure  The two pi bands of graphene over the Brillouin zone. The amber slice is the
                            irreducible wedge: symmetry makes the other eleven slices from it.
 symmetry-in-responses      Second-harmonic light from a MoS2 layer against the direction of the polarization,
@@ -47,7 +47,7 @@ def save(pixels, name):
     picture.convert("RGB").resize(SIZE, Image.LANCZOS).save(OUT / f"{name}.jpg", quality=88, optimize=True, progressive=True)
 
 
-def applied_electromagnetism():
+def applied_electromagnetics():
     wavelength = 430 * S                          # pixels
     phase = 0.62 * 2 * np.pi                      # omega t
     y, x = np.mgrid[0:H * S, 0:W * S].astype(float)
@@ -75,7 +75,7 @@ def applied_electromagnetism():
     draw.rounded_rectangle((cx - 7 * S, cy - 40 * S, cx + 7 * S, cy + 40 * S), 7 * S, fill=(160, 172, 184))
     for end, fill in ((-1, (244, 244, 244)), (1, (160, 172, 184))):
         draw.ellipse((cx - 19 * S, cy + end * 40 * S - 19 * S, cx + 19 * S, cy + end * 40 * S + 19 * S), fill=fill)
-    save(picture, "applied-electromagnetism")
+    save(picture, "applied-electromagnetics")
 
 
 def symmetry_in_bandstructure():
@@ -208,6 +208,6 @@ def symmetry_in_responses():
 
 
 if __name__ == "__main__":
-    applied_electromagnetism()
+    applied_electromagnetics()
     symmetry_in_bandstructure()
     symmetry_in_responses()
