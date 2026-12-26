@@ -55,14 +55,14 @@
     if (el.kind === 'm') {
       let f = '';
       if (sys === 'cubic') f = nz === 1 ? 'h' : 'd'; else if (sys === 'monoclinic') f = 'h'; else if (sys !== 'orthorhombic' && along) f = 'h';
-      else if (sys === 'tetragonal') f = nz === 1 ? 'v' : 'd';
+      else if (sys === 'tetragonal') f = nz === 1 && pg !== '-42m' && pg !== '-4m2' ? 'v' : 'd';   // in D2d the upright mirrors are sigma_d, wherever the axes point
       else if (sys === 'hexagonal' || sys === 'trigonal') { const inA = [[1, 0, 0], [0, 1, 0], [1, 1, 0]].some(q => dot(q, v) === 0); f = pg === '-3m' ? 'd' : pg === '6/mmm' || pg === '6mm' ? (inA ? 'v' : 'd') : 'v'; }
       return mk('σ', f, '', 1, Object.assign(at, { rank: { h: 70, v: 80, '': 80, d: 90 }[f], fam: f }));
     }
     const n = Math.abs(+el.kind);
     if (el.det > 0) {
       let pr = '';
-      if (n === 2) { if (sys === 'cubic') pr = nz === 1 ? '' : '′'; else if ((sys === 'tetragonal' || sys === 'hexagonal' || sys === 'trigonal') && !along) pr = sys === 'tetragonal' ? (nz === 1 ? '′' : '″') : pg === '6/mmm' ? ([[1, 0, 0], [0, 1, 0], [1, 1, 0]].some(q => norm(cross(q, v)) === 0) ? '′' : '″') : '′'; }
+      if (n === 2) { if (sys === 'cubic') pr = nz === 1 ? '' : '′'; else if ((sys === 'tetragonal' || sys === 'hexagonal' || sys === 'trigonal') && !along) pr = sys === 'tetragonal' ? (nz === 1 ? '′' : '″') : pg === '6/mmm' || pg === '622' ? ([[1, 0, 0], [0, 1, 0], [1, 1, 0]].some(q => norm(cross(q, v)) === 0) ? '′' : '″') : '′'; }
       return mk('C', String(n), pr, el.sense < 0 ? n - 1 : 1, Object.assign(at, { rank: 40 - 5 * n + (pr ? 15 + pr.charCodeAt(0) % 2 : 0) }));
     }
     // rotoinversions -4, -3 and -6 are S4, S6 and S3, and turn by 180 degrees more than the rotation inside them
@@ -140,8 +140,23 @@
   const primOps = (ops, C) => { const Ci = inv3(C); return ops.map(o => toPrim(o, C, Ci)); };
   let PRINTS = null;
   function numberOf(ops) {   // ops in a primitive basis
-    if (!PRINTS) { PRINTS = new Map(); S.DATA.forEach(d => { const f = fingerprint(primOps(d[5].map(S.parseOp), PRIM[d[4]])); if (!PRINTS.has(f)) PRINTS.set(f, []); PRINTS.get(f).push(d[0]); }); }
-    return PRINTS.get(fingerprint(ops)) || [];
+    if (!PRINTS) { PRINTS = new Map(); S.DATA.forEach(d => { const o = primOps(d[5].map(S.parseOp), PRIM[d[4]]), f = fingerprint(o); if (!PRINTS.has(f)) PRINTS.set(f, []); PRINTS.get(f).push({ n: d[0], hand: hand(o) }); }); }
+    const l = PRINTS.get(fingerprint(ops)) || []; if (l.length < 2) return l.map(q => q.n);
+    const h = hand(ops); return l.filter(q => q.hand === h).map(q => q.n);
+  }
+  // eleven pairs of groups are mirror images of each other and have the same fingerprint. The sense of their screws tells
+  // them apart: how far a turn of order 3 or 4 climbs along its axis when it turns to the right.
+  function hand(ops) {
+    const out = new Set();
+    ops.forEach(o => {
+      const kind = kindOf(o.W); if (kind !== '3' && kind !== '4') return;
+      const n = +kind, u = kernel(o.W.map((r, i) => r.map((x, j) => x - E3[i][j])))[0], q = u.findIndex(x => x); let P = E3, sum = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (let j = 0; j < n; j++) { sum = sum.map((r, a) => r.map((x, b) => x + P[a][b] / n)); P = mm(P, o.W); }
+      if (!isInt(sum[q].map(x => x / u[q]))) return;   // lattice slides reach part of the way along this axis: no use
+      const x = E3.find(e => norm(cross(e, u)) > EPS), side = Math.sign(det3([u, x, mv(o.W, x)])), f = mv(sum, o.w)[q] / u[q] * side;
+      out.add(kind + ':' + Math.round(mod1([f, 0, 0])[0] * 12));
+    });
+    return [...out].sort().join();
   }
 
   // ---------- the simplest copy of each operation, and the group's multiplication table ----------
@@ -197,7 +212,7 @@
         const f = { id: fams.length, order: s.els.length, members: [...mem], rep: s.els, pg: pointName(s.els.map(i => t.els[i].op.W)) };
         mem.forEach(k => { all.get(k).fam = f.id; }); fams.push(f);
       }
-      fams.forEach(f => { const nums = numberOf(f.rep.map(i => toPrim(t.els[i].op, C, Ci))); f.sg = pickHand(nums, n); f.nums = nums; });
+      fams.forEach(f => { const nums = numberOf(f.rep.map(i => toPrim(t.els[i].op, C, Ci))); f.sg = nums[0]; f.nums = nums; });
       const sets = [...all.values()].map(s => ({ s: new Set(s.els), n: s.els.length, fam: s.fam }));
       const below = fams.map(f => { const R = new Set(f.rep), inside = sets.filter(q => q.n < f.order && [...q.s].every(i => R.has(i))); return [...new Set(inside.filter(q => !inside.some(r => r.n > q.n && [...q.s].every(i => r.s.has(i)))).map(q => q.fam))]; });
       fams.forEach((f, i) => { f.below = below[i]; });
@@ -205,8 +220,6 @@
     });
   }
   const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
-  // the eleven pairs that are mirror images of each other look alike to the fingerprint; the parent's hand decides
-  const pickHand = (nums, parent) => (nums.length < 2 ? nums[0] : parent === 152 && nums.includes(144) ? 144 : nums[0]);
   // which team each copy of a general point belongs to, when a subgroup moves them: the cosets H g
   function teams(t, set) { const team = Array(t.els.length).fill(-1); let n = 0; t.els.forEach((e, i) => { if (team[i] < 0) { set.forEach(h => { team[t.cells[h][i]] = n; }); n++; } }); return team; }
 
@@ -284,25 +297,69 @@
     const conj = (a, h) => t.cells[t.cells[t.inv[a]][h]][a];
     return l.some(h => { const q = conj(g, t.inv[h]); return !l.some(a => conj(a, h) === q); }) ? g : null;
   }
-  const hexR = (r, C) => mv(T(inv3(C)), r);   // from the primitive reciprocal basis to a*, b*, c*
-  // special points with their usual names, only for lattices where the names are standard, and a walk through them
-  function special(n) {
-    const g = S.group(n), K = o => Object.entries(o).map(([name, k]) => ({ name, k })), h = 1 / 3, R = r => hexR(r, PRIM.R);
-    const key = { cubic: 'c', tetragonal: 't', orthorhombic: 'o', hexagonal: 'h', trigonal: 'h', monoclinic: 'm' }[g.system] + g.cen;
-    const D = {
-      cP: [{ Γ: [0, 0, 0], X: [0, 0.5, 0], M: [0.5, 0.5, 0], R: [0.5, 0.5, 0.5] }, 'Γ X M Γ R X'],
-      cF: [{ Γ: [0, 0, 0], X: [0, 1, 0], W: [0.5, 1, 0], L: [0.5, 0.5, 0.5], K: [0.75, 0.75, 0], U: [0.25, 1, 0.25] }, 'L Γ X W L K Γ'],
-      cI: [{ Γ: [0, 0, 0], H: [0, 1, 0], N: [0.5, 0.5, 0], P: [0.5, 0.5, 0.5] }, 'Γ H N Γ P H'],
-      hP: [{ Γ: [0, 0, 0], M: [0.5, 0, 0], K: [h, h, 0], A: [0, 0, 0.5], L: [0.5, 0, 0.5], H: [h, h, 0.5] }, 'Γ M K Γ A L H A'],
-      hR: [{ Γ: [0, 0, 0], Z: R([0.5, 0.5, 0.5]), L: R([0.5, 0, 0]), F: R([0.5, 0.5, 0]) }, 'F Γ L Z Γ'],
-      tP: [{ Γ: [0, 0, 0], X: [0, 0.5, 0], M: [0.5, 0.5, 0], Z: [0, 0, 0.5], R: [0, 0.5, 0.5], A: [0.5, 0.5, 0.5] }, 'Γ X M Γ Z R A Z'],
-      tI: [{ Γ: [0, 0, 0], X: [0.5, 0.5, 0], N: [0.5, 0, 0.5], P: [0.5, 0.5, 0.5], Z: [0, 0, 1] }, 'Γ X P N Γ Z'],
-      oP: [{ Γ: [0, 0, 0], X: [0.5, 0, 0], S: [0.5, 0.5, 0], Y: [0, 0.5, 0], Z: [0, 0, 0.5], U: [0.5, 0, 0.5], R: [0.5, 0.5, 0.5], T: [0, 0.5, 0.5] }, 'Γ X S Y Γ Z U R T Z']
-    }[key];
-    if (D) return { points: K(D[0]), path: D[1].split(' '), named: true };
-    // no agreed names for these lattices: use the coordinates themselves
-    const Q = g.cen === 'C' ? { '010': [0, 1, 0], '00½': [0, 0, 0.5], '½½0': [0.5, 0.5, 0], '01½': [0, 1, 0.5] } : { '½00': [0.5, 0, 0], '0½0': [0, 0.5, 0], '00½': [0, 0, 0.5], '½½0': [0.5, 0.5, 0] };
-    return { points: K(Object.assign({ Γ: [0, 0, 0] }, Q)), path: g.cen === 'C' ? ['½½0', 'Γ', '010', '01½', '00½', 'Γ'] : ['Γ', '½00', '½½0', '0½0', 'Γ', '00½'], named: false };
+  // How many bands share each energy at k, without spin but with time reversal: [1, 2] means single levels and pairs.
+  // One orbital sits on a general point and on its copies under the moves that keep k or send it to -k. Every irrep of the
+  // little group turns up among them. A random Hamiltonian made symmetric under those moves then has only the degeneracies
+  // that symmetry forces, and its eigenvalues show them.
+  function levels(n, k) {
+    const t = table(n), cv = t.g.cv, ops = [], x0 = [0.1234, 0.2718, 0.3907], TAU = 2 * Math.PI;
+    t.els.forEach(e => { const q = actK(e.op.W, k), keep = inRecip(sub(q, k), cv), flip = inRecip(add(q, k), cv); if (keep || flip) ops.push({ W: e.op.W, w: e.op.w, keep, flip }); });
+    const X = ops.map(o => add(mv(o.W, x0), o.w)), N = X.length; let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    const re = X.map(() => Array(N).fill(0)), im = X.map(() => Array(N).fill(0)), hr = X.map(() => Array(N).fill(0)), hi = X.map(() => Array(N).fill(0));
+    for (let i = 0; i < N; i++) for (let j = 0; j <= i; j++) { hr[i][j] = hr[j][i] = rnd(); if (i !== j) { hi[i][j] = rnd(); hi[j][i] = -hi[i][j]; } }
+    ops.forEach(o => {
+      const to = X.map(x => { const y = add(mv(o.W, x), o.w), i = X.findIndex(z => inLat(sub(y, z), cv)); return { i, ph: -TAU * dot(k, sub(y, X[i])) }; });
+      [o.keep && 1, o.flip && -1].forEach(sg => { if (sg) for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const ph = to[a].ph - to[b].ph, c = Math.cos(ph), d = Math.sin(ph), u = hr[a][b], v = sg * hi[a][b]; re[to[a].i][to[b].i] += c * u - d * v; im[to[a].i][to[b].i] += c * v + d * u; } });
+    });
+    const A = Array.from({ length: 2 * N }, (_, i) => Array.from({ length: 2 * N }, (_2, j) => (i < N ? (j < N ? re[i][j] : -im[i][j - N]) : j < N ? im[i - N][j] : re[i - N][j - N])));
+    const ev = jacobi(A).sort((a, b) => a - b), big = Math.max(1, ...ev.map(Math.abs)), out = new Set(); let run = 1;   // each level appears twice, because the complex matrix was written as a real one
+    for (let i = 1; i <= ev.length; i++) if (i < ev.length && ev[i] - ev[i - 1] < 1e-7 * big) run++; else { out.add(run / 2); run = 1; }
+    return [...out].sort((a, b) => a - b);
   }
-  window.CG = { E3, isInt, inLat, mod1, wkey, rigid, moved, twoStep, turn, opName, dirText, dirHTML, pointName, SCH, kindOf, fingerprint, numberOf, PRIM, primOps, simplest, moves, table, product, closure, subgroups, teams, detect, stabiliser, snap, recip, zone, inRecip, actK, little, star, sticks, plain, pairs, special };
+  function jacobi(A) {   // eigenvalues of a real symmetric matrix
+    const n = A.length;
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0, tot = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { tot += A[i][j] * A[i][j]; if (i !== j) off += A[i][j] * A[i][j]; } if (off <= 1e-22 * tot) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+        if (Math.abs(A[p][q]) < 1e-18) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = (th < 0 ? -1 : 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let i = 0; i < n; i++) { const a = A[i][p], b = A[i][q]; A[i][p] = c * a - s * b; A[i][q] = s * a + c * b; }
+        for (let i = 0; i < n; i++) { const a = A[p][i], b = A[q][i]; A[p][i] = c * a - s * b; A[q][i] = s * a + c * b; }
+      }
+    }
+    return A.map((r, i) => r[i]);
+  }
+  const hexR = (r, C) => mv(T(inv3(C)), r);   // from the primitive reciprocal basis to a*, b*, c*
+  // Special points and a walk through them. M is the cell of the crystal: its shape decides which copy of a point lies in the
+  // first zone. Points have their usual names where one set of names is in common use, and otherwise their coordinates.
+  function special(n, M) {
+    const g = S.group(n), h = 1 / 3, H = 0.5, R = r => hexR(r, PRIM.R), B = recip(M || g.M), cv = g.cv;
+    const minus = v => v.filter(x => x < -EPS).length;
+    const fold = k => { let best = k, L = norm(mv(B, k)); for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) { const G = [a, b, c]; if (!inRecip(G, cv)) continue; const q = add(k, G), l = norm(mv(B, q)); if (l < L * (1 - 1e-6) || (best !== k && l < L * (1 + 1e-6) && minus(q) < minus(best))) { best = q; L = l; } } return best; };
+    const key = { cubic: 'c', tetragonal: 't', orthorhombic: 'o', hexagonal: 'h', trigonal: 'h', monoclinic: 'm', triclinic: 'a' }[g.system] + g.cen;
+    const D = {
+      cP: [{ Γ: [0, 0, 0], X: [0, H, 0], M: [H, H, 0], R: [H, H, H] }, 'Γ X M Γ R X'],
+      cF: [{ Γ: [0, 0, 0], X: [0, 1, 0], W: [H, 1, 0], L: [H, H, H], K: [0.75, 0.75, 0], U: [0.25, 1, 0.25] }, 'L Γ X W L K Γ'],
+      cI: [{ Γ: [0, 0, 0], H: [0, 1, 0], N: [H, H, 0], P: [H, H, H] }, 'Γ H N Γ P H'],
+      hP: [{ Γ: [0, 0, 0], M: [H, 0, 0], K: [h, h, 0], A: [0, 0, H], L: [H, 0, H], H: [h, h, H] }, 'Γ M K Γ A L H A'],
+      hR: [{ Γ: [0, 0, 0], Z: R([H, H, H]), L: R([H, 0, 0]), F: R([H, H, 0]) }, 'F Γ L Z Γ'],
+      tP: [{ Γ: [0, 0, 0], X: [0, H, 0], M: [H, H, 0], Z: [0, 0, H], R: [0, H, H], A: [H, H, H] }, 'Γ X M Γ Z R A Z'],
+      tI: [{ Γ: [0, 0, 0], X: [H, H, 0], N: [H, 0, H], P: [H, H, H], Z: [0, 0, 1] }, 'Γ X P N Γ Z'],
+      oP: [{ Γ: [0, 0, 0], X: [H, 0, 0], S: [H, H, 0], Y: [0, H, 0], Z: [0, 0, H], U: [H, 0, H], R: [H, H, H], T: [0, H, H] }, 'Γ X S Y Γ Z U R T Z']
+    }[key];
+    if (D) {
+      const pts = Object.entries(D[0]).map(([name, k]) => ({ name, k: fold(k) })); let path = D[1].split(' ');
+      // in a squat body-centred cell the end of the c* axis is not a corner of the zone, and the corner is called M
+      if (key === 'tI' && Math.abs(pts[4].k[2]) < 0.5) { pts[4].name = 'M'; path = path.map(q => (q === 'Z' ? 'M' : q)); }
+      return { points: pts, path, named: true };
+    }
+    const Q = { C: [[[0, 1, 0], [0, 0, H], [H, H, 0], [0, 1, H]], [3, 0, 1, 4, 2, 0]], A: [[[H, 0, 0], [0, 1, 0], [0, H, H], [H, 1, 0]], [3, 0, 1, 4, 2, 0]], F: [[[1, 0, 0], [0, 1, 0], [0, 0, 1], [H, H, H]], [1, 0, 2, 4, 0, 3]], I: [[[0, 0, 1], [H, H, 0], [H, 0, H], [0, H, H]], [2, 0, 3, 4, 0, 1]], P: [[[H, 0, 0], [0, H, 0], [0, 0, H], [H, H, 0]], [0, 1, 4, 2, 0, 3]] }[g.cen];
+    const label = k => k.map(x => (x < -EPS ? '−' : '') + { 0: '0', 0.5: '½', 1: '1', 1.5: '³⁄₂' }[Math.round(Math.abs(x) * 2) / 2]).join('');
+    // these points are the same as their opposites, and often have more copies on the zone's surface: take the copies that
+    // make the walk shortest, and among those the ones with the fewest minus signs
+    const all = Q[0].map(k => { const f = fold(k), L = norm(mv(B, f)), l = []; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) { const G = [a, b, c], q = add(f, G); if (inRecip(G, cv) && Math.abs(norm(mv(B, q)) - L) < 1e-6 * L) l.push(q); } return l; });
+    let best = null; const pick = l => { if (l.length < all.length) { all[l.length].forEach(k => pick(l.concat([k]))); return; } const p = [[0, 0, 0]].concat(l), len = Q[1].slice(1).reduce((t, j, i) => t + norm(mv(B, sub(p[j], p[Q[1][i]]))), 0), sc = len + 1e-5 * len * l.reduce((t, k) => t + minus(k), 0); if (!best || sc < best.sc - 1e-9 * len) best = { sc, l }; };
+    pick([]); const pts = [{ name: 'Γ', k: [0, 0, 0] }].concat(best.l.map(k => ({ name: label(k), k })));
+    return { points: pts, path: Q[1].map(i => pts[i].name), named: false };
+  }
+  window.CG = { E3, isInt, inLat, mod1, wkey, rigid, moved, twoStep, turn, opName, dirText, dirHTML, pointName, SCH, kindOf, fingerprint, numberOf, PRIM, primOps, simplest, moves, table, product, closure, subgroups, teams, detect, stabiliser, snap, recip, zone, inRecip, actK, little, star, sticks, plain, pairs, levels, special };
 })();
