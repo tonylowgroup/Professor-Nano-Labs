@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>24 Common Space Groups in 3D · Professor Nano Labs</title>
-<meta name="description" content="Explore 24 space groups that students meet most often, each with a real crystal: silicon, GaAs, perovskites, graphite, quartz and more. Move the crystal in 3D, multiply moves, find subgroups, break the symmetry, and see which operations survive at each k point. A lab from the Professor Nano YouTube channel.">
+<title>A Crystal for Every Space Group · Professor Nano Labs</title>
+<meta name="description" content="All 230 space groups in 3D, each with its own crystal: silicon, GaAs, perovskites, graphite, superconductors, topological materials and more. Move the crystal in 3D, multiply moves, find subgroups, break the symmetry, and see which operations survive at each k point. A lab from the Professor Nano YouTube channel.">
 <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,6 +96,13 @@
   .lat-row > span { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
   .lat-row .chips { margin: 0; }
   .lat-row .chip-btn { font-weight: 600; padding: 6px 10px; }
+  .find { display: block; width: 100%; min-height: 40px; margin: 8px 0 10px; font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: inherit; }
+  .sets { margin-bottom: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .sets[hidden] { display: none; }
+  .sets .chip-btn { padding: 5px 9px; font-size: 13px; }
+  #groups { position: relative; max-height: 330px; overflow-y: auto; }
+  #groups .ctrl__hint { margin: 8px 0 0; }
+  .chip-btn--n small { font-size: .82em; font-weight: 500; opacity: .72; margin-right: 5px; }
   .presets.presets--two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
   .scrub { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
   .scrub input { flex: 1; accent-color: var(--brand); }
@@ -155,8 +162,8 @@
   <div class="shell">
     <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#symmetry">Symmetry</a></div>
     <div class="eyebrow eyebrow--light">Symmetry · Live lab</div>
-    <h1>24 Common Space Groups in 3D</h1>
-    <p>There are 230 ways a crystal can repeat in space, but a few dozen turn up again and again. Here are 24 of them, each with a real crystal: silicon, GaAs, copper, graphite, quartz and more. Turn, reflect and slide the whole crystal, multiply its moves, then distort it and see which symmetries break. Finish in the Brillouin zone, where every point has a symmetry of its own.</p>
+    <h1>A Crystal for Every Space Group</h1>
+    <p>There are 230 ways a crystal can repeat in space. Here are all of them, each with a crystal from textbooks or current research: silicon, GaAs, graphite, superconductors, topological materials and more. Turn, reflect and slide the whole crystal, multiply its moves, then distort it and see which symmetries break. Finish in the Brillouin zone, where every point has a symmetry of its own.</p>
     <div class="lab-hero__actions"><a class="btn" href="#experiments">Go to the lab</a></div>
   </div>
 </header>
@@ -196,7 +203,7 @@
 
   <section class="panel" aria-labelledby="idea-title">
     <h2 id="idea-title">The same idea as in 2D, with more kinds of move</h2>
-    <p>A symmetry of a crystal is a move that puts every atom on top of an atom of the same kind. On a flat pattern you can slide, turn, reflect, and reflect with a slide. In space there are three more kinds: turning while climbing, like a screw, sending everything through a point, and turning combined with reflecting. Put together, they make 230 space groups. The 24 here are the ones a student of solids is most likely to meet.</p>
+    <p>A symmetry of a crystal is a move that puts every atom on top of an atom of the same kind. On a flat pattern you can slide, turn, reflect, and reflect with a slide. In space there are three more kinds: turning while climbing, like a screw, sending everything through a point, and turning combined with reflecting. Put together, they make 230 space groups. A few dozen turn up again and again, and the lab opens with 24 of those. The rest are one click away.</p>
     <dl class="gloss" aria-label="Words you'll meet">
       <div><dt>Turns: C<sub>2</sub>, C<sub>3</sub>, C<sub>4</sub>, C<sub>6</sub></dt><dd>C<sub>n</sub> turns the crystal by 1/n of a full turn about an axis, anticlockwise when the axis points at you. The direction of the axis follows the name, such as C<sub>4</sub> [001]. E is the identity.</dd></div>
       <div><dt>Screws</dt><dd>Turn, then slide along the axis. The screw 4<sub>1</sub> in silicon turns by a quarter and climbs by a quarter of the cell.</dd></div>
@@ -209,7 +216,7 @@
       <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They decide which bands may be degenerate at k.</dd></div>
     </dl>
     <p><b>Reading a name like Fd<span class="ovl">3</span>m.</b> The first letter is the lattice: P for primitive, F for points at the face centres too, I for one at the body centre, C for one on a pair of faces, R for rhombohedral. The rest lists the symmetry along the main directions. A number is an axis, a number with a bar is an axis combined with inversion, m is a mirror and a, b, c, n or d a glide. An e, as in Cmce, is a plane that is a glide in two directions at once. The moves themselves have the names used in the lectures (Schoenflies).</p>
-    <p>New to this? Start with <a href="../wallpaper-groups/index.html">The 17 Wallpaper Groups</a>, the same five experiments in 2D. For every other space group, and for finding the group of any set of atoms, see <a href="../space-groups/index.html">The 230 Space Groups</a>.</p>
+    <p>New to this? Start with <a href="../wallpaper-groups/index.html">The 17 Wallpaper Groups</a>, the same five experiments in 2D. For the symmetry diagrams of the International Tables, and for finding the group of any set of atoms, see <a href="../space-groups/index.html">The 230 Space Groups</a>.</p>
     <details class="math"><summary>The math</summary>
       <p>An operation \((W,w)\) sends \(x\) to \(Wx+w\) in cell coordinates. If \(W\) has order \(n\), so that \(W^n=1\), averaging the shift over \(n\) applications gives the part that no choice of origin can remove:</p>
       <div class="equation">$$w_{\rm slide}=\frac1n\sum_{m=0}^{n-1}W^m w,\qquad (W-1)\,x_0=-(w-w_{\rm slide})$$</div>
@@ -295,14 +302,17 @@
       </div>
       <div class="ctrl-group" data-modes="ops mult sub k">
         <div>
-          <div class="label-caps">All 24 groups</div>
-          <div id="groups"></div>
+          <label class="label-caps" for="find">All 230 groups</label>
+          <input type="search" id="find" class="find" placeholder="Number, symbol, crystal, topic" autocomplete="off" spellcheck="false">
+          <div class="chips sets" id="sets" role="group" aria-label="Which groups to list"></div>
+          <div id="groups" role="group" aria-label="Space groups"></div>
         </div>
       </div>
       <div class="ctrl-group" data-modes="ops mult k">
         <div>
           <div class="label-caps">Crystal</div>
           <div class="chips" id="materials" role="group" aria-label="Crystals with this group"></div>
+          <div class="ctrl__hint" id="source"></div>
         </div>
       </div>
       <div class="ctrl-group" data-modes="break">
@@ -439,9 +449,10 @@
       <summary>What is being computed?</summary>
       <div class="prose" id="computed">
         <ul>
-          <li><strong>The choice of groups:</strong> 24 of the 230, picked because students meet them in textbooks and current research. Six are cubic, four hexagonal, four trigonal, six tetragonal, two orthorhombic and two monoclinic.</li>
+          <li><strong>The choice of groups:</strong> the lab opens with 24 that students meet most often. The rest are listed by crystal system.</li>
+          <li><strong>The choice of crystals:</strong> for each group, a textbook example or a material studied in current research, with condensed matter physics in mind. Some groups are so rare that no famous crystal has them. The lab says so when an example is weak, and one of them, for I432, is a structure that has only been predicted.</li>
           <li><strong>The operations:</strong> the general positions of the International Tables, from the gemmi crystallography library, in the standard settings. Rhombohedral groups use the hexagonal cell. Fd<span class="ovl">3</span>m has its origin at an inversion centre, midway between two atoms.</li>
-          <li><strong>The crystals:</strong> measured or prototype structures. The group of every one was found again from its atoms with the spglib library. The sizes of the balls are chosen to be clear and are not to scale.</li>
+          <li><strong>The crystals:</strong> 30 structures with commonly quoted cells. The others come from two open collections, and the source of each is given under its name: measured structures from the <a href="https://aflow.org/prototype-encyclopedia/">AFLOW Encyclopedia of Crystallographic Prototypes</a>, and calculated cells from the <a href="https://materialsproject.org/">Materials Project</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), all of them for crystals known from experiment. Coordinates are rounded and placed in the standard setting. Hydrogen is missing where it was not located or is spread over several sites, and sites that are only partly filled are drawn full. The group of every crystal was found again from its atoms with the spglib library. The sizes of the balls are chosen to be clear and are not to scale.</li>
           <li><strong>One atom:</strong> the cell keeps the right angles between its edges, but very tall cells are drawn shorter so that you can see the copies.</li>
           <li><strong>The names of the moves:</strong> turns are anticlockwise when you look against the direction given. C<sub>2</sub>′ and C<sub>2</sub>″ are half-turns about axes across the main one, or about the face diagonals of a cube. Books differ on which upright mirrors are σ<sub>v</sub> and which σ<sub>d</sub>.</li>
           <li><strong>Which copy of a move is shown:</strong> a move and all its copies shifted by lattice vectors count as one. The lab shows a copy with the shortest slide, close to the middle of the block. Among glides, it prefers one by half of a cell edge.</li>
@@ -449,8 +460,8 @@
           <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set. O<sub>h</sub> has 98 subgroups in 33 families, counting E alone and the whole group. The space group of each family was checked with spglib.</li>
           <li><strong>Finding a group from atoms (tab 4):</strong> the lab first looks for slides that map the crystal onto itself, to get the smallest cell. It then tries every matrix that keeps lengths and angles, with every shift that could carry an atom to one of its own kind, and compares what is left with all 230 groups. Every slider position was checked with spglib.</li>
           <li><strong>Kept, changed or broken:</strong> a move is kept if the distorted crystal still has it, or a copy shifted by one of the original slides. It is changed if it survives only with an extra slide. Otherwise it is broken. The distortions are much larger than in real crystals.</li>
-          <li><strong>The Brillouin zone (tab 5):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named where one set of names is in common use. For the centred orthorhombic and the monoclinic groups the lab shows coordinates instead.</li>
-          <li><strong>Sticking bands:</strong> the lab looks for a screw or glide that, combined with time reversal, returns to the same k and squares to −1. This is the most common reason, not the only one, and it is for electrons without spin-orbit coupling in crystals without magnetic order.</li>
+          <li><strong>The Brillouin zone (tab 5):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named where one set of names is in common use. For the centred orthorhombic, the monoclinic and the triclinic groups the lab shows coordinates instead.</li>
+          <li><strong>Bands that must meet:</strong> the lab places an orbital on a general point and on all its copies, fills in random hoppings, and makes the result symmetric under the moves that keep k and under time reversal. The degeneracies that are left in its energies are the ones symmetry forces. This is for electrons without spin-orbit coupling in crystals without magnetic order. Where one screw or glide is enough to explain the pairs, the lab names it.</li>
         </ul>
       </div>
     </details>
@@ -475,8 +486,9 @@
 <script src="../space-groups/data.js"></script>
 <script src="../space-groups/physics.js"></script>
 <script src="../space-groups/crystals.js"></script>
-<script src="physics.js?v=3"></script>
-<script src="crystals.js?v=3"></script>
-<script src="lab.js?v=3"></script>
+<script src="physics.js?v=4"></script>
+<script src="crystals230.js?v=4"></script>
+<script src="crystals.js?v=4"></script>
+<script src="lab.js?v=4"></script>
 </body>
 </html>
