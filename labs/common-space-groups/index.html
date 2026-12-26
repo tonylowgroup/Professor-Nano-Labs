@@ -28,6 +28,7 @@
   .op-btn b { white-space: nowrap; }
   sub, sup { font-size: .72em; line-height: 0; }
   .mag-view.mag-view--mult { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .op-panel { position: relative; }
   .op-panel.op-panel--open { display: block; height: auto; max-height: none; }
   .mult-cap { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 6px 4px 8px; }
   .ovl { text-decoration: overline; }
@@ -71,8 +72,16 @@
   .map text { font: 700 15px var(--font); fill: var(--ink-2); text-anchor: middle; }
   .map .sym { font: 500 12.5px var(--font); fill: var(--muted); }
   .map .size { font: 500 13px var(--font); fill: var(--muted); text-anchor: start; }
-  .map line { stroke: #d3dde2; stroke-width: 1; }
-  .map line.hot { stroke: #0c8375; stroke-width: 2.2; }
+  .map path { fill: none; stroke: #d3dde2; stroke-width: 1; stroke-linejoin: round; }
+  .map path.hot { stroke: #0c8375; stroke-width: 2.2; }
+  .map .off { opacity: .55; }
+  .map .off:hover, .map .off:focus-visible { opacity: 1; }
+  .hop { display: none; }
+  @media (min-width: 981px) { .hop { display: flex; align-items: center; gap: 6px; position: sticky; top: 64px; z-index: 3; margin: 0; padding: 8px 10px; background: rgba(255, 255, 255, .96); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 10px rgba(16, 36, 48, .08); } .plots .plot-card { scroll-margin-top: 136px; } }
+  .hop span { margin-left: auto; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plot-card:fullscreen { background: #fff; overflow: auto; padding: 20px 28px; border-radius: 0; }
+  .plot-card:fullscreen .plot-box--stage, .plot-card:fullscreen .op-panel:not(.op-panel--open) { height: max(320px, calc(100vh - 210px)); }
+  .plot-card:fullscreen .mag-view--wide { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
   .map .many { font: 600 11px var(--font); fill: var(--muted); text-anchor: end; }
   .map g { cursor: pointer; }
   .map g:hover rect { stroke: var(--brand); }
@@ -206,16 +215,18 @@
     <p>A symmetry of a crystal is a move that puts every atom on top of an atom of the same kind. On a flat pattern you can slide, turn, reflect, and reflect with a slide. In space there are three more kinds: turning while climbing, like a screw, sending everything through a point, and turning combined with reflecting. Put together, they make 230 space groups. A few dozen turn up again and again, and the lab opens with 24 of those. The rest are one click away.</p>
     <dl class="gloss" aria-label="Words you'll meet">
       <div><dt>Turns: C<sub>2</sub>, C<sub>3</sub>, C<sub>4</sub>, C<sub>6</sub></dt><dd>C<sub>n</sub> turns the crystal by 1/n of a full turn about an axis, anticlockwise when the axis points at you. The direction of the axis follows the name, such as C<sub>4</sub> [001]. E is the identity.</dd></div>
-      <div><dt>Screws</dt><dd>Turn, then slide along the axis. The screw 4<sub>1</sub> in silicon turns by a quarter and climbs by a quarter of the cell.</dd></div>
+      <div><dt>Screws</dt><dd>Turn, then slide along the axis. The screw 4<sub>1</sub> in silicon turns by a quarter and climbs by a quarter of the cell. A 4<sub>3</sub> climbs by three quarters. Up to a whole cell, that is a quarter down, so it winds the other way.</dd></div>
       <div><dt>Mirrors: σ<sub>h</sub>, σ<sub>v</sub>, σ<sub>d</sub></dt><dd>σ<sub>h</sub> is the mirror across the main axis. σ<sub>v</sub> and σ<sub>d</sub> contain that axis. In a cube, σ<sub>h</sub> are the three mirrors parallel to its faces and σ<sub>d</sub> the six diagonal ones.</dd></div>
       <div><dt>Glides</dt><dd>Reflect, then slide along the mirror plane. The letter a, b or c says that the slide is half of that edge. The letters n and d stand for diagonal slides.</dd></div>
       <div><dt>Inversion: i</dt><dd>Send every atom through one point to the other side. A crystal with this move cannot carry an electric polarization.</dd></div>
       <div><dt>Turn and reflect: S<sub>n</sub></dt><dd>Turn by 1/n of a full turn, then reflect in the plane across the axis. A tetrahedron has S<sub>4</sub> but no C<sub>4</sub>.</dd></div>
       <div><dt>{R|t}</dt><dd>One move written in two parts: first turn or reflect by R, then shift by t. The shift is in units of the cell edges a, b and c.</dd></div>
       <div><dt>Point group</dt><dd>All the turns and reflections of the crystal with their slides forgotten. For silicon it is O<sub>h</sub>, with 48 operations.</dd></div>
-      <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They decide which bands may be degenerate at k.</dd></div>
+      <div><dt>Little group of k</dt><dd>The operations that leave a wavevector k where it is, up to a whole reciprocal lattice vector. They decide which bands may be degenerate at k. Their turns and reflections, with the slides forgotten, are the little co-group.</dd></div>
+      <div><dt>Irrep</dt><dd>A label for the ways a state can change under the moves of a group. A label of dimension two or three stands for two or three states that must share one energy.</dd></div>
+      <div><dt>Bloch state</dt><dd>An electron wave in a crystal. A slide by one cell only multiplies it by a phase, and k says which phase.</dd></div>
     </dl>
-    <p><b>Reading a name like Fd<span class="ovl">3</span>m.</b> The first letter is the lattice: P for primitive, F for points at the face centres too, I for one at the body centre, C for one on a pair of faces, R for rhombohedral. The rest lists the symmetry along the main directions. A number is an axis, a number with a bar is an axis combined with inversion, m is a mirror and a, b, c, n or d a glide. An e, as in Cmce, is a plane that is a glide in two directions at once. The moves themselves have the names used in the lectures (Schoenflies).</p>
+    <p><b>Reading a name like Fd<span class="ovl">3</span>m.</b> The first letter is the lattice: P for primitive, F for points at the face centres too, I for one at the body centre, A or C for one on a pair of faces, R for rhombohedral. The rest lists the symmetry along the main directions. A number is an axis, a number with a bar is an axis combined with inversion, m is a mirror and a, b, c, n or d a glide. An e, as in Cmce, is a plane that is a glide in two directions at once. The moves themselves have the names used in the lectures (Schoenflies).</p>
     <p>New to this? Start with <a href="../wallpaper-groups/index.html">The 17 Wallpaper Groups</a>, the same five experiments in 2D. For the symmetry diagrams of the International Tables, and for finding the group of any set of atoms, see <a href="../space-groups/index.html">The 230 Space Groups</a>.</p>
     <details class="math"><summary>The math</summary>
       <p>An operation \((W,w)\) sends \(x\) to \(Wx+w\) in cell coordinates. If \(W\) has order \(n\), so that \(W^n=1\), averaging the shift over \(n\) applications gives the part that no choice of origin can remove:</p>
@@ -235,7 +246,7 @@
     <div class="mode-intro" data-for="ops">
       <h2>Make a move. See the crystal land on itself.</h2>
       <p>Pick a move from the list and the whole crystal makes it. The picture below looks straight along the axis, or edge-on to the mirror, so you can check that every atom lands on another. Then switch to one atom, drag it, and watch its copies follow.</p>
-      <p class="notice"><b>What to notice:</b> some moves work only with a slide. In silicon a quarter-turn fails unless the crystal also climbs by a quarter of the cell, because silicon has the 48 point operations of a cube but not the atoms of a simple one.</p>
+      <p class="notice"><b>What to notice:</b> some moves work only with a slide. In silicon a quarter-turn fails unless the crystal also climbs by a quarter of the cell. The two atoms of its smallest cell have bonds that point in opposite ways, and a quarter-turn swaps the two ways, so the crystal must also climb from one atom to the other. Press "Leave out the slide" to see it fail.</p>
     </div>
     <div class="mode-intro" data-for="mult" hidden>
       <h2>Two moves in a row are always one move.</h2>
@@ -252,7 +263,7 @@
       <p>Pick some moves. If every product of two of them is already picked, they are a group on their own: a subgroup. The ball shows one dot and its copies under the point group. A subgroup sorts the copies into equal teams, one colour each. The map lists every subgroup and the space group it leaves behind.</p>
       <p class="notice"><b>What to notice:</b> breaking a symmetry leaves a subgroup. So the map of a cubic crystal lists everything it can fall to while it keeps all its lattice slides.</p>
       <details class="math"><summary>Which subgroups are counted here</summary>
-        <p>The lab counts subgroups of the point group and keeps every lattice slide. Each one gives a space group, named on the map. Crystallographers call these the translationengleiche subgroups, meaning "with the same translations". Subgroups that differ only in direction share a box.</p>
+        <p>The lab counts subgroups of the point group and keeps every lattice slide. Each one gives a space group, named on the map. Crystallographers call these the translationengleiche subgroups, meaning "with the same translations". Subgroups that a move of the crystal turns into each other share a box.</p>
         <p>A crystal can also lose some of its slides, so that its cell grows, as the turning octahedra do in tab 4. Those subgroups are not on the map, and there are infinitely many of them.</p>
         <p>The size of a subgroup \(H\) always divides the size of the group \(G\) (Lagrange's theorem):</p>
         <div class="equation">$$\frac{|G|}{|H|}=\text{number of teams}$$</div>
@@ -324,15 +335,17 @@
       <div class="ctrl-group" data-modes="break" id="sliders"></div>
       <div class="ctrl-group">
         <button class="chip-btn" type="button" id="reset">Back to the starting values</button>
+        <div class="ctrl__hint">The page address keeps the group, the crystal and the experiment. Copy it to open the same picture in class.</div>
       </div>
       <button class="btn see" type="button" id="see">See the picture</button>
     </aside>
 
     <div class="plots">
+      <div class="hop" role="group" aria-label="Switch the experiment"><button type="button" class="chip-btn" data-mode="ops">1 · Move</button><button type="button" class="chip-btn" data-mode="mult">2 · Multiply</button><button type="button" class="chip-btn" data-mode="sub">3 · Subgroups</button><button type="button" class="chip-btn" data-mode="break">4 · Break</button><button type="button" class="chip-btn" data-mode="k">5 · Each k</button><span id="hop-name"></span></div>
       <div class="stats stats--4 stats--steady stats--wrap" id="stats"></div>
 
-      <section class="panel plot-card">
-        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Axes and planes <span class="seg seg--inline" role="group" aria-label="Axes and planes"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="one" aria-pressed="true">This move</button><button type="button" data-show="class" aria-pressed="false">All like it</button></span></span><button data-modes="ops mult break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button></div></div>
+      <section class="panel plot-card" id="stage-card">
+        <div class="plot-card__head"><h3 id="st-title"></h3><div class="st-tools"><span data-modes="ops break">Axes and planes <span class="seg seg--inline" role="group" aria-label="Axes and planes"><button type="button" data-show="none" aria-pressed="false">Hide</button><button type="button" data-show="one" aria-pressed="true">This move</button><button type="button" data-show="class" aria-pressed="false">All like it</button></span></span><button data-modes="ops" class="chip-btn" id="bare" type="button" aria-pressed="false">Leave out the slide</button><button data-modes="ops mult break" class="btn-quiet btn-small" id="replay" type="button">Play the move</button><button class="btn-quiet btn-small" id="full" type="button" hidden>Full screen</button></div></div>
         <p class="plot-card__cap" id="st-cap"></p>
         <ul class="legend" id="st-legend"></ul>
         <div class="mag-view mag-view--wide" id="mag">
@@ -438,7 +451,7 @@
         <div class="predict__head"><span class="predict__tag">Question 11 · k-space</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="stick">Load graphite, k at A</button></div>
         <p>The point A is at the top of the zone of graphite, and all 24 operations survive there, as at Γ. What is different?</p>
         <details><summary>Show answer</summary>
-          <p>At A all bands come in pairs, on the whole top face of the zone. The 6<sub>3</sub> screw contains a half-turn with a slide by half of c. Together with time reversal it forces the pairs. MgB<sub>2</sub> has the same point group and no such screw, and its bands at A are free to be single.</p>
+          <p>At A every band is paired with another, on the whole top face of the zone. A level there holds two bands, or four. The 6<sub>3</sub> screw contains a half-turn with a slide by half of c. Together with time reversal it forces the pairs. MgB<sub>2</sub> has the same point group and no such screw, and its bands at A are free to be single.</p>
         </details>
       </div>
     </div>
@@ -452,15 +465,15 @@
           <li><strong>The choice of groups:</strong> the lab opens with 24 that students meet most often. The rest are listed by crystal system.</li>
           <li><strong>The choice of crystals:</strong> for each group, a textbook example or a material studied in current research, with condensed matter physics in mind. Some groups are so rare that no famous crystal has them. The lab says so when an example is weak, and one of them, for I432, is a structure that has only been predicted.</li>
           <li><strong>The operations:</strong> the general positions of the International Tables, from the gemmi crystallography library, in the standard settings. Rhombohedral groups use the hexagonal cell. Fd<span class="ovl">3</span>m has its origin at an inversion centre, midway between two atoms.</li>
-          <li><strong>The crystals:</strong> 30 structures with commonly quoted cells. The others come from two open collections, and the source of each is given under its name: measured structures from the <a href="https://aflow.org/prototype-encyclopedia/">AFLOW Encyclopedia of Crystallographic Prototypes</a>, and calculated cells from the <a href="https://materialsproject.org/">Materials Project</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), which start from crystals known from experiment. Two are not measured: the silica framework of group 211 is only a prediction, and the atom positions of silicon ST12, group 96, come from a calculation. Coordinates are rounded and placed in the standard setting. Hydrogen is missing where it was not located or is spread over several sites, and sites that are only partly filled are drawn full. The group of every crystal was found again from its atoms with the spglib library. The sizes of the balls are chosen to be clear and are not to scale.</li>
+          <li><strong>The crystals:</strong> 30 structures with commonly quoted cells. The others come from two open collections, and the source of each is given under its name: measured structures from the <a href="https://aflow.org/prototype-encyclopedia/">AFLOW Encyclopedia of Crystallographic Prototypes</a>, and calculated cells from the <a href="https://materialsproject.org/">Materials Project</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), which start from crystals known from experiment. Two are not measured: the silica framework of group 211 is only a prediction, and the size of the cell of H<sub>3</sub>S, group 229, comes from a calculation. Coordinates are rounded and placed in the standard setting. Hydrogen is missing where it was not located or is spread over several sites, and sites that are only partly filled are drawn full. The group of every crystal was found again from its atoms with the spglib library. The sizes of the balls are chosen to be clear and are not to scale.</li>
           <li><strong>One atom:</strong> the cell keeps the right angles between its edges, but very tall cells are drawn shorter so that you can see the copies.</li>
-          <li><strong>The names of the moves:</strong> turns are anticlockwise when you look against the direction given. C<sub>2</sub>′ and C<sub>2</sub>″ are half-turns about axes across the main one, or about the face diagonals of a cube. Books differ on which upright mirrors are σ<sub>v</sub> and which σ<sub>d</sub>.</li>
+          <li><strong>The names of the moves:</strong> turns are anticlockwise when you look against the direction given. C<sub>2</sub>′ and C<sub>2</sub>″ are half-turns about axes across the main one, or about the face diagonals of a cube. Books differ on which upright mirrors are σ<sub>v</sub> and which σ<sub>d</sub>. In orthorhombic groups no axis is the main one, so a mirror is just σ with its plane.</li>
           <li><strong>Which copy of a move is shown:</strong> a move and all its copies shifted by lattice vectors count as one. The lab shows a copy with the shortest slide, close to the middle of the block. Among glides, it prefers one by half of a cell edge.</li>
           <li><strong>The multiplication tables (tab 2):</strong> computed from the matrices and shifts, not typed in. The move on the right acts first, the order in which operators act on a wavefunction.</li>
           <li><strong>The subgroups (tab 3):</strong> built from the table by adding one move at a time and closing the set. O<sub>h</sub> has 98 subgroups in 33 families, counting E alone and the whole group. The space group of each family was checked with spglib.</li>
           <li><strong>Finding a group from atoms (tab 4):</strong> the lab first looks for slides that map the crystal onto itself, to get the smallest cell. It then tries every matrix that keeps lengths and angles, with every shift that could carry an atom to one of its own kind, and compares what is left with all 230 groups. Every slider position was checked with spglib.</li>
           <li><strong>Kept, changed or broken:</strong> a move is kept if the distorted crystal still has it, or a copy shifted by one of the original slides. It is changed if it survives only with an extra slide. Otherwise it is broken. The distortions are much larger than in real crystals.</li>
-          <li><strong>The Brillouin zone (tab 5):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named where one set of names is in common use. For the centred orthorhombic, the monoclinic and the triclinic groups the lab shows coordinates instead.</li>
+          <li><strong>The Brillouin zone (tab 5):</strong> the points closer to Γ than to any other reciprocal lattice point, for the primitive cell. Points are named where one set of names is in common use. In body-centred tetragonal crystals, the point (0, 0, 1) is called Z in tall cells and M in squat ones. For the centred orthorhombic, the monoclinic and the triclinic groups the lab shows coordinates instead.</li>
           <li><strong>Bands that must meet:</strong> the lab places an orbital on a general point and on all its copies, fills in random hoppings, and makes the result symmetric under the moves that keep k and under time reversal. The degeneracies that are left in its energies are the ones symmetry forces. This is for electrons without spin-orbit coupling in crystals without magnetic order. Where one screw or glide is enough to explain the pairs, the lab names it.</li>
         </ul>
       </div>
@@ -486,9 +499,9 @@
 <script src="../space-groups/data.js"></script>
 <script src="../space-groups/physics.js"></script>
 <script src="../space-groups/crystals.js"></script>
-<script src="physics.js?v=5"></script>
-<script src="crystals230.js?v=5"></script>
-<script src="crystals.js?v=5"></script>
-<script src="lab.js?v=5"></script>
+<script src="physics.js?v=6"></script>
+<script src="crystals230.js?v=6"></script>
+<script src="crystals.js?v=6"></script>
+<script src="lab.js?v=6"></script>
 </body>
 </html>
