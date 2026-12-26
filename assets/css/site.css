@@ -54,6 +54,11 @@ img, svg { display: block; }
 .skip-link:focus { top: 12px; }
 
 /* ---------- Top bar ---------- */
+/* Each menu item lights up in its own colour: bold while its page or homepage section is open, and on hover. */
+.site-nav {
+  --lit-home: #ffe45c; --lit-labs: #56dcf2; --lit-courses: #7bed7f; --lit-elements: var(--amber);
+  --lit-about: #ff8ac6; --lit-school: #bba6ff; --lit-youtube: #ff7070;
+}
 .site-nav { background: var(--brand-ink); color: #e4f1f4; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
 .site-nav__inner {
   max-width: var(--maxw); margin: 0 auto; padding: 14px 24px;
@@ -62,15 +67,25 @@ img, svg { display: block; }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; }
 .brand__mark { width: 30px; height: 30px; color: var(--cyan); flex: none; }
 .brand__name { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
-.brand__sub { font-weight: 500; color: var(--cyan-soft); }
+.brand__sub { font-weight: 700; color: var(--lit-labs); }
 .site-nav__links { display: flex; align-items: center; gap: 4px 22px; flex-wrap: wrap; font-size: 14px; }
 .site-nav__links a { padding: 4px 0; color: #e4f1f4; }
-.site-nav__links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-.site-nav__links a[aria-current="page"] { color: #fff; font-weight: 700; }
+/* by position: the menu has the same items in the same order on every page */
+.site-nav__links a:nth-child(1) { --lit: var(--lit-home); }
+.site-nav__links a:nth-child(2) { --lit: var(--lit-labs); }
+.site-nav__links a:nth-child(3) { --lit: var(--lit-courses); }
+.site-nav__links a:nth-child(4) { --lit: var(--lit-elements); }
+.site-nav__links a:nth-child(5) { --lit: var(--lit-about); }
+.site-nav__links a:nth-child(6) { --lit: var(--lit-school); }
+.site-nav__links a:nth-child(7) { --lit: var(--lit-youtube); }
+.site-nav__links a:hover { color: var(--lit); text-decoration: underline; text-underline-offset: 4px; }
+.site-nav__links a[aria-current] { color: var(--lit); font-weight: 700; }
+/* where the lit item changes while you scroll (assets/js/nav.js), each item keeps room for its bold text */
+.site-nav__links a[data-label]::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
 .site-nav__links .nav-cta {
   padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(159, 227, 234, .5); color: #fff; font-weight: 600;
 }
-.site-nav__links .nav-cta:hover { background: rgba(159, 227, 234, .12); text-decoration: none; }
+.site-nav__links .nav-cta:hover, .site-nav__links .nav-cta:focus-visible { color: var(--lit); border-color: var(--lit); text-decoration: none; }
 
 /* ---------- Shared text bits ---------- */
 .eyebrow {

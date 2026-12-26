@@ -43,3 +43,6 @@
   .course--open { transition: none; }
   .course--open:hover { transform: none; }
 }
+
+/* the word after "Professor Nano" in the logo takes the colour of this page's menu item */
+.site-nav .brand__sub { color: var(--lit-courses); }
