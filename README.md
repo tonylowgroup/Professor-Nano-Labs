@@ -64,12 +64,13 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Symmetry | The 17 Wallpaper Groups | `labs/wallpaper-groups/` |
 | Symmetry | A Crystal for Every Space Group | `labs/common-space-groups/` |
 | Symmetry | Cross, Repel or Split? | `labs/cross-repel-split/` |
+| Symmetry | Don't Guess, Project | `labs/projection-method/` |
 
 Each lab folder holds its page, its JavaScript and its companion Jupyter
 notebook (saved without outputs). The wallpaper groups lab, the common space
-groups lab and the cross, repel or split lab have no notebook yet. The common space groups lab also loads `data.js`, `physics.js` and
-`crystals.js` from `labs/space-groups/`. The cross, repel or split lab also loads
-`physics.js` from `labs/wallpaper-groups/`, for the groups and their character tables.
+groups lab, the cross, repel or split lab and the projection method lab have no notebook yet. The common space groups lab also loads `data.js`, `physics.js` and
+`crystals.js` from `labs/space-groups/`. The cross, repel or split lab and the
+projection method lab also load `physics.js` from `labs/wallpaper-groups/`, for the groups and their character tables.
 
 ## Elements page
 

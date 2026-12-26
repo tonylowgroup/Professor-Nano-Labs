@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en" data-track="symmetry">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Don't Guess, Project · Professor Nano Labs</title>
+<meta name="description" content="Build electron states with the symmetry you want, in any of the 17 wallpaper groups. See which orbitals fit into which irreps, apply the projection operator one move at a time, and watch the hopping Hamiltonian fall into blocks. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+  :root { color-scheme: light; }
+  sub, sup { font-size: .72em; line-height: 0; }
+  #lab, .lab-tabs { scroll-margin-top: 84px; }
+  .irr { color: #5b3596; font-weight: 700; }
+  .faint { color: #6b7a85; }
+  .soft { font-weight: 500; color: var(--muted); }
+  .plot-box.plot-box--pic { height: 400px; }
+  #pic { cursor: pointer; }
+  .lat-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 8px; align-items: center; margin-top: 8px; }
+  .lat-row > span { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
+  .lat-row .chips { margin: 0; }
+  .lat-row .chip-btn, #sites .chip-btn { font-weight: 600; padding: 6px 10px; }
+  .presets.presets--two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+  #xy:not(:empty), #tbox { display: grid; gap: 12px; margin-top: 12px; }
+  .card { font-size: 15px; line-height: 1.55; color: var(--ink-2); margin-top: 8px; }
+  .card p { margin: 0 0 10px; }
+  .card h4 { font-size: 15px; margin: 18px 0 6px; color: var(--ink); }
+  .card h4:first-child { margin-top: 4px; }
+  .how { font-size: 13.5px; color: var(--muted); }
+  .eq { font-size: 16px; color: var(--ink); line-height: 1.9; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .eq.big { font-size: 18px; }
+  .eq .who { color: var(--muted); font-size: 11px; margin-left: 1px; }
+  .fr { display: inline-grid; text-align: center; vertical-align: middle; line-height: 1.2; font-size: .86em; }
+  .fr span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 4px; }
+  .mline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--ink); }
+  .mat { display: inline-grid; gap: 2px 14px; text-align: right; padding: 4px 9px; border-left: 2px solid var(--ink-2); border-right: 2px solid var(--ink-2); border-radius: 4px; font-variant-numeric: tabular-nums; }
+  .mvs, .picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .picks > span { font-size: 13px; font-weight: 600; color: var(--muted); margin-right: 2px; }
+  .mv, .irb, .orbb, .cnt { font: inherit; font-weight: 700; font-size: 15px; min-width: 36px; min-height: 34px; padding: 4px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .mv { border: 1px solid #d9b878; background: #fdf1dc; color: #7a4d08; }
+  .mv:hover { border-color: #7a4d08; }
+  .mv[aria-pressed="true"] { background: #946000; border-color: #946000; color: #fff; }
+  .mvn { color: #7a4d08; }
+  .irb { border: 1px solid #cfc0e6; background: #f5f0fb; color: #5b3596; }
+  .irb.none { background: #fff; color: #6b7a85; border-style: dashed; }
+  .irb:hover { border-color: #5b3596; }
+  .irb[aria-pressed="true"] { background: #6a3fa8; border-color: #6a3fa8; border-style: solid; color: #fff; }
+  .orbb { border: 1px solid #c9d7de; background: #fff; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+  .orbb:hover { border-color: var(--ink); }
+  .orbb[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .cnt { border: 0; background: #6a3fa8; color: #fff; min-height: 30px; padding: 2px 8px; }
+  .cnt:hover { background: #4b2a7d; }
+  .tab-scroll { overflow-x: auto; }
+  .chart { border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; margin: 8px 0; }
+  .chart th, .chart td { text-align: center; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .chart .l { text-align: left; }
+  .chart thead th { font-size: 13.5px; color: var(--muted); }
+  .chart thead .cl { color: #7a4d08; }
+  .chart .on { background: #fdf4e4; }
+  .chart .n { background: #faf7fd; }
+  .chart .n.on { background: #efe8f8; }
+  .chart thead .n { color: #5b3596; }
+  .chart .sel th, .chart .sel td { border-bottom: 2px solid #6a3fa8; }
+  .chart .yours th, .chart .yours td { background: var(--tint); font-weight: 700; color: var(--ink); }
+  .chart .pos { background: #dcefec; } .chart .neg { background: #f9dfdb; } .chart .cpx { background: #ece6f6; }
+  .sumt .todo td, .sumt .todo .mv { opacity: .55; }
+  .sumt .mv { min-height: 28px; padding: 1px 8px; font-size: 14px; }
+  .tests { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tests span { background: var(--tint); border-radius: 8px; padding: 5px 10px; white-space: nowrap; color: var(--ink); }
+  .tests .yes { color: #0a6a5f; } .tests .no { color: #b3362a; }
+  .pieces { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 10px; color: var(--ink); overflow-wrap: anywhere; }
+  .stepno { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .live { min-height: 3em; }
+  .hm { border-collapse: separate; border-spacing: 2px; font-size: 14px; font-variant-numeric: tabular-nums; border-left: 0; }
+  .hm th { font-weight: 600; color: var(--muted); font-size: 13px; padding: 2px 5px; white-space: nowrap; }
+  .hm td { text-align: center; min-width: 32px; height: 30px; padding: 0 5px; border-radius: 5px; background: #f5f8f9; color: var(--ink); white-space: nowrap; }
+  .hm thead td { background: none; }
+  .hm td.faint { color: #8797a2; background: none; }
+  .hm.proj td.ok { background: #e9dff6; font-weight: 700; }
+  .hm.proj td.ok.sel { background: #cdb6ec; }
+  .twom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
+  .twom.stack { grid-template-columns: minmax(0, 1fr); }
+  .prime { color: #5b3596; }
+  .lv { position: relative; margin-bottom: 10px; }
+  .lv svg { position: absolute; inset: 0; }
+  .lvb { position: absolute; transform: translateY(-50%); font: inherit; font-size: 14px; line-height: 20px; border: 0; background: none; border-radius: 6px; padding: 1px 7px; cursor: pointer; white-space: nowrap; color: var(--ink); }
+  .lvb:hover { background: var(--tint); }
+  .lvb[aria-pressed="true"] { background: #e9dff6; }
+  .lvb .en { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; max-height: 330px; overflow-y: auto; margin-bottom: 8px; padding: 2px; }
+  .th { font: inherit; font-size: 14px; display: grid; justify-items: center; gap: 0; border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 3px 2px 5px; cursor: pointer; }
+  .th:hover { border-color: #5b3596; }
+  .th[aria-pressed="true"] { background: #f1eafa; border-color: #6a3fa8; }
+  .lvb .en { margin-left: 6px; }
+  .th--two { grid-column: span 2; }
+  .pics { display: flex; gap: 2px; } .pics > span { display: grid; justify-items: center; } .pics small { font-size: 11.5px; color: var(--muted); }
+  .copy { font-size: .8em; color: var(--muted); font-weight: 600; margin-left: 2px; }
+  .bit { display: inline-block; white-space: nowrap; } @media (max-width: 600px) { .bit { white-space: normal; } } .bit small { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--tint); border-radius: 6px; padding: 2px 6px; margin-right: 5px; }
+  .blocks { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: flex-start; } .blocks figure { margin: 0; max-width: 100%; } .blocks figcaption { font-size: 13.5px; color: var(--ink-2); margin-bottom: 2px; }
+  .fold > summary { cursor: pointer; font-size: 11.5px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--brand); }
+  .fold > summary b { letter-spacing: 0; text-transform: none; font-size: 14px; color: var(--ink); margin-left: 6px; }
+  .controls { scrollbar-width: thin; background: linear-gradient(var(--surface) 40%, transparent) top / 100% 40px no-repeat local, linear-gradient(transparent, var(--surface) 60%) bottom / 100% 40px no-repeat local, linear-gradient(rgba(20, 35, 44, .16), transparent) top / 100% 12px no-repeat scroll, linear-gradient(transparent, rgba(20, 35, 44, .16)) bottom / 100% 12px no-repeat scroll, var(--surface); }
+  .chart th:first-child, .hm th[scope="row"], .hm thead td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+  .chart .yours th:first-child { background: var(--tint); }
+  #transport { margin: 10px 0 2px; }
+  #quiz { background: var(--predict-bg); border-color: var(--predict-line); scroll-margin-top: 84px; padding: 16px 18px; } #quiz:focus { outline: none; }
+  #quiz p { margin: 8px 0; max-width: none; } #quiz .picks { margin: 10px 0 0; } .quiz__a { border-top: 1px solid var(--predict-line); padding-top: 10px; line-height: 1.6; color: var(--ink); }
+  #quiz .btn-play { min-width: 0; font-size: 14px; padding: 8px 13px; }
+  [data-cover="fit"] .hide-q, [data-cover="hop"] .hide-q, [data-cover="project"] .hide-q { display: none; }
+  .stat .when-covered { display: none; } [data-cover="fit"] .when-covered, [data-cover="hop"] .when-covered, [data-cover="project"] .when-covered { display: block; }
+  [data-cover="fit"] #main-body > *, [data-cover="fit"] #more > *, [data-cover="hop"] #side > *, [data-cover="hop"] #main-body > *, [data-cover="hop"] #more > * { display: none; }
+  [data-cover="fit"] #main-body::before, [data-cover="fit"] #more::before, [data-cover="hop"] #side::before, [data-cover="hop"] #main-body::before, [data-cover="hop"] #more::before { content: "Covered until you show the result."; color: var(--muted); }
+  .holds { font-size: 17px; white-space: normal; }
+  #stats .stat__value { white-space: normal; }
+  [hidden] { display: none !important; }
+  @media (max-width: 980px) { .controls { background: var(--surface); } }
+  @container (max-width: 640px) { .twom { grid-template-columns: minmax(0, 1fr); } .plot-box.plot-box--pic { height: 330px; } .stats.stats--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chart th, .chart td { padding: 6px 7px; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../courses/index.html">Courses</a>
+      <a href="../../elements/index.html">Elements</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#symmetry">Symmetry</a></div>
+    <div class="eyebrow eyebrow--light">Symmetry · Live lab</div>
+    <h1>Don't Guess, Project</h1>
+    <p>Put orbitals on the atoms of any of the 17 wallpaper groups. Find out which symmetry labels they can carry, build each state with the projection method, and watch the hopping Hamiltonian come apart into small blocks.</p>
+    <div class="lab-hero__actions"><a class="btn" href="#experiments">Go to the lab</a></div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>How atomic orbitals combine into states of a crystal. The lab goes with episode 4 of the lecture course <a href="../../courses/index.html"><b>Symmetry in Bandstructure</b></a>, which is coming soon.</p>
+      <a class="video video--feature" href="https://www.youtube.com/watch?v=5vOvjeTRcqM" target="_blank" rel="noopener" title="Linear combination of atomic orbitals (tight-binding method) for electrons in crystalline solids">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/5vOvjeTRcqM/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Linear combination of atomic orbitals (tight-binding method) for electrons in crystalline solids<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>Related episodes, if you want to go further.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=3b34QM15JTM" target="_blank" rel="noopener" title="Calculating the band structure of graphene">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/3b34QM15JTM/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Calculating the band structure of graphene<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=TuWvO8oig0E" target="_blank" rel="noopener" title="Deriving the Dirac Hamiltonian in Graphene">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/TuWvO8oig0E/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Deriving the Dirac Hamiltonian in Graphene<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=Bj2rNT5fa9s" target="_blank" rel="noopener" title="Deriving the Bloch's theorem">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/Bj2rNT5fa9s/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Deriving the Bloch's theorem<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">One orbital, every move, one row of the table</h2>
+    <p>Electrons in a crystal live in combinations of atomic orbitals. Symmetry sorts these combinations into kinds, called irreps. You don't have to guess them. Take one orbital, let every move of the group carry it somewhere, weight each image with a number from the character table (its complex conjugate, if it is complex), and add. What comes out has the symmetry of that row. If it can't, you get zero.</p>
+    <dl class="gloss" aria-label="Words you'll meet">
+      <div><dt>Move</dt><dd>A turn, mirror or glide that leaves the crystal looking the same. The turns are anticlockwise.</dd></div>
+      <div><dt>Irrep</dt><dd>A symmetry label, such as A<sub>1</sub>, B<sub>2</sub> or E. It says how a state changes under each move. E, E<sub>1</sub> and E<sub>2</sub> stand for a pair of states. With a small 1 or 2 in front, as in <sup>1</sup>E, it is a single complex state.</dd></div>
+      <div><dt>Character, χ</dt><dd>The number a move gets in a row of the table. For a set of orbitals, it is the diagonal sum of the matrix that moves them.</dd></div>
+      <div><dt>Projection operator, P</dt><dd>The recipe above. It keeps the part of an orbital that belongs to one irrep and removes the rest.</dd></div>
+      <div><dt>Hop, t</dt><dd>The energy that links two orbitals and lets an electron go from one to the other. For s orbitals t is negative.</dd></div>
+      <div><dt>Place of an atom</dt><dd>4f (x, x) means four copies in each cell, on the diagonals. The letter is a name from the International Tables, called a Wyckoff position. You can use the lab without knowing more.</dd></div>
+      <div><dt>E and σ, twice each</dt><dd>As in the lectures, E is the identity when it is a move (gold) and a pair when it is an irrep (violet). σ is a mirror, and t<sub>σ</sub> is a hop along the bond.</dd></div>
+    </dl>
+    <p><b>Every cell alike.</b> A crystal repeats, and the lab looks only at states that repeat with it: the same in every cell. So a picture of one cell is enough, and sliding by a whole cell changes nothing. If you know k-space, this is the point k = 0, or Γ. For where the groups and their character tables come from, see <a href="../wallpaper-groups/index.html"><b>The 17 Wallpaper Groups</b></a>.</p>
+  </section>
+
+  <section class="panel lab-tabs" id="experiments" aria-label="Experiments">
+    <div class="tabs" role="tablist" aria-label="Experiments">
+      <button class="tab" role="tab" id="tab-fit" aria-controls="lab" aria-selected="true" data-mode="fit">1 · Which orbitals fit?</button>
+      <button class="tab" role="tab" id="tab-project" aria-controls="lab" aria-selected="false" data-mode="project" tabindex="-1">2 · Project a state</button>
+      <button class="tab" role="tab" id="tab-hop" aria-controls="lab" aria-selected="false" data-mode="hop" tabindex="-1">3 · Let the electron hop</button>
+    </div>
+    <div class="mode-intro" data-for="fit">
+      <h2>Which irreps do your orbitals hold?</h2>
+      <p>Choose a group, a place for the atoms and a kind of orbital. Make each move and count the atoms that stay where they are. Each one adds 1 for an s orbital. For a p or d pair it adds the diagonal sum of the matrix that turns the pair. The totals are the characters of your orbitals, and the table turns them into a list of irreps.</p>
+      <p class="notice"><b>What to notice:</b> the same s orbital gives different irreps at different places. One s orbital at a centre is only A<sub>1</sub>. Four of them on a square also hold B<sub>2</sub> and E.</p>
+      <details class="math"><summary>The counting formula</summary>
+        <p>For a set of orbitals with characters \(\chi(g)\), irrep \(i\) appears</p>
+        <div class="equation">$$n_i=\frac1{|G|}\sum_g \chi_i(g)^*\,\chi(g)$$</div>
+        <p>times, where \(|G|\) is the number of moves. Moves in one class have the same character, so the sum can be taken class by class. For p and d orbitals, an atom that stays adds the diagonal sum of the 2 × 2 matrix that turns its pair.</p>
+      </details>
+    </div>
+    <div class="mode-intro" data-for="project" hidden>
+      <h2>Build the state, one move at a time</h2>
+      <p>Pick a row of the table and one orbital to start from. Each move carries the orbital somewhere. Multiply the image by the move's character (its complex conjugate, if it is complex), and add it to the sum.</p>
+      <p class="notice"><b>What to notice:</b> an irrep that isn't in your orbitals gives exactly zero. For a pair such as E, the row gives you one state, and a move gives you its partner.</p>
+      <details class="math"><summary>Why the recipe works</summary>
+        <div class="equation">$$P^{(i)}=\frac{d_i}{|G|}\sum_g \chi_i(g)^*\,U_g$$</div>
+        <p>Here \(U_g\) makes the move \(g\) on a state, \((U_g\psi)(\mathbf r)=\psi(g^{-1}\mathbf r)\), and \(d_i\) is the number of states in the irrep: 1 for A, B, <sup>1</sup>E and <sup>2</sup>E, and 2 for the pairs E, E<sub>1</sub> and E<sub>2</sub>.</p>
+        <p>For a one-state irrep, a further move \(h\) only changes the order of the terms in the sum, and the weights all change by one factor. So \(U_h\) multiplies the result by \(\chi_i(h)\), as the label says it should. The other irreps cancel. The sum \(\sum_g\chi_i(g)^*U_g\) commutes with every move, because moves in one class have the same character. On the states of one irrep \(j\) it can then only multiply by a number (Schur's lemma). The rows of the table are at right angles, and that makes the number zero unless \(j=i\):</p>
+        <div class="equation">$$\frac{1}{|G|}\sum_g \chi_i(g)^*\chi_j(g)=\delta_{ij}$$</div>
+        <p>Projecting twice changes nothing, \(P^2=P\), and the pieces for all the rows add up to the orbital you started from, \(\sum_i P^{(i)}=1\).</p>
+      </details>
+    </div>
+    <div class="mode-intro" data-for="hop" hidden>
+      <h2>Write the Hamiltonian in the states you built</h2>
+      <p>Let the electron hop to its nearest neighbours, or to the second nearest as well. The same Hamiltonian is written twice: with one row for each orbital, and with one row for each projected state.</p>
+      <p class="notice"><b>What to notice:</b> change the hops and the levels move, but the zeros between different labels stay. If each label appears once, the matrix is already diagonal, and the energies can be read off without solving anything.</p>
+      <details class="math"><summary>Why the zeros are there</summary>
+        <p>A move leaves the Hamiltonian unchanged, \(U_g^{\dagger}HU_g=H\). Take two states with different one-state labels \(i\) and \(j\). Then</p>
+        <div class="equation">$$\langle a|H|b\rangle=\langle U_g a|H|U_g b\rangle=\chi_i(g)^*\chi_j(g)\,\langle a|H|b\rangle$$</div>
+        <p>Average this over all the moves. The product of two different rows averages to zero, so \(\langle a|H|b\rangle=0\). Pairs of different kinds separate in the same way, by Schur's lemma. The two partners of one pair can be chosen even and odd under a mirror, so H can't join them either, and a move turns one into the other, so they have the same energy.</p>
+        <p>If a label appears \(n\) times, symmetry says nothing about how these \(n\) states mix. An \(n\times n\) block is left, and you have to solve it.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="lab-grid" id="lab" role="tabpanel" aria-labelledby="tab-fit">
+    <aside class="panel controls" aria-label="Lab controls">
+      <div class="ctrl-group"><div><div class="label-caps">Start from</div><div class="presets presets--two" id="presets"></div></div></div>
+      <div class="ctrl-group" id="hopbox" hidden>
+        <div><div class="label-caps">Hops reach</div>
+          <div class="seg" role="group" aria-label="Hops reach"><button type="button" data-range="1" aria-pressed="true">Nearest</button><button type="button" data-range="2" aria-pressed="false">Up to 2nd nearest</button></div>
+          <div class="ctrl__hint" id="rangehint"></div>
+          <div id="tbox"></div></div>
+      </div>
+      <div class="ctrl-group"><div><div class="label-caps">Orbitals on each atom</div>
+        <div class="seg" role="group" aria-label="Orbitals on each atom"><button type="button" data-m="0" aria-pressed="true">s or p<sub>z</sub></button><button type="button" data-m="1" aria-pressed="false">p<sub>x</sub>, p<sub>y</sub></button><button type="button" data-m="2" aria-pressed="false">d<sub>x²−y²</sub>, d<sub>xy</sub></button></div>
+        <div class="ctrl__hint" id="orbhint"></div></div></div>
+      <div class="ctrl-group"><details class="fold" open><summary>All 17 groups <b id="groups-now"></b></summary><div id="groups"></div></details></div>
+      <div class="ctrl-group"><details class="fold" open><summary>Place of the atoms <b id="sites-now"></b></summary><div class="chips" id="sites" role="group" aria-label="Place of the atoms"></div><div class="ctrl__hint" id="sitehint"></div><div id="xy"></div></details></div>
+      <div class="ctrl-group"><button class="chip-btn" type="button" id="reset">Back to the starting values</button></div>
+    </aside>
+
+    <div class="plots" id="plots">
+      <section class="panel" id="quiz" tabindex="-1" aria-label="The question" hidden></section>
+      <div class="stats stats--4" id="stats"></div>
+      <div class="plot-pair">
+        <section class="panel plot-card">
+          <div class="plot-card__head"><h3 id="pic-title"></h3><div id="pic-tools"></div></div>
+          <p class="plot-card__cap" id="pic-cap"></p>
+          <div id="transport" hidden></div>
+          <ul class="legend" id="legend"></ul>
+          <div class="plot-box plot-box--pic"><canvas id="pic" role="img" aria-label=""></canvas></div>
+        </section>
+        <section class="panel plot-card"><div class="plot-card__head"><h3 id="side-title"></h3></div><div class="card" id="side"></div></section>
+      </div>
+      <section class="panel plot-card"><div class="plot-card__head"><h3 id="main-title"></h3></div><p class="plot-card__cap" id="main-cap"></p><div class="card" id="main-body"></div></section>
+      <section class="panel plot-card"><div class="plot-card__head"><h3 id="more-title"></h3></div><div class="card" id="more"></div></section>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Press a button to load the example. The question comes with it, and the results stay covered until you ask for them.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · Fit</span><button class="predict__load" type="button" data-q="q1">Load four s orbitals</button></div>
+        <p>Four s orbitals sit on the corners of a square. A quarter-turn moves all of them. What is its character, and which moves have a character that isn't zero?</p>
+        <details><summary>Show answer</summary>
+          <p>Zero, because no orbital stays in place. Only two classes keep any: the identity keeps all four, and each diagonal mirror keeps two. So the characters are 4, 0, 0, 0, 2, and they give A<sub>1</sub> + B<sub>2</sub> + E.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · Fit</span><button class="predict__load" type="button" data-q="q2">Load p orbitals on the square</button></div>
+        <p>Now put p<sub>x</sub> and p<sub>y</sub> on each corner. A diagonal mirror still keeps two atoms in place. Is its character 2 again?</p>
+        <details><summary>Show answer</summary>
+          <p>No, it is zero. At each atom on the mirror, the part of the pair along the line stays and the part across it flips: +1 − 1 = 0. The eight states are A<sub>1</sub> + A<sub>2</sub> + B<sub>1</sub> + B<sub>2</sub> + 2E, so now every irrep of the square appears.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · Project</span><button class="predict__load" type="button" data-q="q3">Load the square, row B<sub>1</sub></button></div>
+        <p>Four s orbitals, and the row B<sub>1</sub>: +1 for the axis mirrors, −1 for the diagonal ones. What comes out?</p>
+        <details><summary>Show answer</summary>
+          <p>Nothing. Each corner is reached twice, once with +1 and once with −1. A B<sub>1</sub> state has to change sign in a diagonal mirror, but an s orbital that sits on the mirror can't.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · Project</span><button class="predict__load" type="button" data-q="q4">Load the square, row E</button></div>
+        <p>The row E is 2, 0, −2, 0, 0. How many images count, and what state do they build?</p>
+        <details><summary>Show answer</summary>
+          <p>Two: the identity, with weight 2, and the half-turn, with weight −2. They give (1, 0, −1, 0), plus on corner 1 and minus on the corner opposite. A quarter-turn gives the partner, (0, 1, 0, −1).</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · Hop</span><button class="predict__load" type="button" data-q="q5">Load the square, nearest hops</button></div>
+        <p>With nearest hops the levels are 2t, 0 and −2t. Now let the electron hop along the diagonals too, with t<sub>2</sub>. Which levels move? Does the pair split?</p>
+        <details><summary>Show answer</summary>
+          <p>All of them move, and the pair stays together. Each corner has one diagonal neighbour. It has the same sign in A<sub>1</sub> and B<sub>2</sub>, which adds t<sub>2</sub>, and the opposite sign in E, which subtracts it: 2t<sub>1</sub> + t<sub>2</sub>, −2t<sub>1</sub> + t<sub>2</sub> and −t<sub>2</sub>.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 6 · Hop</span><button class="predict__load" type="button" data-q="q6">Load the ring of six</button></div>
+        <p>Six s or p<sub>z</sub> orbitals in a ring, as in benzene. How many different energies are there with nearest hops?</p>
+        <details><summary>Show answer</summary>
+          <p>Four: A<sub>1</sub> at 2t, E<sub>1</sub> at t, E<sub>2</sub> at −t and B<sub>1</sub> at −2t. The two pairs account for four of the six states. (It is B<sub>1</sub> because these atoms sit on σ<sub>v</sub> mirrors. Turn the ring by 30°, place 6e, and the same state is called B<sub>2</sub>.) In benzene, the six π electrons fill A<sub>1</sub> and the E<sub>1</sub> pair.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 7 · Hop</span><button class="predict__load" type="button" data-q="q7">Load eight atoms in p4mm</button></div>
+        <p>Move the atoms off the mirrors, so that there are eight in each cell. Will projection still make the Hamiltonian diagonal?</p>
+        <details><summary>Show answer</summary>
+          <p>Not completely. E now appears twice, so a 2 × 2 block is left for each partner. With nearest hops only, each atom has a single neighbour, and several labels share an energy. Second-nearest hops separate them.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 8 · Hop</span><button class="predict__load" type="button" data-q="q8">Load p4</button></div>
+        <p>Take the mirrors away: the group p4 has only turns. The square's E has split into two one-state irreps, <sup>1</sup>E and <sup>2</sup>E. Can their energies be different?</p>
+        <details><summary>Show answer</summary>
+          <p>Not in this lab. Each is the complex conjugate of the other, and the Hamiltonian is real, so they share one energy. That is time reversal, not a turn or a mirror. A magnetic field would let them separate.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>The atoms:</strong> one starting point and its copies under every move of the group, using the Wyckoff positions of the International Tables. In p1, pm, pg and cm, sliders that would only shift the whole crystal are left out. In cm and c2mm the lab uses the smallest cell, which holds half the atoms of the centred one.</li>
+          <li><strong>The moves on the orbitals:</strong> each move becomes a matrix. It says which atom each orbital goes to and how its lobes are turned or reflected. If an atom lands in another cell, it counts as the same atom, because the states are the same in every cell. In groups with glides, this also makes the moves multiply like those of the point group.</li>
+          <li><strong>The names:</strong> as in the lectures. In C<sub>4v</sub>, σ<sub>v</sub> are the mirrors on the axes and σ<sub>d</sub> the diagonal ones, so d<sub>x²−y²</sub> is B<sub>1</sub> and d<sub>xy</sub> is B<sub>2</sub>. Books differ, and B<sub>1</sub> and B<sub>2</sub> swap if the two kinds of mirror are named the other way round. In C<sub>6v</sub>, σ<sub>v</sub> run at 0°, 60° and 120°, and σ<sub>d</sub> pass through graphene's atoms, so graphene's antibonding state is B<sub>2</sub>. In C<sub>2v</sub>, σ<sub>v</sub> turns x into −x and σ<sub>v</sub>′ turns y into −y. Many tables list these two columns in the opposite order, but B<sub>1</sub> still goes with x and B<sub>2</sub> with y. Of the two complex partners, <sup>1</sup>E is the one whose character has a positive angle for an anticlockwise turn. Which one is called 1 is only a convention.</li>
+          <li><strong>Pairs:</strong> if an irrep appears more than once, the lab sorts its states with one mirror, into even and odd, before it looks for partners. That is why the two partners have the same block in the Hamiltonian.</li>
+          <li><strong>Nearest and second nearest:</strong> the two shortest distances between any two atoms in the crystal, counting atoms of neighbouring cells.</li>
+          <li><strong>The hops:</strong> s orbitals have one strength for each distance. The p pair has two: σ, for the parts along the bond, and π, for the parts across it. The in-plane d pair also has two: one for lobes that point along the bond, one for lobes at 45° to it. The strengths don't change with distance. The energy of a single orbital is set to zero. That is a simplification: at places with little symmetry, p<sub>x</sub> and p<sub>y</sub> are allowed to differ. The strengths are free numbers and are not fitted to a material, except graphene's t = −2.7 eV.</li>
+          <li><strong>Extra coincidences:</strong> levels with different labels sometimes meet. Either the hop strengths happen to match, or the hops reach too few atoms to tell the labels apart. The lab tries other strengths to find out which, and says so.</li>
+          <li><strong>Left out:</strong> spin, mixing between s, p and d orbitals, and flips of the sheet from top to bottom. With those flips, p<sub>z</sub> and s would get different labels.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../wallpaper-groups/physics.js?v=7"></script>
+<script src="physics.js?v=1"></script>
+<script src="lab.js?v=1"></script>
+</body>
+</html>
