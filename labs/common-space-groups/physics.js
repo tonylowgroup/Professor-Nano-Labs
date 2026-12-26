@@ -44,7 +44,7 @@
   // Tetragonal: v is (100), d is (110). Hexagonal: sigma_v contain the a axes, sigma_d lie between them. Cubic: h is (100), d is (110).
   // Orthorhombic: no axis is the main one, so mirrors are plain sigma, told apart by their planes.
   const dirText = v => v.map(x => (x < 0 ? '−' : '') + Math.abs(x)).join(v.some(x => Math.abs(x) > 9) ? ' ' : '');
-  const dirHTML = v => v.map(x => (x < 0 ? `<span class="ovl">${-x}</span>` : x)).join('');
+  const dirHTML = v => v.map(x => (x < 0 ? `<span class="ovl" aria-hidden="true">${-x}</span><span class="visually-hidden">minus ${-x} </span>` : x)).join('');
   const SUB = '₀₁₂₃₄₅₆', POW = { 2: '²', 3: '³', 5: '⁵' };
   function opName(el, sys, pg) {   // el from rigid() or classify(); sys: the crystal system
     const mk = (sym, sub_, prime, pow, rest) => Object.assign({ html: `${sym}${sub_ ? `<sub>${sub_}</sub>` : ''}${prime || ''}${pow > 1 ? `<sup>${pow}</sup>` : ''}`, text: `${sym}${sub_ ? (/\d/.test(sub_) ? SUB[sub_] : { v: 'ᵥ', h: 'ₕ', d: '_d' }[sub_]) : ''}${prime || ''}${pow > 1 ? POW[pow] : ''}` }, rest);
@@ -62,7 +62,7 @@
     const n = Math.abs(+el.kind);
     if (el.det > 0) {
       let pr = '';
-      if (n === 2) { if (sys === 'cubic') pr = nz === 1 ? '' : '′'; else if ((sys === 'tetragonal' || sys === 'hexagonal' || sys === 'trigonal') && !along) pr = sys === 'tetragonal' ? (nz === 1 ? '′' : '″') : pg === '6/mmm' || pg === '622' ? ([[1, 0, 0], [0, 1, 0], [1, 1, 0]].some(q => norm(cross(q, v)) === 0) ? '′' : '″') : '′'; }
+      if (n === 2) { if (sys === 'cubic') pr = nz === 1 ? '' : '′'; else if ((sys === 'tetragonal' || sys === 'hexagonal' || sys === 'trigonal') && !along) pr = sys === 'tetragonal' ? (nz === 1 || pg === '-42m' || pg === '-4m2' ? '′' : '″') : pg === '6/mmm' || pg === '622' ? ([[1, 0, 0], [0, 1, 0], [1, 1, 0]].some(q => norm(cross(q, v)) === 0) ? '′' : '″') : '′'; }
       return mk('C', String(n), pr, el.sense < 0 ? n - 1 : 1, Object.assign(at, { rank: 40 - 5 * n + (pr ? 15 + pr.charCodeAt(0) % 2 : 0) }));
     }
     // rotoinversions -4, -3 and -6 are S4, S6 and S3, and turn by 180 degrees more than the rotation inside them
@@ -170,7 +170,7 @@
     const W = o.W, k = { 1: 1, 2: 2, 3: 3, 4: 4, 6: 6, m: 2 }[kindOf(W)] || 0; let P = E3, sum = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     for (let j = 0; j < k; j++) { sum = sum.map((r, a) => r.map((x, b) => x + P[a][b] / k)); P = mm(P, W); }
     let best = null; const c0 = mv(M, mid);
-    for (const c of cv) for (const s of SHIFTS) { const w = add(add(o.w, c), s), part = k ? mv(sum, w) : ZERO, sl = k ? norm(mv(M, part)) : 0, odd = k === 2 && det3(W) < 0 && sl > 1e-6 && !half(part) ? 10 : 0, far = norm(sub(mv(M, add(mv(W, mid), w)), c0)), sc = 1000 * odd + 100 * sl + far + 1e-4 * (Math.abs(s[0]) + Math.abs(s[1]) + Math.abs(s[2])) + 1e-6 * (w[0] + 2 * w[1] + 3 * w[2]); if (!best || sc < best.sc - 1e-9) best = { sc, w }; }
+    for (const c of cv) for (const s of SHIFTS) { const w = add(add(o.w, c), s), part = k ? mv(sum, w) : ZERO, sl = k ? norm(mv(M, part)) : 0, odd = k === 2 && det3(W) < 0 && sl > 1e-6 && !half(part) ? 10 : 0, far = norm(sub(mv(M, add(mv(W, mid), w)), c0)), back = sl > 1e-6 && part.find(x => Math.abs(x) > 1e-6) < 0 ? 1e-3 : 0, sc = 1000 * odd + 100 * sl + far + back + 1e-4 * (Math.abs(s[0]) + Math.abs(s[1]) + Math.abs(s[2])) + 1e-6 * (w[0] + 2 * w[1] + 3 * w[2]); if (!best || sc < best.sc - 1e-9) best = { sc, w }; }
     return { W, w: best.w.map(x => Math.round(x * 24) / 24 + 0) };
   }
   // list of the point operations of group n, sorted by class, each with its simplest copy, its geometry (in cell M) and its name
