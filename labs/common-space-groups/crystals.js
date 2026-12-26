@@ -23,11 +23,20 @@
     { id: 'zro2', name: 'Baddeleyite, ZrO₂', sg: 14, cell: [5.150, 5.212, 5.317, 90, 99.23, 90], atoms: [{ el: 'Zr', f: [0.2754, 0.0395, 0.2083] }, { el: 'O', f: [0.07, 0.3317, 0.3447] }, { el: 'O', f: [0.4496, 0.7569, 0.4792] }], bond: 2.35 },
     { id: 'alcl3', name: 'AlCl₃', sg: 12, cell: [5.914, 10.234, 6.148, 90, 108.25, 90], atoms: [{ el: 'Al', f: [0, 0.1662, 0] }, { el: 'Cl', f: [0.2147, 0, 0.2263] }, { el: 'Cl', f: [0.7518, 0.8213, 0.2248] }], bond: 2.5 }
   ];
+  // what to say about a crystal that shares its group with a better-known one
+  const WHY = {
+    nacl: 'Two face-centred cubic lattices, one of sodium and one of chlorine, half a cell edge apart. Each ion has six of the other kind around it. MgO and many other oxides are built like this.',
+    caf2: 'Calcium sits on a face-centred cubic lattice, with fluorine in every tetrahedral hole. CeO₂ and the nuclear fuel UO₂ have the same structure.',
+    cscl: 'It looks body-centred, but it is not: the atom in the middle is of another kind, so the slide by half the diagonal is no symmetry. The lattice is simple cubic with two atoms.',
+    hbn: 'An insulator with the honeycomb sheets of graphite, used to wrap and protect graphene. In the crystal each boron atom sits above a nitrogen atom.',
+    mos2: 'A layered semiconductor. The crystal has an inversion between its layers, but a single layer has none, and there the band gap becomes direct.',
+    mg: 'Hexagonal close packing, the structure of magnesium, zinc, titanium and cobalt. Every second layer lies above the first.'
+  };
   const SHORT = { nacl: 'Rock salt', cscl: 'CsCl', diamond: 'Silicon', gaas: 'GaAs', caf2: 'Fluorite, CaF₂', srtio3: 'SrTiO₃', graphite: 'Graphite', hbn: 'Boron nitride', mos2: '2H-MoS₂', gan: 'GaN', tio2: 'Rutile, TiO₂', quartz: 'Quartz', bi2se3: 'Bi₂Se₃', bp: 'Black phosphorus' };
   // crystals230.js holds one for every other group. Its coordinates are rounded, so put simple fractions back.
   const exact = x => (Math.abs(x * 24 - Math.round(x * 24)) < 2e-4 ? Math.round(x * 24) / 24 : x);
   const REST = window.CG_MORE.map(c => ({ id: c.id, sg: c.sg, name: c.name, cell: c.cell, atoms: c.at.map(a => ({ el: a[0], f: a.slice(1).map(exact) })), pairs: new Map(c.pairs), why: c.why, note: c.note, src: c.src }));
-  const ALL = window.SG_CRYSTALS.map(c => Object.assign({}, c, { name: SHORT[c.id] })).concat(MORE, REST);
+  const ALL = window.SG_CRYSTALS.map(c => Object.assign({}, c, { name: SHORT[c.id], why: WHY[c.id] })).concat(MORE.map(c => Object.assign(c, { why: WHY[c.id] })), REST);
   // the groups, and one reason a student meets each of them
   const COMMON = [
     { n: 221, set: 'Cubic', ids: ['srtio3', 'cscl'], why: 'The ideal perovskite. It has all 48 point operations of the cube, each of them without a slide.' },
@@ -137,7 +146,7 @@
         221: 'Eight octahedra that share corners, all in line. The outlined block is eight times bigger than it needs to be: one octahedron makes a cell.',
         123: 'Stretched, but not turned. Each octahedron still makes a cell of its own.',
         140: 'Each octahedron turns, its neighbours in the layer turn the other way, and so does the one above. The primitive cell has doubled: half of the slides are lost, along with 32 of the 48 point operations. SrTiO₃ does this when it is cooled below 105 K.',
-        127: 'Neighbours in a layer turn opposite ways, and the layers above follow exactly. The point group is the same as before, D₄ₕ, but the lattice is different, so this is another space group. CsPbBr₃ is usually given this group between about 90 and 130 °C.'
+        127: 'Neighbours in a layer turn opposite ways, and the layers above follow exactly. The point group is D₄ₕ, the same as when the layers turn opposite ways, but the lattice is different, so this is another space group. CsPbBr₃ is usually given this group between about 90 and 130 °C.'
       }
     }
   ];

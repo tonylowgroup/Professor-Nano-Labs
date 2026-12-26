@@ -19,7 +19,7 @@
   // ---------- state ----------
   const PRESETS = [['diamond', 'Silicon', 227], ['gaas', 'GaAs', 216], ['srtio3', 'Perovskite', 221], ['graphite', 'Graphite', 194]];
   const SPOT = [0.31, 0.12, 0.2];
-  const fresh = () => ({ n: 227, cr: 'diamond', op: 1, draw: 'crystal', x: SPOT.slice(), dc: 'ferro', v: { ferro: { push: 8, stretch: 0, dir: '001' }, silicon: { diff: 0, stretch: 0, dir: '001' }, bain: { bain: 0, diff: 0 }, tilt: { turn: 0, stretch: 0, dir: 'opp' } }, bop: 1, cell: [1, 7], step: 0, pick: [0], k: [0, 1, 0], kop: 1, set: 'Common' });
+  const fresh = () => ({ n: 227, cr: 'diamond', op: 1, draw: 'crystal', x: SPOT.slice(), dc: 'ferro', v: { ferro: { push: 8, stretch: 0, dir: '001' }, silicon: { diff: 0, stretch: 0, dir: '001' }, bain: { bain: 0, diff: 0 }, tilt: { turn: 0, stretch: 0, dir: 'opp' } }, bop: 1, cell: [1, 7], step: 0, pick: [0], k: [0, 1, 0], kop: 1, set: 'Common', bare: false });
   let S = fresh(), mode = 'ops', p = 0, raf = 0, show = 'one';
   const cache = new Map(), memo = (k, f) => { if (!cache.has(k)) { if (cache.size > 300) cache.clear(); cache.set(k, f()); } return cache.get(k); };
 
@@ -44,11 +44,15 @@
   const screw = e => (e.screw ? `${Math.abs(+e.kind)}<sub>${e.screw}</sub> screw` : '');
   function short(o) {
     const e = o.el, w = o.name.where; if (e.kind === '1') return 'leave it alone'; if (e.kind === 't') return 'slide'; if (e.kind === '-1') return 'inversion';
-    if (e.kind === 'm') return `${w} ${e.letter === 'm' ? 'mirror' : e.letter === 'g' ? 'glide' : e.letter + ' glide'}`;
+    if (e.kind === 'm') return `${w} ${e.letter === 'm' ? 'mirror' : e.letter === 'g' || mode === 'break' ? 'glide' : e.letter + ' glide'}`;
     return `${w} ${e.det < 0 ? '' : e.screw ? screw(e) : 'axis'}`;
   }
   // is there any point that some move leaves alone?
   const merges = n => C.moves(n).some(o => o.el.kind !== '1' && !(o.el.tin && norm(o.el.tin) > 1e-6));
+  const BOND = '#8496a1', RIM = '#a3b5bf';
+  // a crystal's move that needs a slide, and the same move with the slide left out: no longer a symmetry
+  const slidesToo = o => !!o && o.el.kind !== 't' && o.el.kind !== '1' && !!o.el.slide && norm(o.el.slide) > 1e-6;
+  const without = o => Object.assign({}, o, { state: 'lost', bare: true, el: Object.assign({}, o.el, { slide: [0, 0, 0], tin: [0, 0, 0], screw: 0, letter: o.el.kind === 'm' ? 'm' : o.el.letter }) });
   const kindWord = e => (e.kind === '1' ? 'identity' : e.kind === 't' ? 'slide' : e.kind === '-1' ? 'inversion' : e.kind === 'm' ? (e.letter === 'm' ? 'mirror' : 'glide') : e.det < 0 ? 'turn-and-reflect' : e.screw ? 'screw' : 'turn');
   const degs = e => { const a = Math.round((e.det < 0 ? e.sang : e.ang) * 180 / Math.PI); return a; };
   function sentence(o) {
@@ -120,7 +124,7 @@
   // the corners and the middle of a block of N cells that starts at the point `at`
   const ZERO = [0, 0, 0], box = (N, at = ZERO) => CORN.map(c => c.map((x, i) => at[i] + x * N[i])), middle = s => s.N.map((v, i) => (s.at || ZERO)[i] + v / 2);
   // crystals whose block starts at an atom, not at the origin of the group, so that it looks as it does in books
-  const START = { diamond: [1 / 8, 1 / 8, 1 / 8], anatase: [0, -1 / 4, 1 / 8], graphite: [0, 0, 1 / 4], hbn: [0, 0, 1 / 4], mg: [1 / 3, -1 / 3, 1 / 4] };
+  const START = { diamond: [1 / 8, 1 / 8, 1 / 8], anatase: [0, -1 / 4, 1 / 8], graphite: [0, 0, 1 / 4], hbn: [0, 0, 1 / 4], mg: [1 / 3, -1 / 3, 1 / 4], g183: [0, 0, 0.019] };
 
   // ---------- what the stage shows ----------
   // a block of the crystal: whole cells side by side when the cell is long and thin, with the atoms on its faces drawn on every face
@@ -189,7 +193,7 @@
   function current() {
     if (mode === 'break') { const l = broken().list; return l[Math.min(S.bop, l.length - 1)]; }
     if (mode === 'mult') { const l = moveList(), [i, j] = S.cell; return S.step ? { op: l[i].op, el: Object.assign({}, l[i].el, { pre: l[j].el }), name: l[i].name } : l[j]; }
-    const l = moveList().concat(slides()); return l[Math.min(S.op, l.length - 1)];
+    const l = moveList().concat(slides()), o = l[Math.min(S.op, l.length - 1)]; return S.bare && S.draw === 'crystal' && slidesToo(o) ? without(o) : o;
   }
 
   // ---------- drawing the stage ----------
@@ -225,15 +229,17 @@
     const l2 = mode === 'mult' ? moveList() : null, reach = l2 ? corners.flatMap(r => { const a = C.moved(l2[S.cell[1]].el, r, 1); return WAY.flatMap(u => [C.moved(l2[S.cell[1]].el, r, u), C.moved(l2[S.cell[0]].el, a, u)]); }) : corners.flatMap(r => WAY.map(u => C.moved(el, r, u))), pad = Math.max(0.05, ...s.atoms.map(a => a.r)), wide = corners.concat(reach), eye = camera(mid, 0, 0, 1), seen_ = wide.map(eye), span = i => { const l = seen_.map(q => q[i]); return (Math.min(...l) + Math.max(...l)) / 2; }, mid1 = add(mid, add(scl(eye.right, span(0)), scl(eye.up, -span(1)))), s0 = fit(mid, corners, w, h, pad), s1 = fit(mid1, wide, w, h, pad), u = l2 ? 1 : Math.min(1, 4 * p), ease = u * u * (3 - 2 * u), sc = s0 + (s1 - s0) * ease, P = camera(add(mid, scl(sub(mid1, mid), ease)), w, h, sc); P.w = w; P.h = h; P0 = P;
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
     const frame = (N, f, col, lw, more, n = 4) => { const V = box(N, from).map(c => f(mv(M, c))); EDGE.forEach(([i, j]) => items.push(...cut(V[i], V[j], n, col, lw, more))); };
-    if (Math.max(...s.N) > 1) frame(s.N, r => r, '#c3d0d7', 1);
-    frame([1, 1, 1], r => r, '#8aa0ad', 1.6);
+    if (Math.max(...s.N) > 1) frame(s.N, r => r, '#cfdae0', 1);
+    frame([1, 1, 1], r => r, RIM, 1.4);
+    // in a crowded block the far atoms are paler, so that the near ones stand out
+    const far = corners.map(c => P(c)[2]), z0 = Math.min(...far), z1 = Math.max(...far), haze = s.atoms.length > 60 ? (col, r) => shade(col, 0.6 * Math.round(6 * Math.max(0, Math.min(1, (P(r)[2] - z0) / (z1 - z0)))) / 6) : col => col;
     const lost = cur.state === 'lost', fade = going ? 0.2 : 1, flags = mode === 'ops' && S.draw === 'flags';
     const body = (f, al, ringed) => {
       s.atoms.forEach((a, i) => {
         const r = f(mv(M, a.f)); if (flags) return arms(a, f, al);
-        items.push({ p: r, r: a.r, col: a.col, al, dot: S.draw === 'atom' && mode === 'ops' && a.ops.length === 1 && det3(a.ops[0].W) < 0 ? '#fff' : null });
+        items.push({ p: r, r: a.r, col: haze(a.col, r), al, dot: S.draw === 'atom' && mode === 'ops' && a.ops.length === 1 && det3(a.ops[0].W) < 0 ? '#fff' : null });
       });
-      s.bonds.forEach(b => { const a = s.atoms[b.i], c = s.atoms[b.j], q = mv(M, a.f), v = sub(mv(M, c.f), q), L = norm(v); items.push(seg(f(add(q, scl(v, 0.9 * a.r / L))), f(add(q, scl(v, 1 - 0.9 * c.r / L))), '#a3b1ba', 3, { al: al * 0.9 })); });
+      s.bonds.forEach(b => { const a = s.atoms[b.i], c = s.atoms[b.j], q = mv(M, a.f), v = sub(mv(M, c.f), q), L = norm(v); items.push(seg(f(add(q, scl(v, 0.9 * a.r / L))), f(add(q, scl(v, 1 - 0.9 * c.r / L))), haze(BOND, f(q)), 3.6, { al }));  });
       (s.polys || []).forEach(t => items.push({ pts: t.map(q => f(mv(M, q))), fill: 'rgba(217,147,43,.13)', line: 'rgba(160,100,20,.42)', w: 1, al }));
     };
     const arms = (a, f, al) => a.ops.forEach(o => { const W = mm(mm(M, o.W), inv3(M)), r0 = mv(M, a.f), L = Math.max(0.035, Math.min(0.11, 0.55 * s.gap)), z = Math.max(0.5, Math.min(1, L / 0.075)), flip = det3(o.W) < 0; ARMS.forEach((v, k) => { const e = f(add(r0, scl(mv(W, v), L))); items.push(seg(f(r0), e, '#5b6b75', 2, { al })); items.push({ p: e, r: (0.017 - 0.002 * k) * z, col: ACOL[k], al }); }); items.push({ p: f(r0), r: 0.021 * z, col: flip ? GOLD : SLATE, al }); });
@@ -286,7 +292,7 @@
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
     const rr = new Map(s.atoms.map(a => [a.id, a.r]));
     // which atoms are in sight does not change while the move is played
-    const list = memo(['al', S.n, S.cr, S.draw, S.draw === 'crystal' ? '' : S.x, S.op, w, h].join(), () => {
+    const list = memo(['al', S.n, S.cr, S.draw, S.draw === 'crystal' ? '' : S.x, S.op, S.bare, w, h].join(), () => {
       const l = [], ex = norm(M.map(r => r[0])), ey = norm(M.map(r => r[1])), ez = norm(M.map(r => r[2]));
       for (let i = -reach[0]; i <= reach[0]; i++) for (let j = -reach[1]; j <= reach[1]; j++) for (let k = -reach[2]; k <= reach[2]; k++) {
         const o = sub(mv(M, add([0.5, 0.5, 0.5], add(cc, [i, j, k]))), A.c), far = (ex + ey + ez) / 2; if (Math.abs(dot(o, A.d)) > per / 2 + far || Math.abs(dot(o, A.right)) > hw + far || Math.abs(dot(o, A.up)) > hh + far) continue;
@@ -312,6 +318,8 @@
   // ---------- the multiplication table ----------
   const tab = () => C.table(S.n), prod = (i = S.cell[0], j = S.cell[1]) => C.product(moveList(), tab().cells, i, j);
   const soft = h => shade(h, 0.72);
+  // the name of a class: its power is left out, unless another class would then have the same name
+  const clsName = (t, k) => { const base = q => t.els[t.classes[q][0]].name.html.replace(/<sup>.*?<\/sup>/, ''), b = base(k), n = t.classes[k].length; return (n > 1 ? n : '') + (t.classes.some((_, q) => q !== k && base(q) === b) ? t.els[t.classes[k][0]].name.html : b); };
   let tg = null; const hoverText = (j, i) => { const t = tab(); return `${full(t.els[j])}, then ${full(t.els[i])}: <b>${full(t.els[t.cells[i][j]])}</b>`; };
   function drawTable() {
     const t = tab(), N = t.els.length, opt = k => t.els.map((e, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${menu(e)}</option>`).join('');
@@ -325,7 +333,7 @@
     x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(head + q * u, head + r * u, u, u); x.strokeStyle = 'rgba(20,35,44,.35)'; x.lineWidth = 1; x.strokeRect(head, head + r * u, N * u, u); x.strokeRect(head + q * u, head, u, N * u);
     c.setAttribute('aria-label', `Multiplication table of the ${N} point operations of ${speak(sgText(S.n))}. Use the two menus above it to choose the moves.`);
     setHTML($('mcap'), `Click a cell: its column is the first move and its row the second.${u < 24 ? ' Each colour is one class of moves:' : ''}`);
-    setHTML($('mkey'), u < 24 ? t.classes.map((cl, i) => `<li><i style="background:${shade(HUES[i % 12], 0.42)}"></i><span>${cl.length > 1 ? cl.length : ''}${t.els[cl[0]].name.html.replace(/<sup>.*?<\/sup>/, '')}</span></li>`).join('') : ''); setHTML($('mhover'), hoverText(q, r));
+    setHTML($('mkey'), u < 24 ? t.classes.map((cl, i) => `<li><i style="background:${shade(HUES[i % 12], 0.42)}"></i><span>${clsName(t, i)}</span></li>`).join('') : ''); setHTML($('mhover'), hoverText(q, r));
   }
   // a flagged solid with the shape of the cell: at the start, after the first move, and after both
   function drawSteps() {
@@ -354,7 +362,7 @@
   function listing(set, t) { const base = e => e.name.html.replace(/<sup>.*?<\/sup>/, ''), m = new Map(); set.forEach(i => { const b = base(t.els[i]); if (!m.has(b)) m.set(b, []); m.get(b).push(t.els[i]); }); return '{' + [...m].map(([b, l]) => (l.length === 1 ? nm(l[0]) : l.length + b)).join(', ') + '}'; }
   function drawPicks() {
     const q = picked(), t = q.t, has = new Set(q.set), bad = new Set(q.out.map(o => o.c)); $('oplist').dataset.n = '';
-    setHTML($('oplist'), '<p class="mult-cap">Click moves to pick or drop them. Click a heading for its whole class.</p>' + t.classes.map((cl, k) => { const e = t.els[cl[0]], base = e.name.html.replace(/<sup>.*?<\/sup>/, ''), on = cl.every(i => has.has(i)); return `<div class="cls"><button type="button" class="cls-h" data-cls="${k}" aria-pressed="${on}"${k ? '' : ' disabled'}>${cl.length > 1 ? cl.length : ''}${base}</button><div class="cls-l">${cl.map(i => `<button type="button" data-pick="${i}" class="${bad.has(i) ? 'out' : ''}" aria-pressed="${has.has(i)}"${i ? '' : ' disabled'}>${nm(t.els[i])}${t.els[i].name.where ? `<small>${t.els[i].name.where}</small>` : ''}</button>`).join('')}</div></div>`; }).join(''));
+    setHTML($('oplist'), '<p class="mult-cap">Click moves to pick or drop them. Click a heading for its whole class.</p>' + t.classes.map((cl, k) => { const on = cl.every(i => has.has(i)); return `<div class="cls"><button type="button" class="cls-h" data-cls="${k}" aria-pressed="${on}"${k ? '' : ' disabled'}>${clsName(t, k)}</button><div class="cls-l">${cl.map(i => `<button type="button" data-pick="${i}" class="${bad.has(i) ? 'out' : ''}" aria-pressed="${has.has(i)}"${i ? '' : ' disabled'}>${nm(t.els[i])}${t.els[i].name.where ? `<small>${t.els[i].name.where}</small>` : ''}</button>`).join('')}</div></div>`; }).join(''));
   }
   // one point on a ball and all its copies under the point group; a subgroup keeps every team of copies to itself
   function drawTeams() {
@@ -370,13 +378,15 @@
   let shown = '';
   function centreMap() { const bx = $('pa-box'), g = $('map').querySelector('.on'), key = S.n + ':' + S.pick; if (key === shown || bx.scrollWidth <= bx.clientWidth) return; shown = key; if (g) { const a = g.getBoundingClientRect(), b = bx.getBoundingClientRect(); bx.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; } else bx.scrollLeft = (bx.scrollWidth - bx.clientWidth) / 2; }
   function drawMap() {
-    const s = subs(), q = picked(), F = s.fams, svg = $('map'), sizes = [...new Set(F.map(f => f.order))], widest = Math.max(...sizes.map(o => F.filter(f => f.order === o).length)), W = $('pa-box').clientWidth < 600 ? Math.min(780, Math.max(340, 50 + 96 * widest)) : 780, rh = 72, H = 20 + rh * sizes.length, pos = [];
-    sizes.forEach((o, r) => { const l = F.filter(f => f.order === o), bw = Math.min(88, (W - 50) / l.length - 6), step = Math.min(150, (W - 50) / l.length); l.forEach((f, i) => { pos[f.id] = [50 + (W - 50) / 2 + (i - (l.length - 1) / 2) * step, 24 + r * rh + 14, bw]; }); });
+    const s = subs(), q = picked(), F = s.fams, svg = $('map'), sizes = [...new Set(F.map(f => f.order))], widest = Math.max(...sizes.map(o => F.filter(f => f.order === o).length)), W = $('pa-box').clientWidth < 600 ? Math.min(780, Math.max(340, 50 + 96 * widest)) : 780, rh = 72, H = 20 + rh * sizes.length, pos = [], rows = [];
+    sizes.forEach((o, r) => { const l = F.filter(f => f.order === o), bw = Math.min(88, (W - 50) / l.length - 6), step = Math.min(150, (W - 50) / l.length); rows.push({ y: 24 + r * rh + 14, bw, step, xs: l.map((f, i) => (pos[f.id] = [50 + (W - 50) / 2 + (i - (l.length - 1) / 2) * step, 24 + r * rh + 14, bw])[0]) }); });
+    // a line that passes other rows goes through the gaps between their boxes, so that it never seems to stop at one
+    const route = (a, c) => { const via = rows.filter(q => q.y > a[1] && q.y < c[1]).map(q => { const x = a[0] + (c[0] - a[0]) * (q.y - a[1]) / (c[1] - a[1]), b = q.xs.find(v => Math.abs(v - x) < q.bw / 2 + 3), g = b === undefined ? x : b + (x < b ? -1 : 1) * Math.max(q.step, q.bw + 8) / 2; return `L${g.toFixed(1)} ${q.y - 23}V${q.y + 23}`; }); return `M${a[0].toFixed(1)} ${a[1] + 22}${via.join('')}L${c[0].toFixed(1)} ${c[1] - 22}`; };
     const on = q.closed && q.fam ? q.fam.id : -1, up = new Set(), down = new Set(); const go = (id, set, next) => next(id).forEach(j => { if (!set.has(j)) { set.add(j); go(j, set, next); } }); if (on >= 0) { go(on, down, id => F[id].below); go(on, up, id => F.filter(f => f.below.includes(id)).map(f => f.id)); }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('pa-box').style.height = 'auto'; svg.style.height = 'auto'; svg.style.minWidth = `${Math.round(W * 0.846)}px`;
-    const lines = []; F.forEach(f => f.below.forEach(b => { const a = pos[f.id], c = pos[b], hot = (f.id === on && down.has(b)) || (b === on && up.has(f.id)); lines.push([hot, `<line x1="${a[0]}" y1="${a[1] + 22}" x2="${c[0]}" y2="${c[1] - 22}"${hot ? ' class="hot"' : ''}/>`]); })); lines.sort((a, b) => a[0] - b[0]);
+    const lines = []; F.forEach(f => f.below.forEach(b => { const a = pos[f.id], c = pos[b], hot = (f.id === on && down.has(b)) || (b === on && up.has(f.id)); lines.push([hot, `<path d="${route(a, c)}"${hot ? ' class="hot"' : ''}/>`]); })); lines.sort((a, b) => a[0] - b[0]);
     svg.setAttribute('aria-label', `Map of the ${s.total} subgroups of ${speak(sgText(S.n))}, in ${F.length} families`);
-    setHTML(svg, sizes.map((o, r) => `<text class="size" x="4" y="${24 + r * rh + 19}">${o}</text>`).join('') + lines.map(l => l[1]).join('') + F.map(f => { const a = pos[f.id], m = f.members.length; return `<g role="button" tabindex="0" data-fam="${f.id}" class="${f.id === on ? 'on' : down.has(f.id) ? 'in' : ''}" aria-pressed="${f.id === on}" aria-label="${plain(f.pg.sch.replace(/[^₀-₉ᵥₛₕₔᵢ]/g, '')) ? f.pg.sch[0] + plain(f.pg.sch.slice(1)) : f.pg.sch}, ${f.order} moves, ${speak(G.group(f.sg).text)}${m > 1 ? `, ${m} of them` : ''}"><rect x="${a[0] - a[2] / 2}" y="${a[1] - 22}" width="${a[2]}" height="44" rx="8"/><text x="${a[0]}" y="${a[1] - 6}">${svgset(f.pg.sch)}</text><text class="sym" x="${a[0]}" y="${a[1] + 15}">${svgset(G.group(f.sg).text)}</text>${m > 1 ? `<text class="many" x="${a[0] + a[2] / 2 - 3}" y="${a[1] - 10}">${m}</text>` : ''}</g>`; }).join(''));
+    setHTML(svg, sizes.map((o, r) => `<text class="size" x="4" y="${24 + r * rh + 19}">${o}</text>`).join('') + lines.map(l => l[1]).join('') + F.map(f => { const a = pos[f.id], m = f.members.length; return `<g role="button" tabindex="0" data-fam="${f.id}" class="${f.id === on ? 'on' : down.has(f.id) ? 'in' : on >= 0 && !up.has(f.id) ? 'off' : ''}" aria-pressed="${f.id === on}" aria-label="${plain(f.pg.sch.replace(/[^₀-₉ᵥₛₕₔᵢ]/g, '')) ? f.pg.sch[0] + plain(f.pg.sch.slice(1)) : f.pg.sch}, ${f.order} moves, ${speak(G.group(f.sg).text)}${m > 1 ? `, ${m} of them` : ''}"><rect x="${a[0] - a[2] / 2}" y="${a[1] - 22}" width="${a[2]}" height="44" rx="8"/><text x="${a[0]}" y="${a[1] - 6}">${svgset(f.pg.sch)}</text><text class="sym" x="${a[0]}" y="${a[1] + 15}">${svgset(G.group(f.sg).text)}</text>${m > 1 ? `<text class="many" x="${a[0] + a[2] / 2 - 3}" y="${a[1] - 10}">${m}</text>` : ''}</g>`; }).join(''));
   }
   // where else in the lab the same moves are left: a distortion, or a k point
   function links(fam) {
@@ -453,27 +463,29 @@
 
   // ---------- everything around the pictures ----------
   const HEAD = [['E', o => o.name.html === 'E'], ['Turns', o => o.el.det > 0 && o.el.axis], ['Inversion', o => o.el.kind === '-1'], ['Turn and reflect', o => o.el.det < 0 && o.el.axis], ['Mirrors and glides', o => o.el.kind === 'm']];
-  const opBtn = (o, i, on, cls) => `<button type="button" class="op-btn ${cls || ''}" data-i="${i}" aria-pressed="${on}"><b>${nm(o)}</b><span>${short(o)}</span></button>`;
+  const opBtn = (o, i, on, cls) => `<button type="button" class="op-btn ${cls || ''}" data-i="${i}" aria-pressed="${on}" tabindex="${on ? 0 : -1}"><b>${nm(o)}</b><span>${short(o)}</span></button>`;
   function listOps() {
     $('oplist').dataset.n = ''; let h = ''; const sec = (t, l) => (l.length ? `<h4>${t}</h4>${l.join('')}` : '');
     if (mode === 'ops') {
-      const l = moveList(), sl = slides(); h = HEAD.map(([t, f]) => sec(t === 'E' ? 'Identity' : t, l.map((o, i) => (f(o) ? opBtn(o, i, i === S.op) : '')).filter(Boolean))).join('') + sec('Slides', sl.map((o, i) => `<button type="button" class="op-btn" data-i="${l.length + i}" aria-pressed="${l.length + i === S.op}"><b>t</b><span>slide by ${pt(o.op.w)}</span></button>`));
+      const l = moveList(), sl = slides(); h = HEAD.map(([t, f]) => sec(t === 'E' ? 'Identity' : t, l.map((o, i) => (f(o) ? opBtn(o, i, i === S.op) : '')).filter(Boolean))).join('') + sec('Slides', sl.map((o, i) => `<button type="button" class="op-btn" data-i="${l.length + i}" aria-pressed="${l.length + i === S.op}" tabindex="${l.length + i === S.op ? 0 : -1}"><b>t</b><span>slide by ${pt(o.op.w)}</span></button>`));
     } else if (mode === 'break') {
       const b = broken(); h = [['new', 'New symmetries'], ['kept', 'Still symmetries'], ['changed', 'Now need a slide'], ['lost', 'Broken']].map(([k, t]) => sec(t, b.list.map((o, i) => (o.state === k ? opBtn(o, i, i === S.bop, 'is-' + k) : '')).filter(Boolean))).join('');
     } else {
-      const s = kScene(); h = [[true, 'Survive at this k'], [false, 'Move k somewhere else']].map(([k, t]) => sec(t, s.list.map((o, i) => { const e = s.t.els[o.i]; return o.keep === k ? `<button type="button" class="op-btn ${k ? '' : 'is-lost'}" data-i="${i}" aria-pressed="${i === S.kop}"><b>${nm(e)}</b><span>${e.name.where || (e.name.html === 'E' ? 'identity' : 'inversion')}</span></button>` : ''; }).filter(Boolean))).join('');
+      const s = kScene(); h = [[true, 'Survive at this k'], [false, 'Move k somewhere else']].map(([k, t]) => sec(t, s.list.map((o, i) => { const e = s.t.els[o.i]; return o.keep === k ? `<button type="button" class="op-btn ${k ? '' : 'is-lost'}" data-i="${i}" aria-pressed="${i === S.kop}" tabindex="${i === S.kop ? 0 : -1}"><b>${nm(e)}</b><span>${e.name.where || (e.name.html === 'E' ? 'identity' : 'inversion')}</span></button>` : ''; }).filter(Boolean))).join('');
     }
-    setHTML($('oplist'), h);
+    setHTML($('oplist'), h); if (!$('oplist').querySelector('.op-btn[tabindex="0"]')) { const b = $('oplist').querySelector('.op-btn'); if (b) b.tabIndex = 0; }
   }
   const mat3 = (W, w) => `<div class="mat">${W.map((r, i) => r.map(v => `<span>${num(v)}</span>`).join('') + `<span></span><span>${num(w[i])}</span>`).join('')}</div>`;
   const text = o => o.W.map((r, i) => { let s = ''; r.forEach((v, k) => { if (Math.abs(v) < 1e-6) return; const a = Math.abs(v); s += (v < 0 ? '−' : s ? '+' : '') + (Math.abs(a - 1) < 1e-6 ? '' : num(a)) + 'xyz'[k]; }); const w = o.w[i]; return s + (Math.abs(w) > 1e-6 ? (w < 0 ? '' : '+') + num(w) : ''); }).join(', ');
   const seitz = o => (norm(o.op.w) < 1e-6 ? full(o) : `{${nm(o)}|${pt(o.op.w).replace(/ /g, '')}}`);
+  // in a centred lattice the same reflection comes with several slides, and each has its own letter
+  const alsoGlide = o => { const cv_ = G.group(S.n).cv, e = o.el; if (mode !== 'ops' || cv_.length < 2 || e.kind !== 'm' || e.letter === 'm') return []; const l = cv_.slice(1).map(c => C.rigid({ W: o.op.W, w: C.mod1(add(o.op.w, c)) }, [[0, 0, 0]], block().M).letter); return [...new Set(l)].filter(q => 'abcn'.includes(q) && q !== e.letter).sort(); };
   function opCard(o, extra, matrix = true) {
-    const e = o.el, l = [`<p>${sentence(o)}</p>`]; setHTML($('pb-title'), `The move you picked: ${e.kind === 't' ? (mode === 'ops' ? `the slide t = ${pt(o.op.w)}` : 'a slide') : full(o)}`);
+    const e = o.el, l = [`<p>${sentence(o)}</p>`]; setHTML($('pb-title'), `The move you picked: ${e.kind === 't' ? (mode === 'ops' ? `the slide t = ${pt(o.op.w)}` : 'a slide') : full(o) + (o.bare ? ', without its slide' : '')}`);
     if (e.kind === '-1') l.push(`<p>The point is at ${pt(e.x0)}, in units of a, b and c.</p>`); else if (e.axis && e.where) l.push(`<p>The axis is the line ${G.group && e.where.split(';')[0].replace(/-/g, '−').replace(/\d+\/\d+/g, m => UNI[m] || m).replace(/,/g, ', ')}.</p>`);
     if (e.kind === 't' || (e.slide && norm(e.slide) > 1e-6 && e.kind !== '1')) l.push(`<p>The slide is ${pt(e.tin)} in units of a, b and c.</p>`);
     if (extra) l.push(`<p>${extra}</p>`);
-    if (matrix) l.push(`<p style="margin-bottom:4px">As a matrix and a shift, in cell coordinates:</p>${mat3(o.op.W, o.op.w)}<p>It sends (x, y, z) to <code>${text(o.op)}</code>.${e.sym && e.kind !== 't' && e.kind !== '1' ? ` ${e.screw ? `The International Tables call this a ${screw(e)}.` : e.kind === 'm' && e.letter !== 'm' ? `The International Tables call this a glide of type ${e.letter}.` : `The International Tables write this move as ${e.sym.replace(/^-(\d)/, '<span class="ovl">$1</span>').replace(/[⁺⁻]/, m => `<sup>${m === '⁺' ? '+' : '−'}</sup>`)}.`}` : ''}</p>`);
+    if (matrix) l.push(`<p style="margin-bottom:4px">As a matrix and a shift, in cell coordinates:</p>${mat3(o.op.W, o.op.w)}<p>It sends (x, y, z) to <code>${text(o.op)}</code>.${e.sym && mode !== 'break' && e.kind !== 't' && e.kind !== '1' ? ` ${e.screw ? `The International Tables call this a ${screw(e)}.` : e.kind === 'm' && e.letter !== 'm' ? `The International Tables call this a glide of type ${e.letter}.${(l2 => (l2.length ? ` Follow it with a slide of the lattice, and the same reflection is also a glide of type ${l2.join(' and ')}.` : ''))(alsoGlide(o))}` : `The International Tables write this move as ${e.sym.replace(/^-(\d)/, '<span class="ovl">$1</span>').replace(/[⁺⁻]/, m => `<sup>${m === '⁺' ? '+' : '−'}</sup>`)}.`}` : ''}</p>`);
     setHTML($('opcard'), l.join(''));
   }
   const count_ = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -487,18 +499,20 @@
         const count = {}; s.base.forEach(a => { count[a.el] = (count[a.el] || 0) + 1; }); const prim = s.base.length / g.cv.length;
         stats([['Group', g.html, `number ${g.n} of 230`], ['Point group', pg.sch, `${count_(l.length, 'operation')}, also written ${pgHTML(pg.hm)}`], ['Must slide', need ? `${need} of ${l.length}` : 'None', need ? 'screws and glides' : 'every move works without one'], ['Atoms', prim, `in the smallest cell${g.cv.length > 1 ? `, ${s.base.length} in the one drawn` : ''}`]]);
         $('st-title').innerHTML = typeset(`${cr.name}, ${g.html}`); $('st-cap').textContent = 'Pick a move. The whole crystal makes it. Drag the picture to turn it.';
-        legend(Object.entries(paletteOf(cr)).map(([e, q]) => [q, 'swatch--stem', e]).concat(c.el.axis || c.el.kind === 'm' ? [[elCol(c.el), '', c.el.kind === 'm' ? kindWord(c.el) + ' plane' : 'axis']] : [], [[BRAND, 'swatch--dash', 'the block, moving'], [ORANGE, 'swatch--stem', 'flag on the block (gold: mirror-reversed)']]));
-        setHTML($('info'), p > 0.999 ? (c.el.kind === '1' ? 'Nothing moved, so nothing changed.' : '<b>Every atom has landed on an atom of the same kind.</b> The crystal looks exactly as it did before, so this move is one of its symmetries.') : p > 0.001 ? 'The faint crystal is where it started. The solid one is moving.' : cr.why ? `<b>${cr.name}:</b> ${cr.why}${cr.note ? ` <i>${cr.note}</i>` : ''}` : `<b>Why you meet ${g.html}:</b> ${info.why}`);
+        $('bare').hidden = !(c.bare || slidesToo(c)); $('bare').setAttribute('aria-pressed', !!c.bare);
+        legend(Object.entries(paletteOf(cr)).map(([e, q]) => [q, 'swatch--stem', e]).concat(s.bonds.length ? [[BOND, '', 'bond']] : [], [[RIM, '', 'edge of the cell']], c.el.axis || c.el.kind === 'm' ? [[c.bare ? CORAL : elCol(c.el), '', c.el.kind === 'm' ? kindWord(c.el) + ' plane' : 'axis']] : [], c.bare ? [[CORAL, 'swatch--ring', 'atom that misses']] : [], [[BRAND, 'swatch--dash', 'the block, moving'], [ORANGE, 'swatch--stem', 'flag on the block (gold: mirror-reversed)']]));
+        setHTML($('info'), c.bare ? (p > 0.999 ? `<b>${res && res.miss ? res.miss : 'Some'} of the ${res ? res.seen : ''} atoms in the cell miss.</b> Without its slide, this ${c.el.kind === 'm' ? 'reflection' : 'turn'} is not a symmetry of the crystal.` : `The slide is left out. Watch where the atoms land after the ${c.el.kind === 'm' ? 'reflection' : 'turn'} alone.`) : p > 0.999 ? (c.el.kind === '1' ? 'Nothing moved, so nothing changed.' : '<b>Every atom has landed on an atom of the same kind.</b> The crystal looks exactly as it did before, so this move is one of its symmetries.') : p > 0.001 ? 'The faint crystal is where it started. The solid one is moving.' : cr.why ? `<b>${cr.name}:</b> ${cr.why}${cr.note ? ` <i>${cr.note}</i>` : ''}` : `<b>Why you meet ${g.html}:</b> ${info.why}`);
       } else {
         const st = C.stabiliser(g, S.x), sp = C.pointName(st.map(o => o.W)), thing = S.draw === 'flags' ? 'shape' : 'atom', tot = g.all.length, m = tot / st.length;
         stats([['Group', g.html, `number ${g.n} of 230`], ['Point group', pg.sch, count_(l.length, 'operation')], ['Copies per cell', m, st.length === 1 ? (g.cv.length > 1 ? `${count_(l.length, 'operation')} × ${g.cv.length} lattice points` : 'one for every operation') : `${tot} copies, merged in ${st.length}s`], ['Site symmetry', sp.sch, st.length === 1 ? 'nothing special here' : `${st.length} moves leave it in place`]]);
         $('st-title').innerHTML = typeset(`${g.html}: one ${S.draw === 'flags' ? 'shape' : 'atom'} and its copies`); $('st-cap').textContent = coarse ? `Drag the ringed ${thing} and the others follow. Swipe sideways to turn the picture.` : `Drag any ${thing} and the others follow. Drag the background to turn the picture.`;
         legend(S.draw === 'flags' ? [[SLATE, 'swatch--stem', 'copy'], [GOLD, 'swatch--stem', 'mirror-image copy'], [BRAND, 'swatch--ring', 'the first one']] : [[SLATE, 'swatch--stem', 'atom'], ...(st.length === 1 && g.reps.some(r => r.det < 0) ? [[SLATE, 'swatch--ring', 'white dot: mirror-image copy']] : []), [BRAND, 'swatch--ring', 'the first one']]);
-        setHTML($('info'), p > 0.999 ? `<b>Every ${thing} has landed on ${thing === 'atom' ? 'an atom' : 'a shape'}.</b>` : st.length > 1 ? `The ${thing} is at ${pt(S.x)}, a special position: ${st.length} moves leave it where it is, so its copies land on top of each other. Drag it off and they come apart.` : `The ${thing} is at a general position, ${pt(S.x.map(v => Math.round(v * 100) / 100))}. ${g.all.length === g.cv.length ? 'This group has no axis, mirror or centre, so copies never merge.' : merges(S.n) ? 'Drag it onto an axis, a mirror or a centre and copies merge. It snaps when it is near one.' : 'Every move of this group slides, so copies never merge.'}`);
+        setHTML($('info'), p > 0.999 ? `<b>Every ${thing} has landed on ${thing === 'atom' ? 'an atom' : 'a shape'}.</b>` : st.length > 1 ? `The ${thing} is at ${pt(S.x)}, a special position: ${st.length} moves leave it where it is, so its copies land on top of each other. Drag it off and they come apart.` : `The ${thing} is at a general position, ${pt(S.x.map(v => Math.round(v * 100) / 100))}. ${g.all.length === g.cv.length ? 'This group has no axis, mirror or centre, so copies never merge.' : merges(S.n) ? 'Drag it onto an axis, a mirror or a centre and copies merge. It snaps when it is near one.' : 'Every move of this group slides, so copies never merge.'}${tot > 48 ? ` With ${m} copies the cell is crowded. A smaller group, such as Pmm2 or P4mm, shows the idea more clearly.` : ''}`);
+        $('bare').hidden = true;
       }
       const w = along().what; $('pa-title').textContent = w === 'axis' ? 'Seen along the axis' : w === 'plane' ? 'Seen edge-on to the plane' : 'Seen along c'; $('pa-cap').textContent = w === 'plane' ? 'The plane is the line down the middle. Paler atoms are farther away. Rings show the moving atoms.' : 'Paler atoms are farther away. Rings show the moving atoms.';
       $('second').setAttribute('aria-label', 'The crystal seen along the chosen axis or plane'); cv.setAttribute('aria-label', S.draw === 'crystal' ? `${cr.name}, a crystal with symmetry ${speak(g.text)}. Arrow keys turn it.` : `One atom and its copies in ${speak(g.text)}. Arrow keys turn the picture.`);
-      const e = c.el; opCard(c, e.kind === 't' ? 'Slides like this one come with every crystal. The point group leaves them out.' : e.screw ? `No copy of this turn works without a slide. It is a screw: after ${Math.abs(+e.kind)} of them, the crystal has moved along the axis by whole lattice steps.` : e.kind === 'm' && e.letter !== 'm' ? 'No copy of this reflection works without a slide. Made twice, it is a slide by a whole lattice step.' : '');
+      const e = c.el; if (c.bare) opCard(c, 'The slide is left out here, so this is not a move of the group. Play it, and red rings mark the atoms that miss.', false); else opCard(c, e.kind === 't' ? 'Slides like this one come with every crystal. The point group leaves them out.' : e.screw ? `No copy of this turn works without a slide. It is a screw: after ${Math.abs(+e.kind)} of them, the crystal has moved along the axis by whole lattice steps.` : e.kind === 'm' && e.letter !== 'm' ? 'No copy of this reflection works without a slide. Made twice, it is a slide by a whole lattice step.' : '');
     } else if (mode === 'mult') {
       const l = moveList(), t = tab(), [i, j] = S.cell, A = l[i], B = l[j], q = prod(), K = l[q.k], back = t.cells[j][i], ex = norm(q.extra) > 1e-6, N = l.length;
       stats([['Group', g.html, `number ${g.n} of 230`], ['Moves', N, `point group ${pgOf(S.n).sch}`], ['Order matters?', t.abelian ? 'No' : 'Yes', t.abelian ? 'every pair commutes, up to slides' : 'some pairs do not commute'], ['This cell', `${nm(A)} ${nm(B)} = ${nm(K)}`, `${full(B)} first, then ${full(A)}`]]);
@@ -518,10 +532,10 @@
       $('pa-title').textContent = 'How the symmetry falls'; $('pa-cap').textContent = 'Each step down loses operations. The filled box is your crystal now. Click another to go there.'; cv.setAttribute('aria-label', `${c.name}, symmetry ${speak(sgText(b.sg))}`);
       opCard(cur, cur.state === 'lost' ? 'The distorted crystal does not have this move. Play it to see the atoms miss.' : cur.state === 'changed' ? 'Before the distortion this worked without a slide. Now it needs one.' : cur.state === 'new' ? 'The undistorted crystal did not have this move. Its name uses the axes of the new cube, which is turned by 45° about c.' : '', cur.state !== 'lost');
     } else if (mode === 'k') {
-      const s = kScene(), N = s.list.length, K = s.keep.length, cur = s.list[Math.min(S.kop, N - 1)], e = s.t.els[cur.i], big = s.pg.big, plainK = s.flat || g.symmorphic;
-      stats([['Point', s.name ? kSay(s.name).replace('k = ', '') : K === 1 ? 'General' : 'In between', `k = ${pt(S.k)}`], ['Survive', `${K} of ${N}`, `${g.html} has point group ${pgOf(S.n).sch}`], ['Little co-group', s.pg.sch, K === 1 ? 'only the identity' : `also written ${pgHTML(s.pg.hm)}`], ['Equal energies', s.star.length, s.star.length === 1 ? 'k stands alone' : `${N} operations ÷ ${K}`]]);
+      const s = kScene(), N = s.list.length, K = s.keep.length, cur = s.list[Math.min(S.kop, N - 1)], e = s.t.els[cur.i], big = s.pg.big, plainK = s.flat || g.symmorphic, both = s.star.some(q => C.inRecip(add(q, S.k), g.cv));   // both: some move of the crystal sends k to -k
+      stats([['Point', s.name ? kSay(s.name).replace('k = ', '') : K === 1 ? 'General' : 'In between', `k = ${pt(S.k)}`], ['Survive', `${K} of ${N}`, `${g.html} has point group ${pgOf(S.n).sch}`], ['Little co-group', s.pg.sch, K === 1 ? 'only the identity' : `also written ${pgHTML(s.pg.hm)}`], ['Points like <span class="sym">k</span>', s.star.length, s.star.length === 1 ? (both ? 'k stands alone' : 'and one more, −k, by time reversal') : `with equal energies: ${N} ÷ ${K}${both ? '' : ', and as many again at −k'}`]]);
       $('st-title').innerHTML = typeset(`Brillouin zone: ${crystalOf().name}`); $('st-cap').textContent = 'Click a named point, or walk along the gold path. Drag to turn the zone.';
-      legend([[PURPLE, 'swatch--stem', 'k'], ['#8a6bbf', 'swatch--ring', 'same energies as k'], [GOLD, '', 'the walk'], [cur.keep ? TEAL : CORAL, 'swatch--ring', 'where the move sends k']]);
+      legend([[PURPLE, 'swatch--stem', 'k'], ['#8a6bbf', 'swatch--ring', 'where moves of the crystal send k: same energies'], [GOLD, '', 'the walk'], [cur.keep ? TEAL : CORAL, 'swatch--ring', 'where the move sends k']]);
       const st = s.stick, lv = s.levels, least = lv[0], NUM = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 6: 'six' }, IN = { 2: 'in pairs', 3: 'in threes', 4: 'in fours', 6: 'in sixes' }, say = s.name === 'Γ' ? 'Γ is k = 0. Every operation leaves it alone, so the whole point group survives.' : K === N ? N === 1 ? 'This group has only the identity, so every k is like every other. The picture still repeats from one zone to the next.' : `Every operation survives at ${s.name ? kSay(s.name) : 'this k'}, just as at Γ. The images of k differ from it only by reciprocal lattice vectors.` : K === 1 ? 'Nothing survives but the identity. At a k like this, the turns and reflections of the crystal alone never force two bands to meet.' : `${K} operations survive. A Bloch state here is labelled by an irrep of the little group, and the label tells you how it changes under each of them.`;
 setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.length === 1 ? IN[least] : 'at least in pairs'}.</b> The card below says why.` : ''));
       const pts = drawStrip(); $('pa-title').textContent = 'Symmetry along the walk'; $('pa-cap').textContent = `How many operations survive at each k. Click to go there.${pts.p.concat(pts.s).some(q => q.stick) ? ' Orange: bands stuck together.' : ''}`;
@@ -529,7 +543,11 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
       setHTML($('pb-title'), `The operation you picked: ${full(e)}`);
       const Gv = cur.G.map(num), normal = C.plain(S.n, S.k), mate = plainK && !st ? C.pairs(S.n, S.k) : null, most = lv[lv.length - 1], deg = big === 1 ? 'one, so on their own they force no bands to meet' : `${NUM[big]}, so up to ${NUM[big]} bands can be forced to share one energy`;
       const share = lv.length === 1 ? (least === 1 ? 'every energy belongs to a single band' : `every energy is shared by ${NUM[least]} bands`) : `an energy can belong to ${lv.slice(0, -1).map(q => NUM[q]).join(', ')} or ${NUM[most]} bands`;
-      const why = st ? `${full(s.t.els[st.i])} needs a slide in this group. Follow it with time reversal and k comes back to itself. Make the pair twice, and the state is multiplied by −1. That cannot happen to a single band, so every band here has a partner.${most > 2 ? ' The other moves can join pairs together.' : ''}` : K === 1 ? '' : normal ? `The largest irrep of ${s.pg.sch} has dimension ${deg}.${most > big ? ` Time reversal adds something here${mate !== null ? `: combined with ${full(s.t.els[mate])}, it` : ': it'} makes two different irreps share one energy.` : ''}` : `At this k the slides bring in extra phases, so the point group's own table of irreps is not enough.${least > 1 ? ' With those phases, and with time reversal, no state here can stand alone.' : ''}`;
+      const sent = o => C.inRecip(add(s.list[o].q, S.k), g.cv), self = plainK && mate === null && most > big ? s.list.map((_, i) => i).filter(i => sent(i) && Math.abs(+s.t.els[i].el.kind) === 4)[0] : undefined;
+      const joined = plainK && mate === 0 ? 'irreps that are complex conjugates of each other share one energy' : null, pairsUp = normal && (most > big || (/^T[ₕ]?$/.test(s.pg.sch) && lv.includes(2)));
+      const adds = !pairsUp ? '' : self !== undefined ? ` Time reversal adds something here. ${full(s.t.els[self])} sends k to −k, and time reversal brings it back. Made twice, the pair is C₂, so an irrep that changes sign under C₂ is joined to a second copy of itself.` : joined ? ` Time reversal adds something here: ${joined}.` : mate ? ` Time reversal adds something here: combined with ${full(s.t.els[mate])}, it makes two different irreps share one energy.` : ` Time reversal adds something here: it gives ${least > 1 ? 'every irrep' : 'some irreps'} a partner of the same energy.`;
+      const twice = st && st.R.filter(v => Math.abs(v) > 1e-6).length === 1 && Math.abs(Math.abs(st.R.find(v => Math.abs(v) > 1e-6)) - 1) < 1e-6 ? `slides the crystal by one whole cell along ${'abc'[st.R.findIndex(v => Math.abs(v) > 1e-6)]}` : st ? `is the lattice slide ${pt(st.R)}` : '';
+      const why = st ? `${full(s.t.els[st.i])} is a ${kindWord(s.t.els[st.i].el)} in this group. Made twice, it ${twice}, and at this k that slide multiplies every wave by −1. Now follow the move with time reversal. The pair keeps k, and made twice it also gives −1. That cannot happen to a single band, so every band here has a partner.${most > 2 ? ' The other moves can join pairs together.' : ''}` : K === 1 ? '' : normal ? `The largest irrep of ${s.pg.sch} has dimension ${deg}.${adds}` : `At this k the slides bring in extra phases, so the point group's own table of irreps is not enough.${least > 1 ? ' With those phases every irrep has dimension two or more, so no state here can stand alone, even without time reversal.' : ''}`;
       setHTML($('opcard'), `<p>${cur.keep ? (norm(cur.G) < 1e-6 ? 'It leaves k exactly where it is, so it <b>survives</b>.' : `It moves k by a reciprocal lattice vector, G = (${Gv.join(', ')}). That is the same k, so it <b>survives</b>.`) : `It sends k to ${pt(cur.q)}, a different point, so it <b>does not survive</b>. The two points still have the same energies.`}</p><p><b>Bands that must meet:</b> without spin, ${share} at this k. ${why}</p><p>k is given in units of a*, b* and c*, for the cell drawn in the other tabs. Slides are left out of the list, because only the turning or reflecting part moves k.</p>`);
       setHTML($('kpoints'), s.sp.points.map(q => `<button type="button" class="chip-btn" data-k="${q.name}" aria-pressed="${q.name === s.name}">${kSay(q.name).replace('k = ', '')}</button>`).join('') + `<button type="button" class="chip-btn" data-k="any" aria-pressed="${!s.name && K === 1}">A general k</button>`);
     }
@@ -552,29 +570,34 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
   const flat = t => plainText(t).toLowerCase().replace(/[\s,()]/g, ''), plainText = t => t.replace(/−/g, '-').replace(/[₀-₉]/g, c => c.charCodeAt(0) - 0x2080);
   const inSet = (n, set) => (set === 'Common' ? !!D.group(n).set : G.group(n).system === set);
   // other names people type for the crystals and lattices
-  const ALIAS = { nacl: 'nacl', halite: 'nacl', zincblende: 'gaas', zns: 'gaas', si: 'diamond', bto: 'g38', sto: 'srtio3', ybco: 'g47' };
+  const ALIAS = { nacl: 'nacl', halite: 'nacl', salt: 'nacl', mgo: 'nacl', zincblende: 'gaas', sphalerite: 'gaas', zns: 'gaas', inas: 'gaas', halfheusler: 'gaas', si: 'diamond', ge: 'diamond', germanium: 'diamond', diamondstructure: 'diamond', bto: 'g38', sto: 'srtio3', ybco: 'g47',
+    zno: 'gan', wurtzite: 'gan', corundum: 'al2o3', ruby: 'al2o3', calcite: 'al2o3', hcp: 'mg', graphene: 'graphite', hbn: 'hbn', cu: 'cu', ag: 'cu', au: 'cu', al: 'cu', gold: 'cu', silver: 'cu', aluminium: 'cu', aluminum: 'cu', fe: 'fe', w: 'fe', na: 'fe', tungsten: 'fe', sodium: 'fe', nbas: 'g109', tise2: 'tis2', bi2te3: 'bi2se3', bi2sr2cacu2o8: 'g37', bscco: 'g37', ndfeb: 'nd2fe14b', kdp: 'g43', kh2po4: 'g43', magnetite: 'spinel', fe3o4: 'spinel', olivine: 62, 'p21/n': 14, 'p21/a': 14, 'p21/b': 14, 'p2/n': 13, 'p2/a': 13, 'i2/a': 15, 'a2/a': 15, 'i2/m': 12, pbnm: 62, pnam: 62, pcmn: 62, pmcn: 62, abm2: 39, aba2: 41, cmca: 64, cmma: 67, ccca: 68 };
+  // other words for a topic, as the captions of the crystals have it
+  const TOPIC = { cuprate: 'copper oxide', cuprates: 'copper oxide', 'charge density wave': 'charge-density wave', cdw: 'charge-density wave', 'heavy fermion': 'heavy-fermion', 'spin peierls': 'spin-peierls', 'half-heusler': 'halfheusler', 'half heusler': 'halfheusler' };
   const has = (n, f) => G.group(n).reps.some(f), fixed = n => { const l = G.group(n).reps; return [0, 1, 2].some(i => { const v = [0, 0, 0]; l.forEach(o => [0, 1, 2].forEach(k => { v[k] += o.W[k][i]; })); return norm(v) > 1e-6; }); };
   // words that stand for a whole set of groups
   const KINDS = { fcc: n => G.group(n).system === 'cubic' && G.group(n).cen === 'F', bcc: n => G.group(n).system === 'cubic' && G.group(n).cen === 'I', centrosymmetric: n => has(n, o => [0, 1, 2].every(i => o.W[i][i] === -1) && det3(o.W) < 0), noncentrosymmetric: n => !KINDS.centrosymmetric(n), chiral: n => !has(n, o => det3(o.W) < 0), polar: fixed, symmorphic: n => G.group(n).symmorphic };
   // the groups that match, best first, each with the crystal that matched
-  function found(q) {
-    const t = flat(q.replace(/[_#{}$]/g, '').replace(/^\s*(no\.?|number|group|sg)\s*(?=\d)/i, '')), bare = t.replace(/-/g, ''), nums = D.GROUPS.map(g => g.n); if (!t) return null;
+  function found(q0) {
+    const q = TOPIC[q0.trim().toLowerCase()] || q0, t = flat(q.replace(/[_#{}$]/g, '').replace(/^\s*(no\.?|number|group|sg)\s*(?=\d)/i, '')), bare = t.replace(/-/g, ''), nums = D.GROUPS.map(g => g.n); if (!t) return null;
     const plainly = l => l.map(n => ({ n, id: D.group(n).ids[0] }));
     if (/^\d+$/.test(t) && +t >= 1 && +t <= 230) return plainly([+t].concat(nums.filter(m => m !== +t && String(m).startsWith(t))));
     if (SETS.some(([id]) => id === t)) return plainly(nums.filter(n => G.group(n).system === t)); if (KINDS[t]) return plainly(nums.filter(KINDS[t]));
     const symbol = n => flat(G.group(n).text), pg = memo('pgs', () => nums.map(n => { const p = C.pointName(G.group(n).reps.map(o => o.W)); return [(p.sch[0] + plain(p.sch.slice(1))).toLowerCase(), flat(p.hm)]; })), same = nums.filter(n => pg[n - 1].includes(t));
     if (same.length) return plainly(nums.filter(n => symbol(n) === t && !same.includes(n)).concat(same.sort((a, b) => (symbol(b) === t) - (symbol(a) === t) || a - b)));
-    const words = q.trim().toLowerCase(), says = (x, w) => (' ' + (x || '').toLowerCase()).split(/[^\p{L}\p{N}-]+/u).join(' ').includes(' ' + w), other = ALIAS[t];
+    const words = plainText(q.trim()).toLowerCase(), parts = x => (' ' + plainText(x || '').toLowerCase()).split(/[^\p{L}\p{N}-]+/u).join(' ') + ' ', says = (x, w) => parts(x).includes(' ' + w + (w.length < 4 ? ' ' : '')), other = ALIAS[t], bits = id => plainText(D.crystal(id).name).toLowerCase().split(/[\s,]+/);
     const hit = g => {
       const s = symbol(g.n), b = s.replace(/-/g, ''), rank = s === t ? 0 : b === bare ? 1 : b.startsWith(bare) && bare.length > 1 ? 2 : 9; if (rank < 9) return [rank, g.ids[0]];
-      const names = g.ids.map(id => [id, flat(D.crystal(id).name)]), id = g.ids.find(i => i === other) || (names.find(n => n[1] === t || n[1].split(',').includes(t)) || [])[0]; if (id) return [3, id];
-      const part = names.find(n => n[1].includes(t)); if (part) return [4, part[0]];
-      if (words.length < 4) return null; const told = g.ids.find(i => says(D.crystal(i).why, words)); return told ? [5, told] : says(g.why, words) ? [5, g.ids[0]] : null;
+      if (other === g.n) return [1, g.ids[0]];
+      const names = g.ids.map(id => [id, flat(D.crystal(id).name)]), id = g.ids.find(i => i === other) || (names.find(n => n[1] === t || bits(n[0]).includes(t)) || [])[0]; if (id) return [id === other ? 2.5 : 3, id];
+      const part = t.length > 1 && names.find(n => n[1].includes(t)); if (part) return [4, part[0]];
+      if (words.length < 3) return null; const told = g.ids.find(i => says(D.crystal(i).why, words)); return told ? [5, told] : says(g.why, words) ? [5, g.ids[0]] : null;
     };
-    return D.GROUPS.map(g => [hit(g), g.n]).filter(r => r[0]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(r => ({ n: r[1], id: r[0][1] }));
+    const l = D.GROUPS.map(g => [hit(g), g.n]).filter(r => r[0]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(r => ({ n: r[1], id: r[0][1] }));
+    return !l.length && /[a-z]{4,}s$/i.test(words) ? found(words.slice(0, -1)) : l;
   }
   function pickers() {
-    const chip = (n, id, name) => `<button type="button" class="chip-btn chip-btn--n" data-n="${n}"${id ? ` data-id="${id}"` : ''} aria-pressed="${n === S.n && (!id || !name || id === S.cr)}" title="${D.group(n).ids.map(i => D.crystal(i).name).join(', ')}"><small>${n}</small>${sgHTML(n)}${name ? `<em>${D.crystal(id).name}</em>` : ''}</button>`, chips = l => `<div class="chips">${l.map(n => chip(n)).join('')}</div>`;
+    const chip = (n, id, name) => `<button type="button" class="chip-btn chip-btn--n" data-n="${n}"${id ? ` data-id="${id}"` : ''} aria-pressed="${n === S.n && (!id || !name || id === S.cr)}" title="${D.group(n).ids.map(i => D.crystal(i).name).join(', ')}"><small>${n}</small> ${sgHTML(n)}${name ? `<em>${D.crystal(id).name}</em>` : ''}</button>`, chips = l => `<div class="chips">${l.map(n => chip(n)).join('')}</div>`;
     const q = $('find').value.trim(), l = q ? found(q) : null; $('sets').hidden = !!l;
     setHTML($('sets'), SETS.map(([id, t]) => `<button type="button" class="chip-btn" data-set="${id}" aria-pressed="${id === S.set}">${t}</button>`).join(''));
     const list = l ? (l.length ? `<p class="ctrl__hint">${l.length === 1 ? 'One group matches' : l.length + ' groups match'}. Press Enter to open the first.</p><div class="chips">${l.map(o => chip(o.n, o.id, l.length <= 24)).join('')}</div>` : '<p class="ctrl__hint">No group or crystal matches. Try a number from 1 to 230, a symbol such as Pnma, a formula such as VO2, or a word such as Weyl.</p>')
@@ -585,6 +608,7 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
   function controls() {
     all('[data-modes]').forEach(e => { e.hidden = !e.dataset.modes.split(' ').includes(mode); }); all('.mode-intro').forEach(e => { e.hidden = e.dataset.for !== mode; });
     all('.tab').forEach(t => { const on = t.dataset.mode === mode; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on) $('lab').setAttribute('aria-labelledby', t.id); });
+    all('.hop [data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode)); $('hop-name').textContent = mode === 'break' ? distort().name : crystalOf().name;
     setHTML($('presets'), PRESETS.map(([id, name, n]) => `<button type="button" class="preset" data-preset="${id}" aria-pressed="${S.cr === id}"><strong>${name}</strong><span>${sgHTML(n)}</span></button>`).join(''));
     pickers();
     const cr = crystalOf(), ids = D.group(S.n).ids; setHTML($('materials'), ids.map(id => `<button type="button" class="chip-btn" data-cr="${id}" aria-pressed="${id === S.cr}">${D.crystal(id).name}</button>`).join(''));
@@ -595,10 +619,21 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
     if (bx.dataset.c !== c.id) { bx.dataset.c = c.id; bx.innerHTML = c.sliders.map(s => `<div class="ctrl"><div class="ctrl__row"><label for="s-${s.id}">${s.label}</label><output id="o-${s.id}"></output></div><input type="range" id="s-${s.id}" data-s="${s.id}" min="${s.min}" max="${s.max}" step="${s.step}"></div>`).join('') + (c.choice ? `<div class="ctrl"><span class="ctrl__name">${c.choice.label}</span><div class="seg" role="group" aria-label="${c.choice.label}">${c.choice.options.map(([d, l]) => `<button type="button" data-dir="${d}">${l}</button>`).join('')}</div></div>` : ''); }
     c.sliders.forEach(s => { $('s-' + s.id).value = v[s.id]; $('o-' + s.id).textContent = s.show ? s.show(v[s.id]) : v[s.id] + (s.unit[0] === '%' ? ' ' : '') + s.unit; }); all('[data-dir]', bx).forEach(b => b.setAttribute('aria-pressed', b.dataset.dir === v.dir));
   }
+  // the address remembers the group, the crystal, the experiment and a named k, so that a link opens the same picture
+  let touched = false; const nameOfK = () => { const q = kGeo().sp.points.find(o => norm(sub(o.k, S.k)) < 1e-6); return q ? q.name : ''; };
+  function address() {
+    if (!touched) return; const k = mode === 'k' ? nameOfK() : mode === 'break' ? S.dc : '', to = '#' + [S.n, S.cr, mode].concat(k ? encodeURIComponent(k) : []).join('-');
+    if (to !== location.hash) try { history.replaceState(null, '', to); } catch (e) { touched = false; }
+  }
+  function openAddress() {
+    let m; try { m = decodeURIComponent(location.hash).match(/^#(\d{1,3})-(\w+)-(ops|mult|sub|break|k)(?:-(.+))?$/); } catch (e) { return false; }
+    if (!m || +m[1] < 1 || +m[1] > 230) return false; const ids = D.group(+m[1]).ids; setMode(m[3]); choose(+m[1], ids.includes(m[2]) ? m[2] : undefined);
+    if (mode === 'k' && m[4] && kGeo().by[m[4]]) S.k = kGeo().by[m[4]].slice(); if (mode === 'break' && D.DISTORT.some(c => c.id === m[4])) S.dc = m[4]; return true;
+  }
   let queued = false; function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; now(); }); } }
   function second() { if (mode === 'ops') drawAlong(); else if (mode === 'mult') drawSteps(); }
   function now() {
-    controls(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub'; $('steps').hidden = mode !== 'mult'; $('tree').toggleAttribute('hidden', mode !== 'break'); $('map').toggleAttribute('hidden', mode !== 'sub');
+    controls(); address(); $('replay').textContent = mode === 'mult' ? 'Play the two moves' : 'Play the move'; $('second').hidden = mode === 'break' || mode === 'sub'; $('steps').hidden = mode !== 'mult'; $('tree').toggleAttribute('hidden', mode !== 'break'); $('map').toggleAttribute('hidden', mode !== 'sub');
     $('mag').classList.toggle('mag-view--mult', mode === 'mult' || mode === 'sub'); $('oplist').classList.toggle('op-panel--open', mode === 'mult'); $('oplist').classList.toggle('op-panel--pick', mode === 'sub'); $('pair').classList.toggle('plot-pair--map', mode === 'sub'); $('pa-box').classList.toggle('scrolls', mode === 'sub'); if (mode !== 'sub') $('pa-box').style.height = '';
     $('scrub-label').textContent = mode === 'k' ? 'Walk along the path' : 'Step through the move'; $('scrub').max = mode === 'k' ? 1000 : 100; $('scrub').step = mode === 'k' ? 10 : 1; $('scrub').classList.remove('off'); $('coords').hidden = !(mode === 'ops' && S.draw !== 'crystal'); all('[data-x]').forEach(e => { if (e !== document.activeElement) e.value = +S.x[+e.dataset.x].toFixed(3); });
     if (mode === 'sub') { drawPicks(); drawTeams(); drawMap(); subPanels(); centreMap(); return; }
@@ -635,21 +670,28 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
 
   // ---------- controls ----------
   const genK = () => { const s = kGeo(); let k = [0.21, 0.13, 0.08]; while (!inZone(s, k)) k = scl(k, 0.7); return k; };
+  // where the one atom starts: on a three-fold axis in the largest groups, so that the picture is not crowded at once
+  const spot = n => (S.draw === 'atom' && G.group(n).all.length > 48 && G.group(n).system === 'cubic' ? [0.2, 0.2, 0.2] : SPOT.slice());
   function choose(n, id) {
-    const hex = Math.abs(G.group(S.n).M[0][1]) > 1e-6; rest(); S.n = n; if (!inSet(n, S.set)) S.set = D.group(n).set ? 'Common' : G.group(n).system; if (hex !== Math.abs(G.group(n).M[0][1]) > 1e-6) look(); S.cr = id || D.group(n).ids[0]; S.op = 1; S.kop = 1; S.x = SPOT.slice(); S.walk = undefined; const t = tab(), N = t.els.length, m = t.els.findIndex(e => det3(e.op.W) < 0), a = t.els.findIndex(e => Math.abs(+e.el.kind) >= 3); const at = kind => t.els.findIndex(e => e.el.kind === kind), b = m < 0 ? at('2') : at('m') >= 0 ? at('m') : m; S.cell = [Math.max(1, a), Math.max(1, b)].map(i => Math.min(N - 1, i)); const f = subs().fams; S.pick = f.length > 1 ? f[1].rep.slice() : [0]; const sp = kGeo().sp; S.k = (sp.points[1] || sp.points[0]).k.slice(); const l = C.little(n, S.k), best = l.findIndex(o => o.keep && norm(o.G) > 1e-6); S.kop = best > 0 ? best : Math.min(1, l.length - 1);
+    const hex = Math.abs(G.group(S.n).M[0][1]) > 1e-6, was = mode === 'k' ? nameOfK() : ''; rest(); S.bare = false; S.n = n; if (!inSet(n, S.set)) S.set = D.group(n).set ? 'Common' : G.group(n).system; if (hex !== Math.abs(G.group(n).M[0][1]) > 1e-6) look(); S.cr = id || D.group(n).ids[0]; S.op = 1; S.kop = 1; S.x = spot(n); S.walk = undefined; const t = tab(), N = t.els.length, m = t.els.findIndex(e => det3(e.op.W) < 0), a = t.els.findIndex(e => Math.abs(+e.el.kind) >= 3); const at = kind => t.els.findIndex(e => e.el.kind === kind), b = m < 0 ? at('2') : at('m') >= 0 ? at('m') : m; S.cell = [Math.max(1, a), Math.max(1, b)].map(i => Math.min(N - 1, i));
+    // start the table on two moves whose order matters, if there are any
+    const differ = (i, j) => t.cells[i][j] !== t.cells[j][i]; if (!t.abelian && !differ(...S.cell)) { const j = t.els.findIndex((_, q) => differ(S.cell[0], q)); if (j > 0) S.cell[1] = j; }
+    const f = subs().fams; S.pick = f.length > 1 ? f[1].rep.slice() : [0]; const sp = kGeo().sp; S.k = (sp.points.find(q => was && q.name === was) || sp.points[1] || sp.points[0]).k.slice(); const l = C.little(n, S.k), best = l.findIndex(o => o.keep && norm(o.G) > 1e-6); S.kop = best > 0 ? best : Math.min(1, l.length - 1);
   }
   const toLab = () => (window.innerWidth < 981 ? document.querySelector('.plot-card') : $('lab')).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
   function look() { const hex = mode !== 'break' && Math.abs(G.group(S.n).M[0][1]) > 1e-6; [view.yaw, view.pitch] = VIEW[mode === 'k' ? 'k' : hex ? 'hex' : 'crystal']; }
   function setMode(m) { const from = mode; mode = m; if ((m === 'k') !== (from === 'k') || (m === 'break') !== (from === 'break')) look(); rest(); if (m === 'k' || m === 'sub') hits = []; $('oplist')._h = null; $('oplist').innerHTML = ''; $('oplist').scrollTop = 0; render(); }
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; touched = true;
     if (d.mode) return setMode(d.mode);
     if (d.preset) { $('find').value = ''; const n = PRESETS.find(q => q[0] === d.preset)[2]; choose(n, d.preset); S.draw = 'crystal'; return render(); }
     if (d.set) { S.set = d.set; return render(); }
     if (d.n && b.closest('#groups')) { choose(+d.n, d.id); return render(); }
-    if (d.cr) { const at = kGeo().sp.points.findIndex(q => norm(sub(q.k, S.k)) < 1e-6); rest(); S.cr = d.cr; const pts = kGeo().sp.points; if (at >= 0 && pts[at]) S.k = pts[at].k.slice(); S.walk = undefined; return render(); }
+    if (d.cr) { const was = nameOfK(), at = kGeo().sp.points.findIndex(q => q.name === was); rest(); S.cr = d.cr; const pts = kGeo().sp.points, to = pts.find(q => was && q.name === was) || pts[at]; if (to) S.k = to.k.slice(); S.walk = undefined; return render(); }
     if (d.show) { show = d.show; return render(); }
-    if (d.draw) { rest(); S.draw = d.draw; return render(); }
+    if (d.draw) { rest(); S.draw = d.draw; S.bare = false; if (norm(sub(S.x, SPOT)) < 1e-6 || norm(sub(S.x, [0.2, 0.2, 0.2])) < 1e-6) S.x = spot(S.n); return render(); }
+    if (b.id === 'bare') { S.bare = !S.bare; return play(); }
+    if (b.id === 'full') { const card = $('stage-card'); if (document.fullscreenElement) document.exitFullscreen(); else card.requestFullscreen().catch(() => { b.hidden = true; }); return; }
     if (d.c) { rest(); S.dc = d.c; S.bop = 1; return render(); }
     if (d.dir) { rest(); S.v[S.dc].dir = d.dir; keepOp(() => {}); return render(); }
     if (d.cls) { const cl = tab().classes[+d.cls], on = cl.every(i => S.pick.includes(i)); S.pick = (on ? S.pick.filter(i => !cl.includes(i)) : [...new Set(S.pick.concat(cl))]).sort((a, c) => a - c); return now(); }
@@ -657,7 +699,7 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
     if (d.close !== undefined) { S.pick = C.closure(tab(), S.pick); return render(); }
     if (d.go) { const o = links(picked().fam)[+d.go]; if (o.dc) { setMode('break'); S.dc = o.dc; S.v[o.dc] = Object.assign({}, S.v[o.dc], o.v); S.bop = 1; } else { setMode('k'); S.k = o.k.slice(); } now(); toLab(); return; }
     if (d.k) { S.walk = undefined; S.k = d.k === 'any' ? genK() : kGeo().by[d.k].slice(); return render(); }
-    if (d.i !== undefined) { const i = +d.i; if (mode === 'k') { S.kop = i; return render(); } if (mode === 'ops') S.op = i; else S.bop = i; return play(); }
+    if (d.i !== undefined) { const i = +d.i; if (mode === 'k') { S.kop = i; return render(); } if (mode === 'ops') { S.op = i; S.bare = false; } else S.bop = i; return play(); }
     if (d.q) return load(d.q);
     if (b.id === 'see') return toLab();
     if (d.view) { if (d.view === 'reset') look(); else { const M = block().M, a = +d.view, v = [M[0][a], M[1][a], M[2][a]], L = norm(v), u = scl(v, -1 / L); view.pitch = Math.max(-1.55, Math.min(1.55, Math.asin(-u[2]))); view.yaw = Math.hypot(u[0], u[1]) < 1e-6 ? 0 : Math.atan2(u[0], u[1]); } return render(); }
@@ -670,10 +712,13 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
   keyed('tree', 'tree', k => { const v = settingsFor(distort(), +k); if (v) { rest(); keepOp(() => { S.v[S.dc] = Object.assign({}, S.v[S.dc], v); }); } });
   $('sliders').addEventListener('input', e => { const k = e.target.dataset.s; if (!k) return; rest(); keepOp(() => { S.v[S.dc] = Object.assign({}, S.v[S.dc], { [k]: +e.target.value }); }); render(); });
   $('find').addEventListener('input', () => render());
-  $('find').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const l = found(e.target.value); if (l && l.length) { choose(l[0].n, l[0].id); render(); } });
+  $('find').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const l = found(e.target.value); if (l && l.length) { touched = true; choose(l[0].n, l[0].id); render(); } });
   $('coords').addEventListener('input', e => { const i = +e.target.dataset.x, v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; rest(); S.x = S.x.slice(); S.x[i] = C.mod1([v, 0, 0])[0]; render(); });
   $('oplist').addEventListener('change', e => { if (e.target.id === 'sel-a') S.cell[0] = +e.target.value; else if (e.target.id === 'sel-b') S.cell[1] = +e.target.value; else return; play(); });
-  $('oplist').addEventListener('click', e => { if (e.target.id !== 'mcanvas' || !tg) return; const r = e.target.getBoundingClientRect(), i = Math.floor((e.clientY - r.top - tg.head) / tg.u), j = Math.floor((e.clientX - r.left - tg.head) / tg.u); if (i < 0 && j >= 0) S.cell[1] = Math.min(j, tg.N - 1); else if (j < 0 && i >= 0) S.cell[0] = Math.min(i, tg.N - 1); else if (i >= 0 && j >= 0 && i < tg.N && j < tg.N) S.cell = [i, j]; else return; play(); });
+  $('oplist').addEventListener('click', e => { if (e.target.id !== 'mcanvas' || !tg) return; const r = e.target.getBoundingClientRect(), i = Math.floor((e.clientY - r.top - tg.head) / tg.u), j = Math.floor((e.clientX - r.left - tg.head) / tg.u); if (i < 0 && j >= 0) S.cell[1] = Math.min(j, tg.N - 1); else if (j < 0 && i >= 0) S.cell[0] = Math.min(i, tg.N - 1); else if (i >= 0 && j >= 0 && i < tg.N && j < tg.N) S.cell = [i, j]; else return; const see = cv.getBoundingClientRect(); if (see.bottom < 0.6 * see.height) cv.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); play(); });
+  // one stop for the Tab key, and arrow keys inside the list of moves
+  $('oplist').addEventListener('keydown', e => { const b = e.target.closest('.op-btn'); if (!b) return; const l = all('.op-btn', $('oplist')), i = l.indexOf(b), j = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: l.length - 1 }[e.key]; if (j === undefined) return; e.preventDefault(); if (l[j]) { b.tabIndex = -1; l[j].tabIndex = 0; l[j].focus(); } });
+  $('full').hidden = !document.fullscreenEnabled; document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; render(); });
   $('oplist').addEventListener('pointermove', e => { if (e.target.id !== 'mcanvas' || !tg) return; const r = e.target.getBoundingClientRect(), i = Math.floor((e.clientY - r.top - tg.head) / tg.u), j = Math.floor((e.clientX - r.left - tg.head) / tg.u), on = i >= 0 && j >= 0 && i < tg.N && j < tg.N; setHTML($('mhover'), on ? hoverText(j, i) : hoverText(S.cell[1], S.cell[0])); });
   $('scrub').addEventListener('input', e => { cancelAnimationFrame(raf); if (mode === 'k') { kAt(+e.target.value / 1000); e.target.classList.remove('off'); $('scrub-label').textContent = 'Walk along the path'; listOps(); drawZone(); panels(); return; } p = +e.target.value / 100; if (mode === 'mult') { S.step = p > 0.5 ? 1 : 0; p = S.step ? 2 * p - 1 : 2 * p; } const res = drawStage(); second(); panels(res); });
   document.querySelector('[role="tablist"]').addEventListener('keydown', e => { const t = all('.tab'), i = t.indexOf(document.activeElement), j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: t.length - 1 }[e.key]; if (i < 0 || j === undefined) return; const n = t[(j + t.length) % t.length]; setMode(n.dataset.mode); n.focus(); });
@@ -694,6 +739,6 @@ setHTML($('info'), say + (least > 1 ? ` <b>Here all bands stick together, ${lv.l
     if (q === 'stick') { start('k', 194); S.k = [0, 0, 0.5]; }
     now(); toLab();
   }
-  choose(227, 'diamond');
+  choose(227, 'diamond'); if (openAddress()) requestAnimationFrame(toLab); window.addEventListener('hashchange', () => { if (openAddress()) { render(); toLab(); } });
   const resized = new ResizeObserver(() => render()); resized.observe(cv.parentElement); resized.observe($('pa-box')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(render); now();
 })();
