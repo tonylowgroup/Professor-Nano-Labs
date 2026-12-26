@@ -1,4 +1,5 @@
-/* Common space groups lab: which groups, which crystals, and the crystals that can be distorted.
+/* Common space groups lab: the groups, their crystals, and the crystals that can be distorted. The most common groups are
+   described here; crystals230.js has a crystal for each of the others.
    Crystals already in the space groups lab (window.SG_CRYSTALS) are used from there by id; the others are added here in the
    same form: group number, cell (angstrom, degrees), atoms of the asymmetric unit in the standard setting, bond cut-off. */
 (function () {
@@ -23,9 +24,12 @@
     { id: 'alcl3', name: 'AlCl₃', sg: 12, cell: [5.914, 10.234, 6.148, 90, 108.25, 90], atoms: [{ el: 'Al', f: [0, 0.1662, 0] }, { el: 'Cl', f: [0.2147, 0, 0.2263] }, { el: 'Cl', f: [0.7518, 0.8213, 0.2248] }], bond: 2.5 }
   ];
   const SHORT = { nacl: 'Rock salt', cscl: 'CsCl', diamond: 'Silicon', gaas: 'GaAs', caf2: 'Fluorite, CaF₂', srtio3: 'SrTiO₃', graphite: 'Graphite', hbn: 'Boron nitride', mos2: '2H-MoS₂', gan: 'GaN', tio2: 'Rutile, TiO₂', quartz: 'Quartz', bi2se3: 'Bi₂Se₃', bp: 'Black phosphorus' };
-  const ALL = window.SG_CRYSTALS.map(c => Object.assign({}, c, { name: SHORT[c.id] })).concat(MORE);
+  // crystals230.js holds one for every other group. Its coordinates are rounded, so put simple fractions back.
+  const exact = x => (Math.abs(x * 24 - Math.round(x * 24)) < 2e-4 ? Math.round(x * 24) / 24 : x);
+  const REST = window.CG_MORE.map(c => ({ id: c.id, sg: c.sg, name: c.name, cell: c.cell, atoms: c.at.map(a => ({ el: a[0], f: a.slice(1).map(exact) })), pairs: new Map(c.pairs), why: c.why, note: c.note, src: c.src }));
+  const ALL = window.SG_CRYSTALS.map(c => Object.assign({}, c, { name: SHORT[c.id] })).concat(MORE, REST);
   // the groups, and one reason a student meets each of them
-  const GROUPS = [
+  const COMMON = [
     { n: 221, set: 'Cubic', ids: ['srtio3', 'cscl'], why: 'The ideal perovskite. It has all 48 point operations of the cube, each of them without a slide.' },
     { n: 225, set: 'Cubic', ids: ['cu', 'nacl', 'caf2'], why: 'The face-centred cubic metals, copper, silver, gold and aluminium, and rock salt as well.' },
     { n: 229, set: 'Cubic', ids: ['fe'], why: 'The body-centred cubic metals: iron, tungsten, sodium.' },
@@ -51,6 +55,11 @@
     { n: 14, set: 'Lower', ids: ['zro2'], why: 'The most common group among molecular crystals, and zirconia at room temperature.' },
     { n: 12, set: 'Lower', ids: ['alcl3'], why: 'Layered halides such as AlCl₃ and CrCl₃ at room temperature: honeycomb sheets, stacked with a sideways shift.' }
   ];
+
+  const GROUPS = window.SG.DATA.map(d => {
+    const n = d[0], q = COMMON.find(g => g.n === n), more = REST.filter(c => c.sg === n).map(c => c.id);
+    return { n, set: q ? q.set : null, ids: (q ? q.ids : []).concat(more), why: q ? q.why : null };
+  });
 
   // ---------- crystals to distort. build(v) returns the drawn cell and its atoms; physics.js finds the group from those alone ----------
   const G = window.SG, norm = G.norm, A = '#2f9e8f', B = '#7a8791', O = '#d0342c', SI = '#7d8c96', GA = '#c77d2e', AS = '#7b3fa0', FE = '#a8562f', X = '#4f7fb5';
@@ -132,5 +141,5 @@
       }
     }
   ];
-  window.CG_DATA = { CRYSTALS: ALL, GROUPS, DISTORT, crystal: id => ALL.find(c => c.id === id), group: n => GROUPS.find(g => g.n === n) };
+  window.CG_DATA = { CRYSTALS: ALL, GROUPS, DISTORT, crystal: id => ALL.find(c => c.id === id), COMMON, group: n => GROUPS[n - 1] };
 })();

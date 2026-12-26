@@ -60,7 +60,7 @@ labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some a
 | Electromagnetism | The Lorentz Transformation: Clocks, Trains and Light | `labs/lorentz-transformation/` |
 | Symmetry | The 230 Space Groups | `labs/space-groups/` |
 | Symmetry | The 17 Wallpaper Groups | `labs/wallpaper-groups/` |
-| Symmetry | 24 Common Space Groups in 3D | `labs/common-space-groups/` |
+| Symmetry | A Crystal for Every Space Group | `labs/common-space-groups/` |
 
 Each lab folder holds its page, its JavaScript and its companion Jupyter
 notebook (saved without outputs). The wallpaper groups lab and the common space
