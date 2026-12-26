@@ -43,3 +43,9 @@
   .course--open { transition: none; }
   .course--open:hover { transform: none; }
 }
+
+/* Top bar: on this page "Courses" lights up in bright green in the menu and in the logo, as "Elements" does in amber on its page */
+.site-nav { --courses-lit: #7bed7f; }
+.site-nav .brand__sub { color: var(--courses-lit); font-weight: 700; }
+.site-nav__links a[aria-current="page"],
+.site-nav__links a[aria-current="page"]:hover { color: var(--courses-lit); }
