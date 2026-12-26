@@ -593,7 +593,7 @@
       if (k > 0) { shotDebt -= k; takeShots(state.basis, k); }
       render();
     } else if (anim) {
-      const u = Math.min(1, (now - anim.t0) / anim.dur);
+      const u = Math.max(0, Math.min(1, (now - anim.t0) / anim.dur));   // the first frame can carry a time just before t0
       setTime(anim.from + (anim.to - anim.from) * u);
       if (u >= 1) { anim = null; playing = false; }
       render();
