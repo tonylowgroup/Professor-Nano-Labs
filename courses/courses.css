@@ -1,0 +1,45 @@
+/* Courses page: one card per course. Loads after assets/css/site.css and uses its tokens. */
+
+.courses-hero {
+  background:
+    radial-gradient(700px 300px at 90% 0%, rgba(127, 224, 232, .14), transparent 60%),
+    linear-gradient(140deg, var(--brand-ink) 0%, var(--brand) 100%);
+  color: #fff; padding: 40px 0 36px;
+}
+.courses-hero h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.03em; margin: 10px 0 8px; line-height: 1.1; }
+.courses-hero p { margin: 0; color: #d3e6ec; font-size: 17px; max-width: 760px; line-height: 1.6; }
+
+.courses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-top: 40px; padding-bottom: 72px; }
+
+.course {
+  position: relative; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.course__image { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.course__body { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 20px 22px 22px; }
+.course__title { font-size: 21px; line-height: 1.25; letter-spacing: -.01em; margin: 0 0 8px; }
+.course__body p { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+.course__go, .course__soon { margin-top: auto; }
+.course__go { color: var(--brand); font-weight: 700; font-size: 15px; }
+.course__soon { font-size: 13px; padding: 5px 12px; }
+
+/* An open course: the whole card is the link */
+.course--open { transition: transform .18s ease, box-shadow .18s ease; }
+.course--open:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(13, 38, 51, .14); }
+.course--open:hover .course__go { text-decoration: underline; text-underline-offset: 3px; }
+.course--open:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.course__link:focus { outline: none; }
+.course__link::after { content: ""; position: absolute; inset: 0; }
+
+/* Tablets: one course per row, picture beside the text. Phones: picture above the text. */
+@media (max-width: 900px) {
+  .courses { grid-template-columns: 1fr; padding-top: 28px; padding-bottom: 56px; }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .course { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .course__image { height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .course--open { transition: none; }
+  .course--open:hover { transform: none; }
+}
