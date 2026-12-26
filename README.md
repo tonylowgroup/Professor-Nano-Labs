@@ -12,6 +12,7 @@ assets/css/site.css   Shared styles: top bar, footer, buttons, cards, colour tok
 assets/css/lab.css    Shared lab components: controls, stat tiles, plots, questions
 assets/js/hero.js     Homepage wave-packet animation
 assets/js/tracks.js   Homepage labs: track tiles, one track at a time (index.html#quantum-foundations)
+assets/js/nav.js      Homepage menu: lights up Labs, About or Summer school when its section is on screen
 assets/js/plot.js     Small canvas plotting helper used by the labs
 assets/js/bloch-sphere.js
                       Sphere drawing shared by the quantum computing, magnetization and quantum geometry labs
@@ -100,6 +101,12 @@ energy bands (emerald), quantum geometry (gold), nanoscale transport (copper), s
 `<html data-track="quantum">` (or `computing`, `crystals`, `geometry`, `transport`, `spintronics`, `fields`, `symmetry`); on the homepage
 each track row carries the same attribute. Everything inside follows the
 `--brand` tokens, so new labs need no extra colour work.
+
+## Menu colours
+
+Each item of the top menu lights up in its own colour, bold, while its page or homepage section is open. The colours are
+the `--lit-…` values on `.site-nav` in `assets/css/site.css`, given out by position, so keep the items in the same order
+on every page. A page lights its item with `aria-current="page"`.
 
 ## Preview locally
 
