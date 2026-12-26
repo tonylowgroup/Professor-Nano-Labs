@@ -18,6 +18,7 @@ assets/js/bloch-sphere.js
 assets/img/           Favicon and images
 elements/             The Elements page (elements/#he opens helium): an interactive periodic table for the
                       Critical Elements videos. See "Elements page" below.
+courses/              The Courses page: one card per lecture course. See "Courses page" below.
 labs/<name>/          One folder per lab: index.html, physics.js, lab.js (some add views.js);
                       the quantum metric lab has metric.js, and also loads the Berry phase
                       lab's physics.js and views.js; the space groups lab has data.js (all 230
@@ -83,6 +84,13 @@ as text. Each element has its own link, for example `professornano.me/elements/#
 To add an episode: copy its card and facts file into `elements/cards/`, add its entry to `episodes.json`, and
 add it to the plain episode list in `elements/index.html` (shown without JavaScript). When the video is public,
 set `youtube` to its id and `thumbnail` to a copy of its thumbnail in `elements/cards/`.
+
+## Courses page
+
+`courses/index.html` holds one card per lecture course; `courses.css` styles them. A course with a website is a
+`course course--open` card whose title links to it (the whole card is clickable). A course still to come has a
+"Coming soon" chip and no link: to open it, add `course--open`, put a `course__link` around its title, and replace the
+chip with the `course__go` line. The pictures in `courses/images/` are calculated by `make_covers.py` in the same folder.
 
 ## Track colours
 
