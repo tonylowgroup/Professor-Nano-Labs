@@ -336,6 +336,10 @@ img, svg { display: block; }
 .site-footer__links a:hover { text-decoration: underline; }
 
 /* ---------- Responsive ---------- */
+/* Tablets held upright: closer links, so the menu stays on one row beside the name */
+@media (min-width: 790px) and (max-width: 890px) {
+  .site-nav__inner, .site-nav__links { column-gap: 12px; }
+}
 @media (max-width: 900px) {
   .hero { padding: 52px 0 44px; }
   .hero__grid { grid-template-columns: 1fr; }
