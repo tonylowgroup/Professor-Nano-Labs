@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" data-track="symmetry">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross, Repel or Split? · Professor Nano Labs</title>
+<meta name="description" content="Predict what two energy bands do when they meet. Follow symmetry labels along a band, turn on the coupling, break a mirror and see whether a gap opens, split a degenerate pair, and find out what protects graphene's Dirac point. A lab from the Professor Nano YouTube channel.">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/lab.css">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+  :root { color-scheme: light; }
+  sub, sup { font-size: .72em; line-height: 0; }
+  #lab, .lab-tabs { scroll-margin-top: 84px; }
+  #info { min-height: 92px; }
+  #info b.irr, .irr { color: #5b3596; font-weight: 700; }
+  .ev { color: #1f6fb4; } .od { color: #b8337f; }
+  .plot-box.plot-box--bands { height: 440px; }
+  .plot-box.plot-box--zone { height: 330px; }
+  .plot-box.plot-box--pic { height: 330px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 8px; }
+  #bands { touch-action: pan-y; cursor: crosshair; }
+  .pic.turn { cursor: grab; touch-action: pan-y; }
+  .kbar { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .kbar input { flex: 1; accent-color: var(--brand); }
+  .presets.presets--two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+  .ctrl .chips { margin-top: 6px; }
+  #extra { display: grid; gap: 14px; }
+  #ctl { display: grid; gap: 16px; }
+  #sliders { display: grid; gap: 14px; }
+  #sliders:empty { display: none; }
+  .card { font-size: 15px; line-height: 1.55; color: var(--ink-2); margin-top: 8px; }
+  .card p { margin: 0 0 10px; }
+  .card h4 { font-size: 14px; margin: 14px 0 6px; color: var(--ink); }
+  .card .how { font-size: 13.5px; color: var(--muted); }
+  .card .out { min-height: 1.5em; margin: 8px 0 10px; }
+  #views { margin-bottom: 4px; }
+  .guess { width: auto; margin-top: 0; }
+  .mvs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .mv { font: inherit; font-weight: 700; font-size: 15px; min-width: 40px; min-height: 36px; padding: 4px 9px; border-radius: 8px; border: 1px solid #d9b878; background: #fdf1dc; color: #7a4d08; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .mv sub, .mv sup { align-self: center; } .mv sub { transform: translateY(.45em); } .mv sup { transform: translateY(-.45em); }
+  .mv:hover { border-color: #7a4d08; }
+  .mv[aria-pressed="true"] { background: #946000; border-color: #946000; color: #fff; }
+  .mv--lost { background: none; border: 1px dashed #c9d7de; color: #6b7a85; font-weight: 500; cursor: default; }
+  .comps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .comp { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .comp caption { text-align: left; font-size: 13px; color: var(--muted); padding-bottom: 2px; }
+  .comp th, .comp td { text-align: center; padding: 6px 7px; border-bottom: 1px solid var(--line); }
+  .comp thead th { color: #7a4d08; font-size: 13.5px; }
+  .comp tbody th { color: #5b3596; text-align: left; white-space: nowrap; }
+  .comp .sum td, .comp .sum th { background: #efe8f8; }
+  .comp--wide th, .comp--wide td { text-align: left; vertical-align: top; }
+  .comp--wide tbody th { color: var(--ink); font-weight: 600; white-space: normal; }
+  .comp--wide thead th { color: var(--muted); font-weight: 600; }
+  .yes { color: #0a6a5f; } .lost { color: #b3362a; }
+  .verdict { font-weight: 700; } .verdict.ok { color: #0a6a5f; } .verdict.no { color: #b3362a; }
+  .meets { display: grid; gap: 4px; margin-bottom: 12px; }
+  .meet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 9px; }
+  .meet.on { background: var(--brand-soft); }
+  .meet .out { min-height: 0; margin: 0; font-size: 14px; }
+  .ring { width: 32px; height: 32px; border-radius: 50%; border: 0; font: inherit; font-weight: 700; background: #71828d; color: #fff; cursor: pointer; }
+  .ring[aria-pressed="true"] { background: var(--ink); }
+  .tab-scroll { overflow-x: auto; }
+  @container (max-width: 640px) { .two { grid-template-columns: minmax(0, 1fr); } .plot-box.plot-box--bands { height: 360px; } .plot-box.plot-box--zone { height: 290px; } }
+  @container (max-width: 400px) { .meet { grid-template-columns: auto minmax(0, 1fr); } .meet .guess { grid-column: 2; justify-self: start; } .plot-box.plot-box--pic { height: 280px; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="site-nav__inner">
+    <a class="brand" href="../../index.html" aria-label="Professor Nano Labs, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5 26.8 9.75v12.5L16 28.5 5.2 22.25V9.75Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="16" cy="3.5" r="2.6"/><circle cx="26.8" cy="9.75" r="2.6"/><circle cx="26.8" cy="22.25" r="2.6"/><circle cx="16" cy="28.5" r="2.6"/><circle cx="5.2" cy="22.25" r="2.6"/><circle cx="5.2" cy="9.75" r="2.6"/></g>
+        <circle cx="16" cy="16" r="3.4" fill="#f2a541"/>
+      </svg>
+      <span class="brand__name">Professor Nano <span class="brand__sub">Labs</span></span>
+    </a>
+    <div class="site-nav__links">
+      <a href="../../index.html">Home</a>
+      <a href="../../index.html#labs" aria-current="page">Labs</a>
+      <a href="../../courses/index.html">Courses</a>
+      <a href="../../elements/index.html">Elements</a>
+      <a href="../../index.html#about">About</a>
+      <a href="../../index.html#summer-school">Summer school</a>
+      <a class="nav-cta" href="https://www.youtube.com/@professornano">YouTube <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="lab-hero">
+  <div class="shell">
+    <div class="crumbs"><a href="../../index.html#labs">Labs</a> / <a href="../../index.html#symmetry">Symmetry</a></div>
+    <div class="eyebrow eyebrow--light">Symmetry · Live lab</div>
+    <h1>Cross, Repel or Split?</h1>
+    <p>Two energy bands come toward each other. Symmetry decides whether they may cross. Predict what happens on three flat crystals, the square, the triangular lattice and the honeycomb. Then break a mirror and see whether a gap opens.</p>
+    <div class="lab-hero__actions"><a class="btn" href="#experiments">Go to the lab</a></div>
+  </div>
+</header>
+
+<main id="main" class="shell lab-main">
+
+  <section class="panel watch" aria-label="Videos">
+    <div class="watch__first">
+      <div class="label-caps">Step 1 · Watch</div>
+      <h2>Watch first</h2>
+      <p>Where a band plot comes from, for graphene.</p>
+      <a class="video video--feature" href="https://www.youtube.com/watch?v=3b34QM15JTM" target="_blank" rel="noopener" title="Calculating the band structure of graphene">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/3b34QM15JTM/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Calculating the band structure of graphene<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a>
+    </div>
+    <div class="watch__later">
+      <div class="label-caps label-caps--muted">Optional</div>
+      <h2>Watch later</h2>
+      <p>Related episodes, if you want to go further.</p>
+      <ul class="watch__list">
+        <li><a class="video" href="https://www.youtube.com/watch?v=5vOvjeTRcqM" target="_blank" rel="noopener" title="Linear combination of atomic orbitals (tight-binding method) for electrons in crystalline solids">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/5vOvjeTRcqM/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Linear combination of atomic orbitals (tight-binding method) for electrons in crystalline solids<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=TuWvO8oig0E" target="_blank" rel="noopener" title="Deriving the Dirac Hamiltonian in Graphene">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/TuWvO8oig0E/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Deriving the Dirac Hamiltonian in Graphene<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+        <li><a class="video" href="https://www.youtube.com/watch?v=Bj2rNT5fa9s" target="_blank" rel="noopener" title="Deriving the Bloch's theorem">
+          <span class="video__thumb"><img src="https://i.ytimg.com/vi/Bj2rNT5fa9s/mqdefault.jpg" alt="" width="320" height="180" loading="lazy"></span>
+          <span class="video__title">Deriving the Bloch's theorem<span class="visually-hidden"> (YouTube, opens in a new tab)</span></span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="idea-title">
+    <h2 id="idea-title">A label decides who may cross</h2>
+    <p>Every band carries a symmetry label. When two bands meet, their labels decide what happens next. Different labels can't mix, so the bands cross. Equal labels can mix, so the bands repel and a gap opens. And where a label stands for two states, the two bands must touch, until a distortion takes the symmetry away and the pair splits.</p>
+    <dl class="gloss" aria-label="Words you'll meet">
+      <div><dt>Even and odd: A′ and A″</dt><dd>A mirror leaves an even state alone and flips the sign of an odd one. The character is +1 or −1.</dd></div>
+      <div><dt>Pair</dt><dd>Two states that some move turns into each other. They must share one energy. Labels: E at Γ of the square and at K, E<sub>1</sub> at Γ of a triangular lattice.</dd></div>
+      <div><dt>Little group of k</dt><dd>The moves that leave k where it is. It is the full group at Γ, smaller at X, M and K, and just one mirror on the lines between them.</dd></div>
+      <div><dt>Compatibility relations</dt><dd>What each label at a named point becomes on a line that leaves it.</dd></div>
+      <div><dt>Avoided crossing</dt><dd>Two bands with the same label come close, mix and bend apart. The smallest gap is about twice their coupling.</dd></div>
+      <div><dt>Protected crossing</dt><dd>A crossing that a symmetry keeps from opening. It can move, but it stays closed while the symmetry is there.</dd></div>
+      <div><dt>Dirac point</dt><dd>A point where two bands touch and separate in a straight line in every direction, as at graphene's K.</dd></div>
+      <div><dt>Time reversal</dt><dd>Running the motion backward. It sends k to −k and keeps the energy. This lab leaves out spin.</dd></div>
+    </dl>
+    <p>To see where the moves, the character tables and the little groups come from, start with <a href="../wallpaper-groups/index.html"><b>The 17 Wallpaper Groups</b></a>.</p>
+  </section>
+
+  <section class="panel lab-tabs" id="experiments" aria-label="Experiments">
+    <div class="tabs" role="tablist" aria-label="Experiments">
+      <button class="tab" role="tab" id="tab-follow" aria-controls="lab" aria-selected="true" data-mode="follow">1 · Follow a label</button>
+      <button class="tab" role="tab" id="tab-cross" aria-controls="lab" aria-selected="false" data-mode="cross" tabindex="-1">2 · Cross or repel?</button>
+      <button class="tab" role="tab" id="tab-break" aria-controls="lab" aria-selected="false" data-mode="break" tabindex="-1">3 · Break a mirror</button>
+      <button class="tab" role="tab" id="tab-split" aria-controls="lab" aria-selected="false" data-mode="split" tabindex="-1">4 · Split a pair</button>
+      <button class="tab" role="tab" id="tab-dirac" aria-controls="lab" aria-selected="false" data-mode="dirac" tabindex="-1">5 · Graphene's Dirac point</button>
+    </div>
+    <div class="mode-intro" data-for="follow">
+      <h2>A band carries a label. Follow it.</h2>
+      <p>Move k away from Γ and most of the moves of the crystal are lost. On a line, one mirror is left: the one that contains the line. Every state on it is even or odd under that mirror. Click a level to see its state in the crystal, then make the mirror and compare.</p>
+      <p class="notice"><b>What to notice:</b> the pair at Γ comes apart as soon as k leaves the point. One of the two states is even and the other is odd, and nothing on the line can turn one into the other.</p>
+      <details class="math"><summary>Reading the label from the character table</summary>
+        <p>Take a label at Γ and keep only its characters for the moves that are left, E and the mirror \(\sigma\). The number of even states is</p>
+        <div class="equation">$$n_{A'}=\tfrac12\,[\chi(E)+\chi(\sigma)],\qquad n_{A''}=\tfrac12\,[\chi(E)-\chi(\sigma)]$$</div>
+        <p>For the pair E of C<sub>4v</sub>, \(\chi(E)=2\) and \(\chi(\sigma_v)=0\), so it gives one of each. These are the compatibility relations.</p>
+      </details>
+    </div>
+    <div class="mode-intro" data-for="cross" hidden>
+      <h2>Two bands meet. Do they cross, or bend away?</h2>
+      <p>With the hop between s and p turned off, the bands run straight through each other. Look at the labels at each ring and make your prediction. Then turn on the hop.</p>
+      <p class="notice"><b>What to notice:</b> bands with different labels go on crossing, however strong the hop. Bands with the same label open a gap as soon as the hop is on. This is the non-crossing rule of von Neumann and Wigner, from 1929.</p>
+      <details class="math"><summary>Why the coupling is zero</summary>
+        <p>The mirror \(\sigma\) keeps k and leaves the Hamiltonian unchanged. If one state is even and the other odd, then</p>
+        <div class="equation">$$\langle a|H|b\rangle=\langle \sigma a|H|\sigma b\rangle=-\langle a|H|b\rangle=0$$</div>
+        <p>For two states with the same label, nothing sets the coupling \(V\) to zero. Near the meeting point the two energies are</p>
+        <div class="equation">$$E_\pm=\frac{E_a+E_b}2\pm\sqrt{\Big(\frac{E_a-E_b}2\Big)^2+|V|^2}$$</div>
+        <p>and the gap where \(E_a=E_b\) is \(2|V|\).</p>
+      </details>
+    </div>
+    <div class="mode-intro" data-for="break" hidden>
+      <h2>Break the mirror. Does the crossing open?</h2>
+      <p>A crossing is safe only while its mirror is there. Distort the crystal, and the lab tests every move again to see what is left. The map shows the gap over the whole zone, so you can see where the touching goes.</p>
+      <p class="notice"><b>What to notice:</b> two different things can happen. A stretch that breaks the mirror opens a gap on the line, but the touching has only stepped aside. A polar shift also breaks the half-turn, and then the touching is gone.</p>
+      <details class="math"><summary>Why a half-turn matters</summary>
+        <p>The half-turn C<sub>2</sub> sends k to −k, and time reversal sends it back. Together they leave every k alone, and in a suitable basis they make the Hamiltonian real at every k. Near a touching it is then</p>
+        <div class="equation">$$H(k)=\epsilon(k)+f(k)\,\sigma_x+g(k)\,\sigma_z$$</div>
+        <p>with no \(\sigma_y\) term. A touching needs \(f=0\) and \(g=0\): two conditions on the two numbers \(k_x,k_y\). So it happens at points, and a small change moves a point without removing it. Without this symmetry there are three conditions, and in general no solution. Spin is left out here.</p>
+      </details>
+    </div>
+    <div class="mode-intro" data-for="split" hidden>
+      <h2>A pair loses the move that tied it.</h2>
+      <p>At a special point, a two-state label forces two bands to share one energy. Choose a pair and a distortion, and read from the character table whether the pair can stay together. Then apply it and check.</p>
+      <p class="notice"><b>What to notice:</b> the table tells you that the pair splits and what the two new labels are. It can't tell you which level goes up. That depends on the hops.</p>
+    </div>
+    <div class="mode-intro" data-for="dirac" hidden>
+      <h2>What protects graphene's Dirac point?</h2>
+      <p>At K, two bands meet in a point. Make the two sites different, as in boron nitride, or stretch the sheet, and see which one opens a gap. Drag the cone to turn it.</p>
+      <p class="notice"><b>What to notice:</b> both change the symmetry at K, but only one of them opens a gap for a small push. Two different things protect the Dirac point. The turns and mirrors pin it to K, and the half-turn with time reversal keeps it in existence.</p>
+    </div>
+  </section>
+
+  <div class="lab-grid" id="lab" role="tabpanel" aria-labelledby="tab-follow">
+    <aside class="panel controls" aria-label="Lab controls">
+      <div class="ctrl-group"><div id="crystal"></div></div>
+      <div class="ctrl-group" id="ctl"><div id="extra"></div><div id="sliders"></div></div>
+      <div class="ctrl-group"><button class="chip-btn" type="button" id="reset">Back to the starting values</button></div>
+    </aside>
+
+    <div class="plots">
+      <div class="stats stats--4 stats--steady stats--wrap" id="stats"></div>
+
+      <section class="panel plot-card">
+        <div class="plot-card__head"><h3 id="b-title"></h3></div>
+        <p class="plot-card__cap" id="b-cap"></p>
+        <ul class="legend" id="legend"></ul>
+        <div class="two">
+          <div><div class="plot-box plot-box--bands"><canvas id="bands" role="img" aria-label="The energy bands along the path"></canvas></div></div>
+          <div><div class="plot-box plot-box--zone"><canvas id="zone" role="img" aria-label="The Brillouin zone"></canvas></div></div>
+        </div>
+        <div class="kbar" id="kbar"><label for="kpos">Move k along the path</label><input type="range" id="kpos" min="0" max="1000" step="1" value="0"></div>
+      </section>
+
+      <div class="note" id="info" role="status" aria-live="polite"></div>
+
+      <div class="plot-pair">
+        <section class="panel plot-card">
+          <div class="plot-card__head"><h3 id="pic-title"></h3><div id="views"></div></div>
+          <p class="plot-card__cap" id="pic-cap"></p>
+          <div class="plot-box plot-box--pic"><canvas id="pic" class="pic" role="img" aria-label=""></canvas></div>
+        </section>
+        <section class="panel plot-card">
+          <div class="plot-card__head"><h3 id="card-title"></h3></div>
+          <div class="card" id="card"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="predict-title">
+    <div class="label-caps">Step 2 · Predict, then test</div>
+    <h2 id="predict-title" style="margin-top:6px">Predict first</h2>
+    <p>Load each example, make a prediction, then check it in the lab.</p>
+    <div class="predict-list">
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 1 · Follow</span><button class="predict__load" type="button" data-q="q1">Load the square, k at Γ</button></div>
+        <p>At Γ, p<sub>x</sub> and p<sub>y</sub> share one energy. Move k a little toward X. Do they stay together?</p>
+        <details><summary>Show answer</summary>
+          <p>No. Of the eight moves only the identity and the mirror σ<sub>v</sub>′ (y to −y) keep k on this line. Under it p<sub>x</sub> is even and p<sub>y</sub> is odd. No move that is left turns one into the other, so the energies separate at once. In the table, E becomes A′ + A″.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 2 · Follow</span><button class="predict__load" type="button" data-q="q2">Load graphene, between Γ and K</button></div>
+        <p>Along Γ–K, the lower band of graphene is even and the upper one is odd. What does this say about where they may meet?</p>
+        <details><summary>Show answer</summary>
+          <p>They may cross on this line, because their labels are different. They do meet at the end of it, at K. Follow the lower band through K and on to M: beyond K the even band and the odd band have changed places.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 3 · Cross</span><button class="predict__load" type="button" data-q="q3">Load the square, hop off</button></div>
+        <p>Four rings mark places where s crosses a p band. How many will still be crossings when the hop is on?</p>
+        <details><summary>Show answer</summary>
+          <p>One, on M–Γ. There, the odd state is p<sub>x</sub> − p<sub>y</sub>, which changes sign under the diagonal mirror, while s does not. The other three join two even bands, and each opens a gap. At a hop of 0.25 the gaps on Γ–X and X–M are 0.889 and 0.952.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 4 · Cross</span><button class="predict__load" type="button" data-q="q4">Load a higher s level</button></div>
+        <p>Raise the s level to 2.8. Now s also meets p<sub>y</sub> between Γ and X. Will this one open?</p>
+        <details><summary>Show answer</summary>
+          <p>No. On Γ–X the mirror is y to −y, and p<sub>y</sub> is odd under it. The neighbours above and below add +V and −V, and the ones to the left and right sit on the node of p<sub>y</sub>. The total is zero for every value of the hop.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 5 · Break</span><button class="predict__load" type="button" data-q="q5">Load the square, stretch along a diagonal</button></div>
+        <p>The crossing on M–Γ is held by a diagonal mirror. Stretch the square along that diagonal. Does the crossing open? What if you stretch along a side instead?</p>
+        <details><summary>Show answer</summary>
+          <p>Along the diagonal, no: the stretch keeps the two diagonal mirrors. Along a side, those mirrors are the ones that break, so the crossing opens on the line. The map shows that the bands still touch, a little to one side of it.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 6 · Break</span><button class="predict__load" type="button" data-q="q6">Load the square, polar shift</button></div>
+        <p>A polar shift along a side also breaks the diagonal mirrors. Is the result the same as for the stretch?</p>
+        <details><summary>Show answer</summary>
+          <p>No. The shift breaks the half-turn too, and the stretch does not. Now nothing protects the touching. It disappears instead of moving, and the gap is open all around it. The two touchings that are left, close to Γ, lie on the mirror that the shift keeps.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 7 · Split</span><button class="predict__load" type="button" data-q="q7">Load the square pair, diagonal stretch</button></div>
+        <p>Stretch the square along a diagonal. The pair p<sub>x</sub>, p<sub>y</sub> at Γ splits. What are the two new states?</p>
+        <details><summary>Show answer</summary>
+          <p>p<sub>x</sub> + p<sub>y</sub>, along the stretch, and p<sub>x</sub> − p<sub>y</sub>, across it. The mirrors that are left are the diagonal ones, and each state is even under one and odd under the other. The characters 2, −2, 0, 0 are the sum of the rows B<sub>1</sub> and B<sub>2</sub>. In this model p<sub>x</sub> − p<sub>y</sub> is the lower one, but the table can't tell you that.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 8 · Dirac</span><button class="predict__load" type="button" data-q="q8">Load graphene</button></div>
+        <p>Make A and B slightly different. How large is the gap at K, compared with the difference?</p>
+        <details><summary>Show answer</summary>
+          <p>Equal to it, however small. At K the three hops from an atom to its neighbours cancel, so each band there sits on one kind of atom only. The two energies are plus and minus half of the difference.</p>
+        </details>
+      </div>
+      <div class="predict">
+        <div class="predict__head"><span class="predict__tag">Question 9 · Dirac</span><span class="predict__level">Challenge</span><button class="predict__load" type="button" data-q="q9">Load a 15% stretch</button></div>
+        <p>Keep stretching graphene across a bond. Where do the Dirac points go, and what happens in the end?</p>
+        <details><summary>Show answer</summary>
+          <p>The two Dirac points, one from K and one from K′, move toward each other and meet at an M point on the zone boundary, at a stretch of about 23% in this model. There they remove each other and a gap opens. One alone can't vanish while the half-turn and time reversal are there, but two can meet and go together.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel computed">
+    <details>
+      <summary>What is being computed?</summary>
+      <div class="prose">
+        <ul>
+          <li><strong>The bands:</strong> tight binding, solved afresh at every k. The square and triangular crystals have s, p<sub>x</sub> and p<sub>y</sub> on each atom, with energies in units of the σ hop between p orbitals. The square uses the model of the lectures: π hop −0.3, s–s hop −0.4, and a small hop to diagonal neighbours. The triangular crystal has the same hops to its six nearest neighbours. The numbers are chosen to show the ideas and are not fitted to a material.</li>
+          <li><strong>Graphene:</strong> one p<sub>z</sub> orbital on each site and a hop of 2.7 eV to the three nearest neighbours.</li>
+          <li><strong>The labels:</strong> the lab builds the matrix of each move that keeps k, takes its trace on each level, and sorts the characters into the rows of the character table. Nothing is labelled by hand. The names follow the lectures. At X of the square, B<sub>1</sub> is like x and B<sub>2</sub> like y.</li>
+          <li><strong>The colours:</strong> on a line, the states are first sorted into even and odd, and each set is solved by itself. That is how a curve keeps its colour through a crossing.</li>
+          <li><strong>What is left after a distortion:</strong> each move is tested on the distorted crystal. It must keep lengths and angles, put each atom on one of its own kind, and leave the direction of a polar shift alone.</li>
+          <li><strong>The stretch:</strong> hops of s and p fall as one over the distance squared. Graphene's hops fall as exp(−3.37 (d/d<sub>0</sub> − 1)), and the sheet narrows by 0.165 of the stretch. With these values the gap opens at a stretch of about 23% across a bond, in line with <a href="https://doi.org/10.1103/PhysRevB.80.045401"><u>Pereira, Castro Neto and Peres (2009)</u></a>. Named points keep their place relative to the stretched zone's reciprocal lattice, so after a stretch K is no longer exactly at a corner.</li>
+          <li><strong>The polar shift:</strong> a mixing of s and p on the same atom, which a half-turn would forbid. It stands in for the surroundings of the atom moving one way.</li>
+          <li><strong>Touching points:</strong> found by searching the whole zone for places where the gap falls to zero, then using symmetry and time reversal to find their partners.</li>
+          <li><strong>Left out:</strong> spin. With spin–orbit coupling the labels change, and crossings that are safe here can open.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <div>
+      <strong>Professor Nano Labs</strong>
+      <span>Interactive companions to the Professor Nano YouTube channel · Tony Low · University of Minnesota</span>
+    </div>
+    <div class="site-footer__links">
+      <a href="../../index.html#labs">All labs</a>
+      <a href="https://www.youtube.com/@professornano">YouTube</a>
+      <a href="https://github.com/tonylowgroup/Professor-Nano-Labs">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/js/plot.js"></script>
+<script src="../wallpaper-groups/physics.js?v=7"></script>
+<script src="physics.js?v=1"></script>
+<script src="lab.js?v=1"></script>
+</body>
+</html>
